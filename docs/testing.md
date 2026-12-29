@@ -67,7 +67,17 @@ scripts/verify.sh
 
 The default Swift run skips integrations requiring the isolated lab, the separate legacy SQL harness or explicit interop. The verification script builds the SDK and owner-service fixtures in private scratch directories, exercises the older SQL path and MCP clients and packages a local Mac build. For local browser and companion UI checks, install Playwright and its WebKit and Chromium binaries in a disposable tool directory, expose Playwright to Node via NODE_PATH and run `scripts/verify.sh --web-test --menu-test`. Use a graphical macOS session. The menu test uses a separate home, no personal profile and denied network access.
 
-For the iPhone UI tests choose an installed simulator in Xcode. Run only `CumulusUITests` on a dedicated test simulator. For example, from app/ with a matching runtime installed,
+Use a disposable simulator for both iPhone targets. From `app/` run
+
+```sh
+python3 scripts/test-iphone.py check
+python3 scripts/test-iphone.py store
+python3 scripts/test-iphone.py ui
+```
+
+The [iPhone workflow](../.github/workflows/iphone.yml) runs on the standard GitHub-hosted Xcode 27 image. Each suite uses a newly created simulator matching the installed SDK. The script checks the XCTest result bundle for missing, skipped or failing tests, then removes only the simulator it created. The StoreKit suite uses Apple's local Xcode environment and a fictional product. It checks price, purchase, reading back the entitlement, refusal while signed out, cancellation through the paid period, expiry and refund. It avoids simulator runtimes 26.3 through 26.5 due to the [SKTestSession connection problem](https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-26_6-release-notes). If no supported runtime is installed, it stops without altering any device. Choose an installed iOS 26.6 or later runtime, or iOS 26.2. The `check` command tests runtime selection and result handling only.
+
+For a manual iPhone UI test choose an installed simulator in Xcode. Run only `CumulusUITests` on a dedicated test simulator. For example, from app/ with a matching runtime installed,
 
 ```sh
 xcodebuild test -project Phone/KonturPhone.xcodeproj -scheme KonturPhone \
