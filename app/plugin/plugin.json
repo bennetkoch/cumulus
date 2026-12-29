@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "kontur",
+  "version": "0.6.0",
+  "description": "Explore expenses and compare savings plans against three held-out months on your Mac.",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Cumulus",
+        "shortDescription": "Explore your spending and test monthly goals",
+        "longDescription": "Read-only scenarios with protected priorities, transaction clustering and a local approval window. Starts with a fictional household.",
+        "defaultPrompt": [
+          "Help me save 150 a month without cutting sport or travel.",
+          "Why did my spending change?",
+          "Compare three ways to reach my savings goal."
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-gnBn/WWszeRxBO2Q+Sls45ICBJkYJ9nI1rgUMGtkgeE='; style-src 'sha256-EAprRVpsGseHu8oE3yXYcvZPOtwTsA8ndiVCHdk226Y='">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cumulus · Return to Mac</title>
+<style>
+html{font:17px/1.5 system-ui;color:#132038;background:linear-gradient(#addbff,#f4f6ff 65%,#fff5ee);min-height:100%}main{max-width:30rem;margin:10vh auto;padding:2rem}h1{font-size:2rem;line-height:1.15;letter-spacing:-.04em}b{font-size:1.3rem;letter-spacing:-.04em}button{border:0;font:inherit;font-weight:600;cursor:pointer;background:#1c4eba;color:white;border-radius:2rem;padding:.8rem 1.2rem}button:disabled{opacity:.6}small{display:block;margin-top:2rem;color:#3c4f6a}#language{float:right;color:#122849;background:#ffffffa6;padding:.6rem 1rem}button:focus-visible{outline:3px solid #111f38;outline-offset:4px}
+</style>
+<main>
+<b>Cumulus</b><button id="language" type="button">DE</button>
+<h1 id="heading">Back to your Mac</h1>
+<p id="notice" role="status">Invalid response. Start a new connection in Cumulus.</p>
+<button type="button" id="copy" hidden disabled>Copy private response</button>
+<small id="privacy">For your own Cumulus app. Other devices and apps may have access to a shared clipboard. Never send this response to anyone.</small>
+</main>
+<script>
+(() => {
+  "use strict";
+  let response = location.href;
+  history.replaceState(null, "", location.pathname);
+  if (self !== top || !isSecureContext || window.opener || !navigator.clipboard) return;
+  const button = document.getElementById("copy");
+  const notice = document.getElementById("notice");
+  const language = document.getElementById("language");
+  const heading = document.getElementById("heading");
+  const privacy = document.getElementById("privacy");
+  let de = false;
+  let state = "invalid";
+  const details = {
+    invalid: ["Invalid response. Start a new connection in Cumulus.", "Ungültige Rückgabe. Starte die Freigabe in Cumulus erneut."],
+    copy: ["Copy the response once. Paste it into the private response field in Cumulus. Approval expires ten minutes after starting on your Mac.", "Kopiere die Rückgabe einmal und füge sie in das Feld „Private Rückgabe“ in Cumulus ein. Die Freigabe endet zehn Minuten nach dem Start auf dem Mac."],
+    done: ["Copied. Paste it into Cumulus, then clear your clipboard and close this page.", "Kopiert. Füge die Rückgabe in Cumulus ein. Leere die Zwischenablage und schließe diese Seite."],
+    expired: ["Response discarded. Start a new connection if needed.", "Rückgabe verworfen. Starte bei Bedarf eine neue Freigabe."],
+    error: ["Copy failed. Start a new connection on your Mac.", "Kopieren fehlgeschlagen. Starte die Freigabe auf dem Mac erneut."]
+  };
+  function show(value) {
+    state = value;
+    document.documentElement.lang = de ? "de" : "en";
+    language.textContent = de ? "EN" : "DE";
+    heading.textContent = de ? "Zurück zum Mac" : "Back to your Mac";
+    button.textContent = de ? "Private Rückgabe kopieren" : "Copy private response";
+    privacy.textContent = de ? "Nur für deine eigene Cumulus-App. Andere Geräte und Apps können auf eine gemeinsame Zwischenablage zugreifen. Teile diesen Inhalt mit niemandem." : "For your own Cumulus app. Other devices and apps may have access to a shared clipboard. Never send this response to anyone.";
+    notice.textContent = details[value][de ? 1 : 0];
+  }
+  language.addEventListener("click", () => { de = !de; show(state); });
+  show(state);
+  function expire() {
+    response = "";
+    button.hidden = button.disabled = true;
+    show("expired");
+  }
+  function check() {
+    if (response.length > 8191) return false;
+    const url = new URL(response);
+    const params = url.searchParams;
+    const code = params.get("code");
+    return url.protocol === "https:" && !url.hash && !url.port && !url.username && !url.password &&
+      url.pathname === "/kontur/callback" && params.size === 2 &&
+      /^[0-9a-f-]{72}$/.test(params.get("state") || "") && !!code && code.length <= 4096 &&
+      !/[\x00-\x1f\x7f]/.test(code);
+  }
+  if (!check()) { response = ""; return; }
+  const end = Date.now() + 600000;
+  show("copy");
+  button.hidden = button.disabled = false;
+  addEventListener("pagehide", expire, { once: true });
+  const timer = setTimeout(expire, 600000);
+  button.addEventListener("click", async () => {
+    if (!response || Date.now() >= end) return expire();
+    button.disabled = true;
+    try {
+      await navigator.clipboard.writeText(response);
+      clearTimeout(timer);
+      response = "";
+      button.hidden = true;
+      show("done");
+    } catch {
+      expire();
+      show("error");
+    }
+  }, { once: true });
+})();
+</script>
+</html>

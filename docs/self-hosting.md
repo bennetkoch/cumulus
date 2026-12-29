@@ -1,0 +1,67 @@
+# Your first encrypted sync
+
+[Deutsch](self-hosting.de.md) · [What the server sees](architecture.md) · [Move or leave](portability.md)
+
+Start on one device. The other device will need the same email address, the server's public settings and your **recovery key**. No Apple purchase, payment provider, AI account or bank connection is required. This guide sets up personal sync. It doesn't install the separate owner service.
+
+## 1. Pick an empty project
+
+Create a [dedicated Supabase project](https://supabase.com/dashboard/new) in a suitable region. Consider the provider's quotas, pauses, applicable data-processing terms and backup policy. Never use a database with another app, an existing user directory, uploaded files or other people's financial data. Preflight checks catch common mistakes and can't identify every dependency.
+
+Keep these three values separate.
+
+| Value | Where to use it |
+| --- | --- |
+| Project reference, the 20-character identifier in your project URL | Installer and optionally the app |
+| HTTPS project URL and publishable key from Connect or API Keys | Mac and iPhone |
+| Administrator login, database password and mail credentials | Your admin tools only. Never paste them into Cumulus. |
+
+## 2. Run the installer once
+
+Use Node 24, Git, and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) 3.8 or newer with `supabase db query --remote`. Run this in a terminal on your computer.
+
+```sh
+git clone https://github.com/bennetkoch/cumulus.git
+cd cumulus
+npm ci --ignore-scripts
+supabase login
+npm run setup
+```
+
+Enter only the project reference when asked. Check the target before confirming. The CLI runs the [catalog check](../operator/verify.sql), asks before installing the [transactional schema](../supabase/migrations/20261229144602_cumulus_encrypted_workspaces.sql), then verifies roles, functions, policies and column grants. A compatible installation is reused. A conflicting schema stops setup. No CLI account or database password is bundled in either app.
+
+Run `npm run verify:cloud` at any time for a read-only check. Set `CUMULUS_PUBLISHABLE_KEY` in your process environment to also test the anonymous status RPC with a modern publishable key. You can do the equivalent public test in the app. Do not use `db reset`, the legacy migrations under app/ or the managed renderer.
+
+### Already operating a Supabase stack?
+
+Use Postgres 15+ with compatible Auth, session tables, Auth helpers, PostgREST, the standard roles and an HTTPS gateway. Plain PostgreSQL alone is insufficient. Set `PGHOST`, `PGUSER`, `PGDATABASE`, and if necessary `PGPORT` in your trusted terminal. Use your credential manager or a protected libpq password file and set `PGSSLROOTCERT` for a private CA. Never put passwords in a command, screenshot or issue. The direct installer verifies the server's TLS certificate off loopback. Run `npm run setup -- --pg`, then `npm run verify:cloud -- --pg`. For the optional HTTP check also set `CUMULUS_PUBLIC_URL` to your exact HTTPS origin and `CUMULUS_PUBLISHABLE_KEY`.
+
+Expose only the intended public API schema. Never expose `cumulus_private`, the database port, the dashboard or a service-role key. The clients use a modern publishable key, or a legacy anon JWT on self-hosted servers. They require a bare HTTPS origin without a subpath or a redirect. Configure limits for a JSON request and response of up to about 8.4 MB each.
+
+## 3. Enable email codes
+
+In **Authentication**, enable email sign-in, confirmation and new accounts for the intended users. Disable anonymous access and unrelated providers. Put [this bilingual template](../supabase/templates/code.html) in both **Confirm signup** and **Magic link**. Keep `{{ .Token }}`. Cumulus accepts a 6–10 digit email code. Don't use a sign-in URL as the only option.
+
+Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a verified sending domain before inviting anyone else. Default Supabase mail has restricted recipients and rates. Set expiry, resend and abuse limits. For a private project restrict signups at the Auth boundary. The app's public key is intentionally public. An accessible signup service with no allowlist can enroll others and consume your quota.
+
+## 4. Connect the first device
+
+1. Use a disposable, fictional entry in a new **personal** workspace. The built-in demo cannot be synced.
+2. On Mac open **Devices and sync → Sync**. On iPhone choose **Data → Sync and account** or **Connect an existing workspace** during setup.
+3. Select **My server**, enter the reference or HTTPS URL and the publishable key. Choose **Test connection**. Verify the host before sending a code.
+4. Confirm your email. Choose **Create recovery key**. Save the entire key separately from the app and confirm the last six characters. Only then start sync.
+5. Check the revision and the last successful sync. A connection test alone doesn't prove a write succeeded.
+
+## 5. Verify on a second device
+
+Use the same project, public key and email. Enter the saved recovery key to open the encrypted copy. Check the fictional entry and revision. Edit one device, press **Sync now**, and verify the other. Try another email in a separate test profile. It must start with a different, empty workspace. Export a backup and verify you can restore it before relying on the host.
+
+| Symptom | First check |
+| --- | --- |
+| Setup refuses the project | Review the catalog and Auth directory. Use a separate project instead of clearing an existing one. |
+| Status check fails | Check the HTTPS host, public key, exposed schema, REST schema reload and service availability. |
+| No email or only a link | Check both templates, SMTP recipient restrictions, rate limits, spam and the latest code. |
+| Login succeeds but data won't open | The login code and recovery key serve different purposes. Check the host, email and original key. A new key can't open an existing copy. |
+| Two versions appear | Export the local changes first. Review which copy you want to keep. There is no automatic merge. |
+
+The sign-in flow currently supports email codes. If the server requires an additional verified MFA factor, access remains blocked until a compatible authentication flow is available. Do not disable existing account security to work around it.

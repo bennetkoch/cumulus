@@ -1,0 +1,61 @@
+{
+  "identifier": "808D3E02",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_GB",
+    "_storefront": "DEU",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "70101111",
+      "localizations": [
+        {
+          "description": "Encrypted sync",
+          "displayName": "Cumulus Cloud",
+          "locale": "en_GB"
+        },
+        {
+          "description": "Verschlüsselter Abgleich",
+          "displayName": "Cumulus Cloud",
+          "locale": "de_DE"
+        }
+      ],
+      "name": "Cumulus Cloud",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "70101112",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Encrypted sync between your devices.",
+              "displayName": "Cumulus Cloud",
+              "locale": "en_GB"
+            },
+            {
+              "description": "Verschlüsselter Abgleich deiner Geräte.",
+              "displayName": "Cumulus Cloud",
+              "locale": "de_DE"
+            }
+          ],
+          "productID": "com.bennetkoch.cumulus.cloud.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Cumulus Cloud Monthly",
+          "subscriptionGroupID": "70101111",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

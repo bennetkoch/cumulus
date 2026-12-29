@@ -1,0 +1,131 @@
+.pf-overview{margin:0 0 30px}
+.po-grid{display:grid;gap:28px;min-width:0;margin-bottom:28px;border-bottom:1px solid var(--line);padding-bottom:29px}
+.po-grid>div{min-width:0}
+.po-top,.po-asset,.po-stats .po-stat,.po-axis,.po-sub{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.po-plot .po-top strong{font-size:17px;color:#ced3dc;letter-spacing:-.025em;font-weight:470}
+.po-plot .po-top select{width:92px;font-size:15px;min-height:44px;margin:0;padding:6px 35px 6px 14px;border-radius:40px;background-color:var(--soft)}
+.po-plot .po-num{display:block;font:475 clamp(31px,5vw,55px)/1.18 var(--display);letter-spacing:-.055em;margin:5px 0;overflow-wrap:anywhere}
+.po-plot .po-detail{line-height:1.4;color:#b6bac4;font-size:14px}
+.po-graph{margin:16px 0 15px}
+.po-canvas{position:relative;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;outline-offset:6px;border-radius:7px}
+.po-canvas svg{width:100%;height:clamp(135px,21vw,184px);overflow:visible;display:block}
+.po-empty{display:flex;min-height:102px;padding:12px 0;cursor:auto;text-align:left;max-width:38ch;align-items:center}
+.po-empty small{margin:0;color:var(--muted);font-size:15px}
+.po-axis{font-size:11px;margin-top:5px;color:var(--faint);padding:0 2px}
+.po-axis span:only-child{margin:auto}
+.po-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px;gap:5px;background:#ffffff0d;border-radius:50px}
+.po-options button{background:none;color:var(--muted);margin:0;font-size:14px;padding:3px 0;min-height:43px;border-radius:40px}
+.po-options button[aria-pressed=true]{background:#ffffff20;color:var(--ink)}
+.po-plot button.link,.po-stats button.link{padding:4px 0;margin:5px 0 0;font-weight:475;font-size:14px;flex:none}
+.po-help{font-size:12px;line-height:1.4}
+.po-stats{border-top:1px solid var(--line);padding-top:22px}
+.po-stats h3,.po-assets h3{font-weight:530;font-size:21px;margin:0 0 6px}
+.po-stats .po-stat{background:none;padding:13px 0;margin:0;border-bottom:1px solid var(--line);border-radius:0;
+ font-size:15px;font-weight:465;line-height:1.5;letter-spacing:-.01em}
+.po-stat strong{margin-left:auto;font:480 21px/1.28 var(--display);letter-spacing:-.045em}
+.po-stat svg{width:17px;height:17px;color:var(--muted)}
+.po-stats .po-stat:hover{color:var(--teal)}
+.po-assets{margin:28px 0}
+.po-asset{flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line)}
+.po-asset small{display:block}
+.po-asset>strong{margin-left:auto;overflow-wrap:anywhere}
+@media(min-width:760px){
+ .po-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(34px,6vw,76px)}
+ .po-stats{border-top:0;border-left:1px solid var(--line);padding:8px 0 0 clamp(27px,4vw,54px)}
+ .po-stats h3{font-size:23px;margin-bottom:18px}
+ .po-stat strong{font-size:25px}
+ .po-stats button.link{margin-top:12px}
+}
+@media(max-width:759px){
+ .po-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:4px;padding-top:16px}
+ .po-stats h3{grid-column:1/-1;font-size:19px;display:none}
+ .po-stats .po-stat{justify-content:center;align-items:flex-start;flex-direction:column-reverse;gap:2px;
+  padding:5px 13px;border:0;border-left:1px solid var(--line);font-size:13px;color:#babec8}
+ .po-stats .po-stat:first-of-type{padding-left:0;border:0}
+ .po-stat svg,.po-stats>small{display:none}
+ .po-stat strong{font-size:25px;margin:0;color:var(--ink)}
+ .po-stats .po-stat:nth-of-type(3) strong{color:var(--warn)}
+ .po-stats button.link{grid-column:1/-1;justify-self:start}
+ .po-grid{gap:10px;padding-bottom:11px}
+}
+@media(max-width:365px){.po-sub{gap:6px}.po-sub button.link{font-size:13px}.po-stats .po-stat{padding-inline:6px;font-size:12px}}
+
+.po-stats .po-check svg{width:14px;height:14px}
+.po-coverage,.po-position,.po-position-more,.po-offline,.po-caption,.po-reference{max-width:860px}
+.po-coverage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 16px;gap:6px;
+  text-align:left;color:var(--ink);background:none;padding:10px 0 8px;margin:0;border-radius:0}
+.po-coverage strong{display:block;font-size:16px;letter-spacing:-.025em;font-weight:545}
+.po-coverage small{margin:3px 0 0;font-size:13px;font-weight:435}
+.po-coverage svg,.po-position>.pf-icon{width:16px;height:16px;color:var(--muted)}
+.po-caption{margin-top:4px;margin-bottom:15px;font-size:13px}
+.po-position.figure{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(90px,auto) 15px;gap:10px;
+ text-align:left;border-radius:0;background:none;line-height:1.35;min-height:74px;padding:15px 0;scroll-margin-top:14px}
+.po-position.figure[aria-expanded=true]{border-color:transparent}
+.po-position[aria-expanded=true]>.pf-icon{transform:rotate(90deg)}
+.po-position .po-position-name{min-width:0;display:block}
+.po-position .po-position-value{max-width:clamp(110px,33vw,205px);text-align:right;min-width:0}
+.po-position-value .value{max-width:none;display:block}
+.po-position strong{font-weight:530;letter-spacing:-.02em}
+.po-position small{font-size:12px;font-weight:425;line-height:1.35}
+.po-position-value small{color:var(--faint)}
+.po-position.figure>.pm-badge,.po-position .po-initial{display:grid;place-items:center;width:36px;height:36px;
+ margin:0;float:none;border-radius:45%;font:505 13px var(--display);letter-spacing:-.03em}
+.po-initial{background:var(--raised);color:#d3ddf3}
+.po-position-more{padding:0 0 17px clamp(0px,calc(100vw - 400px),46px);border-bottom:1px solid var(--line)}
+.po-position-more>small:first-child{margin:0;color:var(--ink)}
+.po-position-more .po-alert{color:var(--warn)}
+.po-position-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.po-position-actions button{margin:0;padding:9px 14px;border-radius:44px;min-height:44px;font-size:14px;width:auto;background:var(--surface2)}
+.po-position-actions button:first-child{color:#080a0d;background:var(--ink)}
+.po-evidence{margin:18px 0 10px;font-size:14px;max-width:580px}
+.po-evidence>div{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0;gap:16px}
+.po-evidence>div>strong{text-align:right}
+.po-evidence small{margin-top:2px;font-size:12px}
+.po-offline{margin-top:36px}
+.po-reference{font-size:14px;margin:0;padding:12px 0 12px clamp(0px,calc(100vw - 400px),46px);color:var(--teal)}
+.po-reference .value{color:var(--teal);font-size:15px}
+@media(min-width:760px){
+ .po-position.figure{grid-template-columns:42px minmax(0,1fr) minmax(110px,auto) 16px;gap:16px}
+ .po-position.figure>.pm-badge,.po-position .po-initial{width:42px;height:42px}
+ .po-position small{font-size:14px}
+ .po-position-more{padding-left:58px}
+}
+@media(max-width:759px){
+ .po-stats h3{display:block;font-size:14px;font-weight:445;letter-spacing:-.015em;color:var(--muted);margin-bottom:2px}
+}
+@media(max-width:370px){
+ .po-position.figure{grid-template-columns:minmax(0,1fr) minmax(80px,auto) 14px;gap:6px}
+ .po-position.figure>.pm-badge,.po-position .po-initial{display:none}
+ .po-coverage small{font-size:12px}
+}
+@media(hover:hover){
+ .po-position:hover,.po-coverage:hover{background:var(--soft)}
+ .po-position-actions button:hover{filter:brightness(1.16)}
+}
+
+/* Every institution comes from one same-origin sheet. No account-derived
+   image paths or requests. A chosen symbol remains as a small personal tag. */
+.pf-bank-logo.pm-badge{position:relative;isolation:isolate;background:none}
+.pf-bank-logo .pf-bank-face{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:transparent var(--bank-x) 50% / 800% 100% no-repeat;
+  box-shadow:inset 0 0 0 1px #0001,0 0 0 1px #ffffff12}
+.pf-inst-dkb{--bank-x:0%}
+.pf-inst-paypal{--bank-x:14.285714%}
+.pf-inst-revolut{--bank-x:28.571429%}
+.pf-inst-trade{--bank-x:42.857143%}
+.pf-inst-advanzia{--bank-x:57.142857%}
+.pf-inst-easybank{--bank-x:71.428571%}
+.pf-inst-hanseatic{--bank-x:85.714286%}
+.pf-inst-kfw{--bank-x:100%}
+.pf-inst-easybank .pf-bank-face{border-radius:27%}
+.pf-bank-logo.pm-badge>.pm-badge{position:absolute;inset:auto -2px -2px auto;display:grid;
+ width:18px;height:18px;margin:0;padding:0;border-radius:50%;box-shadow:0 0 0 2px var(--paper);pointer-events:none}
+.pf-bank-logo.pm-badge>.pm-badge .pm-symbol{width:12px;height:12px;stroke-width:2}
+@media(max-width:370px){
+ .po-position.figure:has(.pf-bank-logo){grid-template-columns:28px minmax(0,1fr) minmax(70px,auto) 16px;gap:7px}
+ .po-position.figure>.pm-badge.pf-bank-logo{display:grid;width:28px;height:28px}
+ .po-position.figure .po-position-value{max-width:clamp(84px,30vw,110px)}
+ .po-position.figure .po-position-value .value{font-size:14px}
+ .po-position.figure .pf-bank-logo.pm-badge>.pm-badge{width:14px;height:14px}
+ .po-position.figure .pf-bank-logo.pm-badge>.pm-badge .pm-symbol{width:10px;height:10px}
+}

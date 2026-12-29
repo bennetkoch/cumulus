@@ -1,0 +1,5 @@
+[
+  {"name":"view_attention","source":"get_data_quality","mode":"issues","args":{}},
+  {"name":"view_ninety_days","source":"get_cashflow","mode":"summary","args":{}},
+  {"name":"view_euro_categories","source":"get_cashflow","mode":"categories","args":{"currency":"EUR"}}
+]

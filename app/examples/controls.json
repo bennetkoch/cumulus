@@ -1,0 +1,194 @@
+{
+  "schema": 1,
+  "version": {
+    "seq": 43,
+    "base": 3,
+    "edition": 8,
+    "day": "2026-11-18"
+  },
+  "generated": "2026-11-18T08:41:27.000Z",
+  "master": true,
+  "hosted": true,
+  "legacyTools": [
+    "status",
+    "overview",
+    "cash_flow",
+    "transactions"
+  ],
+  "profiles": [
+    {
+      "id": "site",
+      "name": "ChatGPT",
+      "until": "2027-01-15",
+      "status": "active",
+      "active": true,
+      "fingerprint": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "changed": "2026-11-18T08:41:27.000Z",
+      "accounts": [
+        "alltag",
+        "bar"
+      ],
+      "tools": [
+        "get_accounts",
+        "get_data_quality",
+        "get_cashflow",
+        "get_transactions"
+      ],
+      "names": false,
+      "debts": false,
+      "receipts": false
+    }
+  ],
+  "sources": [
+    {
+      "account": "alltag",
+      "currency": "EUR",
+      "kind": "cash",
+      "name": "Alltag",
+      "linked": true,
+      "frequency": 6,
+      "checked": "2026-11-18T07:55:00.000Z",
+      "expires": "2027-01-01T09:02:00.000Z",
+      "basis": "CLBD",
+      "rows": 37,
+      "review": 2,
+      "pending": 0,
+      "flags": []
+    },
+    {
+      "account": "urlaub",
+      "currency": "EUR",
+      "kind": "cash",
+      "name": "Reisekasse",
+      "linked": true,
+      "frequency": 6,
+      "checked": "2026-11-18T07:55:00.000Z",
+      "expires": "2027-01-01T09:02:00.000Z",
+      "basis": null,
+      "rows": 3,
+      "review": 0,
+      "pending": 0,
+      "flags": [
+        "unconfirmed"
+      ]
+    },
+    {
+      "account": "bar",
+      "currency": "EUR",
+      "kind": "cash",
+      "name": "Bargeld",
+      "linked": false,
+      "frequency": null,
+      "checked": null,
+      "expires": null,
+      "basis": null,
+      "rows": 1,
+      "review": 0,
+      "pending": 0,
+      "flags": [
+        "unconfirmed"
+      ]
+    },
+    {
+      "account": "usd",
+      "currency": "USD",
+      "kind": "cash",
+      "name": "Reisekasse USD",
+      "linked": true,
+      "frequency": 6,
+      "checked": "2026-11-18T07:55:00.000Z",
+      "expires": "2027-01-01T09:02:00.000Z",
+      "basis": null,
+      "rows": 0,
+      "review": 0,
+      "pending": 0,
+      "flags": [
+        "unconfirmed"
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "title": "Konten",
+      "name": "get_accounts"
+    },
+    {
+      "title": "Salden",
+      "name": "get_balances"
+    },
+    {
+      "title": "Buchungen",
+      "name": "get_transactions"
+    },
+    {
+      "title": "Geldfluss",
+      "name": "get_cashflow"
+    },
+    {
+      "title": "Regelmäßige Ausgaben",
+      "name": "get_recurring_expenses"
+    },
+    {
+      "title": "Abonnements",
+      "name": "get_subscriptions"
+    },
+    {
+      "title": "Nettovermögen",
+      "name": "get_net_worth"
+    },
+    {
+      "title": "Schulden",
+      "name": "get_debts"
+    },
+    {
+      "title": "Belegübersicht",
+      "name": "get_receipts"
+    },
+    {
+      "title": "Datenqualität",
+      "name": "get_data_quality"
+    },
+    {
+      "title": "Liquidität simulieren",
+      "name": "simulate_cashflow"
+    },
+    {
+      "title": "Zeiträume vergleichen",
+      "name": "compare_periods"
+    }
+  ],
+  "processing": {
+    "paused": false,
+    "rules": [
+      {
+        "category": "Alltag",
+        "contains": "Wochenmarkt"
+      }
+    ],
+    "recurring": 2,
+    "conflicts": 0,
+    "receipts": 0
+  },
+  "auxiliary": [
+    {
+      "id": "$mail",
+      "enabled": false,
+      "issue": false,
+      "frequency": 24
+    },
+    {
+      "id": "$paypal",
+      "enabled": false,
+      "issue": false,
+      "frequency": 6
+    }
+  ],
+  "activity": [
+    {
+      "id": "site",
+      "operation": "get_transactions",
+      "allowed": true,
+      "at": "2026-11-18T08:41:27.000Z"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+/* Keep the existing typography, shortcut artwork and institution colors. */
+:root[data-kt-mode]{
+ --paper:var(--kt-paper);--ink:var(--kt-ink);--deep:var(--kt-ink);--muted:var(--kt-muted);
+ --faint:var(--kt-muted);--surface:var(--kt-surface);--surface2:color-mix(in srgb,var(--kt-raised) 45%,var(--kt-surface));
+ --raised:var(--kt-raised);--soft:var(--kt-soft);--hover:var(--kt-hover);--line:var(--kt-line);
+ --edge:color-mix(in srgb,var(--kt-line),var(--kt-ink) 9%);--blue:var(--kt-accent);--teal:var(--kt-counter);
+ --lime:var(--kt-action);--warn:var(--kt-warning);
+ color:var(--ink); background-color:var(--paper)
+}
+:root[data-kt-mode=light]{
+ --good:#106448;--mint:#0c805c12;--amber:#98601910;--red:#a02629;--error:#db3f2411;
+}
+/* A solid page background. Component highlights and shadows stay independent. */
+:root body{
+ background:var(--paper);
+ background:color-mix(in srgb,var(--paper),var(--surface) 26%);
+ color:var(--ink)
+}
+[data-kt-mode] .pf-session .top::before,[data-kt-mode] .pf-session .top:has(#pf-hide:not([hidden]))::before{background:var(--kt-glass)}
+#pf-nav button,#logout,#pf-hide,body :is(.login-hero,.pf-ready) .kicker,input::placeholder,textarea::placeholder{color:var(--muted)}
+#pf-nav button[aria-current],#pf-nav button:hover,.pf-bank-actions button:hover,.hero-refresh:hover{color:var(--ink);background:var(--hover)}
+#pf-nav button[aria-current]{box-shadow:inset 0 1px 0 #ffffff0c}
+@media(max-width:859px){
+ [data-kt-mode] #pf-nav{background:var(--kt-float);border-color:var(--edge);box-shadow:var(--kt-shadow)}
+}
+:where(.shell) .box:not(.box .box):not(.pf-bank-list):not(.pf-ready),.of-banner,.po-plot{
+ background-image:var(--kt-shine);box-shadow:var(--kt-shadow)
+}
+.pf-seal,.account-badge,.brand .mark{filter:var(--kt-iconShadow)}
+button.primary,#pair button,.of-banner button.of-lime{
+ color:var(--kt-onAction);background:var(--lime);box-shadow:var(--kt-shadow)
+}
+.pf-ready p,.login-hero p,label,.po-plot .po-top strong,.pf-basis h3 {color:var(--ink)}
+input[type=checkbox]{accent-color:var(--blue)}
+.pf-bank-list .item>details[open]>summary,.pf-bank-list .item .pill.good,code{color:var(--blue)}
+.po-initial{color:var(--blue)}
+.po-position-actions button:first-child{color:var(--paper)}
+.po-plot .po-detail{color:var(--muted)}
+.pm-manage .pm-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pm-manage .pm-tabs button{padding-inline:4px;font-size:clamp(12px,3.4vw,15px)}
+.pm-manage .pm-theme{padding-block:var(--inset)}
+.pm-theme .kt-settings label{color:var(--ink)}
+.pm-theme .kt-settings input{margin:0;line-height:1.3}
+.pm-theme .kt-settings .kt-color{min-height:36px;padding:0;appearance:auto}
+.pm-theme .kt-settings input[type=range]{appearance:auto;padding:0}
+.pm-theme .kt-settings input[type=checkbox]{width:22px}
+.pm-theme .kt-settings .kt-transfer{border:0;margin:0;padding:0}
+.pm-theme .kt-settings .kt-transfer summary{list-style:none;padding:8px 0}
+.pm-theme .kt-settings button{min-height:44px}
+@media(max-width:368px){.pm-manage .pm-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-transparency:reduce){#pf-nav,.pf-session .top::before{backdrop-filter:none!important}}
+@media(forced-colors:active){.kt-settings button[aria-pressed=true]{outline:2px solid Highlight}}
+
+/* Controls inherit the active palette, including in the private form sheets. */
+:where(:root[data-kt-mode]) input,:where(:root[data-kt-mode]) select,:where(:root[data-kt-mode]) textarea{
+ background-color:var(--surface2);border-color:var(--edge)
+}
+input::file-selector-button{background:var(--raised);color:var(--ink)}
+.pfq .pfq-head,.pfq .pfq-head strong,.link:hover,a:hover,.pf-shortcuts button:hover .pf-icon{color:var(--ink)}
+.po-stats .po-stat{color:var(--muted)}
+.po-options,.pm-actions{background-color:var(--kt-float)}
+.po-plot{background-color:var(--surface);border:1px solid var(--line);border-radius:clamp(18px,2.3vw,26px);padding:clamp(12px,2.1vw,27px)}
+.po-options{background-color:var(--soft)}
+#workspace[data-page=private]>.box{box-shadow:none}
+@media(max-width:480px){
+ .po-plot{margin-inline:-6px}
+ .po-plot .po-top strong{font-size:15px}
+ .po-plot .po-options button{font-size:13px}
+ .po-plot .po-num{overflow-wrap:anywhere}
+}
+.po-options button[aria-pressed=true]{background:var(--raised);box-shadow:var(--kt-shadow)}
+.pm-manage .report-nav{background:transparent}
+#po-wash stop{stop-color:var(--kt-accent)}
+#po-ink stop:first-child{stop-color:var(--kt-counter)}
+#po-ink stop:nth-child(2){stop-color:color-mix(in srgb,var(--kt-accent),var(--kt-counter) 45%)}
+#po-ink stop:last-child{stop-color:var(--kt-accent)}
+.po-plot svg [stroke="#ffffff24"]{stroke:var(--line)}
+.po-plot svg [stroke="#ffffff4d"]{stroke:var(--edge)}
+.po-plot svg [stroke="#dae4fd77"]{stroke:var(--muted)}
+.po-plot svg circle[fill="#a5ebff"]{fill:var(--kt-accent);stroke:var(--kt-accent)}
+.po-plot svg path[stroke="#9ccffe"]{stroke:var(--kt-accent)}
+progress::-webkit-progress-bar{background:var(--raised)}
+progress::-webkit-progress-value{background:var(--blue)}
+[data-kt-mode=light] .pm-actions{box-shadow:var(--kt-shadow)}
+[data-kt-mode=light] select{background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%)}
+[data-kt-contrast=high] :is(button[aria-current],button[aria-pressed=true]){outline:1px solid var(--ink);outline-offset:-2px}
+[data-kt-contrast=high] :is(input,select,textarea){border-color:var(--muted)}
+

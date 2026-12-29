@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "name": "kontur-service",
+  "version": "0.4.0",
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "pdfjs-dist": "6.5.438"
+  },
+  "scripts": {
+    "test": "node --experimental-transform-types tests/check.mjs",
+    "demo": "node --experimental-transform-types tests/demo.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

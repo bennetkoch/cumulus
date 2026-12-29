@@ -1,0 +1,68 @@
+# Operating encrypted sync
+
+**Current status** · Users can install their own backend. Managed distribution requires a separate deployment, security and operational review, working support, and Apple approval for any in-app sale. Registration and purchase are off in the distributed build. The commands below do not activate a production service.
+
+## Installations and releases
+
+Use distinct projects for development, Apple Sandbox and production. Isolate Auth directories, Postgres roles, service credentials, email settings, logs and backups. Do not repurpose an existing private ledger or rely on a URL path for isolation. The owner compatibility fixture exists to test boundaries with synthetic objects. The public deployment recommendation is a fresh, dedicated project.
+
+1. Run the [test matrix](testing.md). From a clean checkout, run `node operator/render.mjs --sandbox` to inspect the complete Sandbox transaction, or `node operator/render.mjs --dedicated` for a future production installation. These commands only write SQL to standard output. Neither contacts a server. Do not use the self-host installer on a managed target.
+2. Review the rendered transaction, backup and restore evidence, database role, change window, destination, and rollback procedure. Check Auth and exposed API schemas, views, functions and grants, publications, external jobs, buckets, Storage policies, extensions, webhooks and email configuration. The [additional guard](../operator/managed-guard.sql) and [catalog verifier](../operator/verify.sql) are defense in depth. They cannot prove the safety of an unknown host.
+3. Have the operator apply the reviewed transaction atomically to the intended empty project. Verify `CUMULUS_MANAGED`, matching store environment, no unexpected grants, no active members, `accepting_members=false` and a `NOLOGIN` receipt writer. Keep signups closed. Store the audited SQL hash and post-checks in a separate, access-controlled change record.
+4. Use a separate authenticated admin path for operations. Disable request and response body logging at every layer. Do not expose the private schema. Don't log codes, email addresses, authorization headers, receipts, owner IDs, query strings or sealed documents. Use aggregate metrics and short, documented retention. Configure rate limits, HTTPS, verified SMTP and abuse protection.
+
+### Optional managed gateway
+
+[managed.ts](../supabase/functions/managed.ts) listens on loopback port 8743. Terminate TLS at a reverse proxy. Reject large headers, unexpected hosts, oversized requests and long-lived uploads. Set a finite request limit that accommodates a valid 8.4 MB JSON payload. Disable caching. Do not route any other API surface through the gateway.
+
+| Setting | Purpose |
+| --- | --- |
+| `SUPABASE_URL` | Trusted HTTPS upstream origin with no path or trailing slash |
+| `SUPABASE_PUBLISHABLE_KEYS` | JSON object with the upstream publishable key under `default` |
+| `CUMULUS_PUBLIC_KEY` | Separate public client value for this gateway. A routing identifier only. |
+| `CUMULUS_SIGNUP` | Closed unless explicitly set to `enabled`. The database and Auth service must also allow registration. |
+| `CUMULUS_STORE_ENVIRONMENT`, `CUMULUS_APPLE_ID` | Sandbox or Production matching the database. Use the numeric Apple app ID for production. |
+| `CUMULUS_WRITER_HOST`, `CUMULUS_WRITER_PORT`, `CUMULUS_WRITER_USER`, `CUMULUS_WRITER_PASSWORD`, optional `CUMULUS_WRITER_CA` | Database TLS settings for the restricted receipt role. Load at runtime from a secret manager, never an app or public build. |
+
+With Deno 2 and the frozen lockfile, prefetch dependencies from `supabase/functions` with `deno cache --frozen managed.ts`. Run `deno run --cached-only --frozen` with narrowly scoped environment and network permissions followed by `managed.ts`. Permit the loopback listener, upstream, database, official Apple root and certificate-status hosts. Include only the required driver settings. Use an unprivileged service account with no production service-role key or filesystem write privileges. Test your egress rules in Sandbox. The [integration lab](../tests/integration/) provides the loopback example.
+
+The gateway validates methods, paths, query shapes and headers. It does not turn a public key into an authorization secret. Protect the upstream even when the gateway is unreachable. Direct requests to the upstream must independently pass authentication and row policies. Set Auth registration restrictions there as well. Personal document encryption is bound to the **external origin**. Use a stable origin or plan a user-assisted export and migration.
+
+### Billing boundary
+
+Use a dedicated role with only the grants in the migration. Provision a unique SCRAM secret of at least 32 characters and enable login only after reviewing TLS, network restrictions and the effective role permissions. Run with a bounded pool. Never grant table access, BYPASSRLS or membership in an admin role. Never pass a service-role key to an app, website or verifier.
+
+Register the monthly auto-renewing product `com.bennetkoch.cumulus.cloud.monthly` only after contracts, price, tax, trial terms, territory and support are approved. Configure App Store Server Notifications V2 for the correct isolated endpoint and test with Apple. The verifier checks signed material using Apple's library with pinned root fingerprints, validation of identity, environment, dates, revocation and the app account token. A hash of bundle, environment and original transaction ID binds renewals. A fresh signature on an older period cannot supersede a newer one. Expiration blocks managed writes. Reading, exporting and deletion remain available.
+
+Local StoreKit tests are insufficient evidence of Sandbox or production purchases. Prove account switching, refund and renewal notifications, retries, interrupted purchases, grace periods if offered, expiration, restore and cancellation in the appropriate store environment before a sale. Operators need a retry and reconciliation process, monitoring of missed events and documented handling of purchases associated with deleted accounts. Verify purchase and deletion support with the actual signed app. Leave sales off while any prerequisite is missing.
+
+## Backups and recovery
+
+Schedule encrypted, access-controlled database and Auth backups appropriate to the host. Capture configuration, schema, privileges, functions, infrastructure and any separate Storage objects. Check provider retention and restoration scope. Practice recovery to a separate, isolated database with outbound mail, webhooks and scheduled jobs disabled. Treat snapshots as personal data. Define access, retention, on-call, user notice, deletion replay and maximum tolerated data loss. A conservative starting objective is one verified backup per day and a monthly restore rehearsal. This is an operating target, not a guarantee.
+
+[The small-host snapshot tool](../operator/snapshot.mjs) provides **additional** offline recovery of encrypted personal rows up to a 128 MiB archive. It does not back up Auth, billing, owner-service data or recovery keys. It runs a repeatable, read-only database transaction and fails if RLS would filter rows. Use a separate controlled backup identity, a verified TLS connection as in [setup](self-hosting.md), and protected directories outside the source tree. The snapshot key is separate from document keys. Supply the following variables through your protected job configuration.
+
+```sh
+# KEY_FILE and SNAPSHOT are unused paths on separate protected storage.
+# ORIGIN is the exact app-facing HTTPS origin, without a trailing slash.
+umask 077
+node operator/snapshot.mjs new-key --key-file "$KEY_FILE"
+node operator/snapshot.mjs create --origin "$ORIGIN" --file "$SNAPSHOT" --key-file "$KEY_FILE"
+node operator/snapshot.mjs check --origin "$ORIGIN" --file "$SNAPSHOT" --key-file "$KEY_FILE"
+```
+
+Generate the key once per key rotation. Preserve previous keys for the corresponding retention period. Every snapshot needs a new file name. Check the backup, copy it off-host, monitor job success and confirm no oversize failures. Move to a suitable streaming backup strategy **before** the archive limit.
+
+For a verified owner's recovery request, independently authenticate the requester. Prepare a private, owner-only file containing their lowercase account UUID. Confirm the origin, host and snapshot date, then run the following on the protected host.
+
+```sh
+node operator/snapshot.mjs extract --origin "$ORIGIN" --file "$SNAPSHOT" --key-file "$KEY_FILE" --account-file "$ACCOUNT_FILE" --out "$RESCUE"
+```
+
+The CLI writes one still-encrypted rescue file and never overwrites the database. It checks that the live account still owns the same workspace at the same or a later revision. It refuses deleted or replaced workspaces. Deliver through an authenticated private channel. The user supplies their original key on their own device. Never ask for it. Record completion and remove temporary recovery files under the retention policy.
+
+## Scaling and rollback
+
+Measure database and index bytes, WAL, egress and syncs per user. Whole-document sync can reach bandwidth limits long before Auth limits. For example, 30 users exchanging two 1 MB downloads per day each consume roughly 1.8 GB of egress in 30 days, excluding retries, writes returning a representation and other traffic. Set alerts at 50%, 70% and 85% of relevant quotas. Review [costs](pricing.md) and backup requirements before authorizing any paid plan.
+
+On a failed rollout close enrollment, disable new sales and isolate the affected ingress. Keep safe read/export and deletion available wherever possible. Revert to the previous compatible application and gateway version. Preserve encrypted documents and evidence, revoke only the affected credentials, test any database repair in isolation, and reconcile deletions before restoring. Never run a reset or an automatic down migration on a populated host.

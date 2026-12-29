@@ -1,0 +1,255 @@
+// Optional managed-host ingress. Never relay caller-controlled destinations,
+// schema selectors, owner tokens, cookies, forwarded headers or redirects.
+// Supabase Auth and RLS remain responsible for identity and authorization.
+import { answer } from "./billing.ts";
+import { endpoint } from "./service.ts";
+type Settings = (name: string) => string | undefined;
+type Route =
+  | "status"
+  | "enroll"
+  | "close"
+  | "otp"
+  | "verify"
+  | "refresh"
+  | "user"
+  | "logout"
+  | "read"
+  | "insert"
+  | "update"
+  | "delete";
+const identifier = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
+const uuid = new RegExp("^" + identifier + "$", "i");
+const owner = "\\?owner_id=eq\\." + identifier;
+const edit = owner + "&workspace_id=eq\\." + identifier +
+  "&revision=eq\\.[1-9][0-9]{0,15}&edit_id=eq\\." + identifier;
+const lookup = new RegExp("^" + owner + "$", "i");
+const update = new RegExp("^" + edit + "$", "i");
+const remove = new RegExp("^" + edit + "&select=owner_id,edit_id$", "i");
+const jwt = /^Bearer [a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/;
+const publishable = /^sb_publishable_[a-zA-Z0-9_-]{10,160}$/;
+const routes = new Map<string, Route>([
+  ["POST /rest/v1/rpc/cumulus_status", "status"],
+  ["POST /rest/v1/rpc/cumulus_enroll", "enroll"],
+  ["POST /rest/v1/rpc/cumulus_close_account", "close"],
+  ["POST /auth/v1/otp", "otp"],
+  ["POST /auth/v1/verify", "verify"],
+  ["POST /auth/v1/token?grant_type=refresh_token", "refresh"],
+  ["POST /auth/v1/logout?scope=local", "logout"],
+  ["GET /auth/v1/user", "user"],
+  ["POST /rest/v1/cumulus_workspaces", "insert"],
+]);
+const common = {
+  "Cache-Control": "private, no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+};
+function route(req: Request, path: string, query: string): Route | undefined {
+  const action = routes.get(req.method + " " + path + query);
+  if (action) return action;
+  if (path !== "/rest/v1/cumulus_workspaces") return;
+  if (req.method === "GET" && lookup.test(query)) return "read";
+  if (req.method === "PATCH" && update.test(query)) return "update";
+  if (req.method === "DELETE" && remove.test(query)) return "delete";
+}
+class BadInput extends Error {}
+function guard(value: unknown): asserts value {
+  if (!value) throw new BadInput();
+}
+async function limited(obj: Request | Response, max: number) {
+  const length = obj.headers.get("content-length");
+  guard(!length || (/^[0-9]+$/.test(length) && Number(length) <= max));
+  const stream = obj.body?.getReader();
+  guard(stream);
+  const parts: Uint8Array[] = [];
+  let count = 0;
+  try {
+    for (;;) {
+      const { value, done } = await stream.read();
+      if (done) break;
+      count += value.byteLength;
+      guard(count <= max);
+      parts.push(value);
+    }
+  } finally {
+    await stream.cancel().catch(() => {});
+  }
+  const data = new Uint8Array(count);
+  let at = 0;
+  for (const p of parts) {
+    data.set(p, at);
+    at += p.byteLength;
+  }
+  return data;
+}
+async function payload(req: Request, action: Route, open: boolean) {
+  if (["read", "delete", "logout", "user"].includes(action)) {
+    guard(!req.body || (await limited(req, 0)).length === 0);
+    return undefined;
+  }
+  guard(
+    req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ===
+        "application/json" &&
+      !req.headers.has("content-encoding"),
+  );
+  const bytes = await limited(
+    req,
+    ["insert", "update"].includes(action) ? 8390000 : 16384,
+  );
+  let v;
+  try {
+    v = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    throw new BadInput();
+  }
+  guard(v && typeof v === "object" && !Array.isArray(v));
+  const only = (...names: string[]) =>
+    Object.keys(v).sort().join("\n") === names.sort().join("\n") &&
+    names.every((n) => Object.hasOwn(v, n));
+  const mail = () =>
+    typeof v.email === "string" && v.email.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email);
+  switch (action) {
+    case "status":
+    case "enroll":
+      guard(only());
+      break;
+    case "close":
+      guard(only("confirmation") && uuid.test(v.confirmation));
+      break;
+    case "otp":
+      guard(
+        only("email", "create_user") && mail() &&
+          typeof v.create_user === "boolean",
+      );
+      if (!open) v.create_user = false;
+      break;
+    case "verify":
+      guard(
+        only("email", "token", "type") && mail() && v.type === "email" &&
+          typeof v.token === "string" && /^\d{6,10}$/.test(v.token),
+      );
+      break;
+    case "refresh":
+      guard(
+        only("refresh_token") && typeof v.refresh_token === "string" &&
+          /^[\x21-\x7e]{8,4096}$/.test(v.refresh_token),
+      );
+      break;
+    case "insert":
+    case "update":
+      guard(
+        action === "insert"
+          ? (only("edit_id", "workspace_id", "sealed") &&
+            uuid.test(v.workspace_id))
+          : (only("edit_id", "revision", "sealed") &&
+            Number.isSafeInteger(v.revision) && v.revision >= 2),
+      );
+      guard(
+        uuid.test(v.edit_id) && typeof v.sealed === "string" &&
+          v.sealed.startsWith("CM1.") &&
+          v.sealed.length >= 48 && v.sealed.length <= 8388608 &&
+          !/[^a-zA-Z0-9+/=]/.test(v.sealed.slice(4)),
+      );
+      break;
+    default:
+      throw new BadInput();
+  }
+  return JSON.stringify(v);
+}
+
+export function gateway(read: Settings, transport: typeof fetch = fetch) {
+  const upstream = read("SUPABASE_URL");
+  const token = read("CUMULUS_PUBLIC_KEY");
+  const active = read("CUMULUS_SIGNUP") === "enabled";
+  const key = JSON.parse(read("SUPABASE_PUBLISHABLE_KEYS") || "{}")?.default;
+  if (
+    !upstream ||
+    !/^https:\/\/[a-z0-9][a-z0-9.-]+(?::[0-9]+)?$/.test(upstream) ||
+    !token || !publishable.test(token) || typeof key !== "string" ||
+    !publishable.test(key) ||
+    token === key
+  ) {
+    throw Error(
+      "Configure a public gateway key and a separate upstream publishable key",
+    );
+  }
+  const purchase = endpoint("purchase", read),
+    notify = endpoint("notification", read);
+  return async (req: Request): Promise<Response> => {
+    try {
+      const u = new URL(req.url);
+      if (u.search.length > 320 || u.pathname.length > 80 || u.hash) {
+        return answer(404);
+      }
+      if (u.pathname === "/functions/v1/cumulus-notifications" && !u.search) {
+        return await notify(req);
+      }
+      if (req.headers.get("apikey") !== token) return answer(401);
+      if (u.pathname === "/functions/v1/cumulus-billing" && !u.search) {
+        return await purchase(req);
+      }
+      const action = route(req, u.pathname, u.search);
+      if (!action) return answer(404);
+      const auth = req.headers.get("authorization");
+      if (auth !== null && (auth.length > 16384 || !jwt.test(auth))) {
+        return answer(401);
+      }
+      if (!auth && !["otp", "verify", "refresh", "status"].includes(action)) {
+        return answer(401);
+      }
+      if (auth && ["otp", "verify", "refresh"].includes(action)) {
+        return answer(400);
+      }
+      const headers = new Headers({
+        "apikey": key,
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      });
+      if (auth) headers.set("Authorization", auth);
+      if (["insert", "update", "delete"].includes(action)) {
+        headers.set("Prefer", "return=representation");
+      }
+      const body = await payload(req, action, active);
+      const response = await transport(upstream + u.pathname + u.search, {
+        method: req.method,
+        headers,
+        body,
+        redirect: "error",
+        signal: AbortSignal.any([req.signal, AbortSignal.timeout(18000)]),
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        return answer(
+          [400, 401, 403, 404, 409, 413, 422, 429].includes(response.status)
+            ? response.status
+            : 503,
+        );
+      }
+      if (action === "logout" || action === "otp") {
+        await response.body?.cancel();
+        return action === "otp"
+          ? answer(200)
+          : new Response(null, { headers: common, status: 204 });
+      }
+      const data = await limited(
+        response,
+        ["read", "insert", "update"].includes(action) ? 8400000 : 65536,
+      );
+      if (action === "status") {
+        const status = JSON.parse(new TextDecoder().decode(data));
+        if (status?.mode !== "managed" || status.version !== 1) {
+          return answer(503);
+        }
+        status.new_accounts = active && status.new_accounts === true;
+        return Response.json(status, { headers: common });
+      }
+      return new Response(data, {
+        status: response.status,
+        headers: { ...common, "Content-Type": "application/json" },
+      });
+    } catch (e) {
+      return answer(e instanceof BadInput ? 400 : 503);
+    }
+  };
+}

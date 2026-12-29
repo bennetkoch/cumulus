@@ -1,0 +1,28 @@
+{
+  "name": "cumulus-finance",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "catalog": "node scripts/catalog.mjs",
+    "test": "node scripts/catalog.mjs && node --test --test-concurrency=1 tests/*.test.mjs",
+    "setup": "node scripts/setup.mjs",
+    "verify:cloud": "node scripts/setup.mjs --check",
+    "pricing": "node scripts/cost.mjs",
+    "test:edge": "cd supabase/functions && deno test --frozen --allow-env=USER,USERNAME,NODE_PG_FORCE_NATIVE _shared",
+    "test:native": "node tests/integration/local.mjs self_hosted --native",
+    "test:writer": "node tests/integration/local.mjs managed --writer",
+    "test:dedicated": "node tests/integration/local.mjs managed --dedicated && node tests/integration/local.mjs managed --sandbox",
+    "test:integration": "node tests/integration/local.mjs self_hosted && node tests/integration/local.mjs managed"
+  },
+  "dependencies": {
+    "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  }
+}

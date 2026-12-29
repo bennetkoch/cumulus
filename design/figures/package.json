@@ -1,0 +1,9 @@
+{
+  "name": "cumulus-figures",
+  "version": "1.2.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}

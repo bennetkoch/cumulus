@@ -1,0 +1,1487 @@
+{
+  "transactions": [
+    {
+      "entry_reference": "fiction-1",
+      "booking_date": "2025-01-01",
+      "transaction_amount": {
+        "amount": "12.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-2",
+      "booking_date": "2025-01-02",
+      "transaction_amount": {
+        "amount": "12.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-3",
+      "booking_date": "2025-01-03",
+      "transaction_amount": {
+        "amount": "12.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-4",
+      "booking_date": "2025-01-04",
+      "transaction_amount": {
+        "amount": "12.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-5",
+      "booking_date": "2025-01-05",
+      "transaction_amount": {
+        "amount": "12.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-6",
+      "booking_date": "2025-01-06",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-7",
+      "booking_date": "2025-01-07",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-8",
+      "booking_date": "2025-01-08",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-9",
+      "booking_date": "2025-01-09",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-10",
+      "booking_date": "2025-01-10",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-11",
+      "booking_date": "2025-01-11",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-12",
+      "booking_date": "2025-01-12",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-13",
+      "booking_date": "2025-01-13",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-14",
+      "booking_date": "2025-01-14",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-15",
+      "booking_date": "2025-01-15",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-16",
+      "booking_date": "2025-01-28",
+      "transaction_amount": {
+        "amount": "9.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Nordlicht Stream"
+      }
+    },
+    {
+      "entry_reference": "fiction-17",
+      "booking_date": "2025-02-01",
+      "transaction_amount": {
+        "amount": "13.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-18",
+      "booking_date": "2025-02-02",
+      "transaction_amount": {
+        "amount": "13.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-19",
+      "booking_date": "2025-02-03",
+      "transaction_amount": {
+        "amount": "13.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-20",
+      "booking_date": "2025-02-04",
+      "transaction_amount": {
+        "amount": "13.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-21",
+      "booking_date": "2025-02-05",
+      "transaction_amount": {
+        "amount": "13.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-22",
+      "booking_date": "2025-02-06",
+      "transaction_amount": {
+        "amount": "13.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-23",
+      "booking_date": "2025-02-07",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-24",
+      "booking_date": "2025-02-08",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-25",
+      "booking_date": "2025-02-09",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-26",
+      "booking_date": "2025-02-10",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-27",
+      "booking_date": "2025-02-11",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-28",
+      "booking_date": "2025-02-12",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-29",
+      "booking_date": "2025-02-13",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-30",
+      "booking_date": "2025-02-14",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-31",
+      "booking_date": "2025-02-15",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-32",
+      "booking_date": "2025-02-16",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-33",
+      "booking_date": "2025-02-17",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-34",
+      "booking_date": "2025-02-18",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-35",
+      "booking_date": "2025-02-28",
+      "transaction_amount": {
+        "amount": "9.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Nordlicht Stream"
+      }
+    },
+    {
+      "entry_reference": "fiction-36",
+      "booking_date": "2025-03-01",
+      "transaction_amount": {
+        "amount": "14.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-37",
+      "booking_date": "2025-03-02",
+      "transaction_amount": {
+        "amount": "14.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-38",
+      "booking_date": "2025-03-03",
+      "transaction_amount": {
+        "amount": "14.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-39",
+      "booking_date": "2025-03-04",
+      "transaction_amount": {
+        "amount": "14.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-40",
+      "booking_date": "2025-03-05",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-41",
+      "booking_date": "2025-03-06",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-42",
+      "booking_date": "2025-03-07",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-43",
+      "booking_date": "2025-03-08",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-44",
+      "booking_date": "2025-03-09",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-45",
+      "booking_date": "2025-03-10",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-46",
+      "booking_date": "2025-03-11",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-47",
+      "booking_date": "2025-03-12",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-48",
+      "booking_date": "2025-03-13",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-49",
+      "booking_date": "2025-03-28",
+      "transaction_amount": {
+        "amount": "9.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Nordlicht Stream"
+      }
+    },
+    {
+      "entry_reference": "fiction-50",
+      "booking_date": "2025-04-01",
+      "transaction_amount": {
+        "amount": "15.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-51",
+      "booking_date": "2025-04-02",
+      "transaction_amount": {
+        "amount": "15.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-52",
+      "booking_date": "2025-04-03",
+      "transaction_amount": {
+        "amount": "15.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-53",
+      "booking_date": "2025-04-04",
+      "transaction_amount": {
+        "amount": "15.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-54",
+      "booking_date": "2025-04-05",
+      "transaction_amount": {
+        "amount": "15.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-55",
+      "booking_date": "2025-04-06",
+      "transaction_amount": {
+        "amount": "15.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-56",
+      "booking_date": "2025-04-07",
+      "transaction_amount": {
+        "amount": "15.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-57",
+      "booking_date": "2025-04-08",
+      "transaction_amount": {
+        "amount": "15.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-58",
+      "booking_date": "2025-04-09",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-59",
+      "booking_date": "2025-04-10",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-60",
+      "booking_date": "2025-04-11",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-61",
+      "booking_date": "2025-04-12",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-62",
+      "booking_date": "2025-04-13",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-63",
+      "booking_date": "2025-04-14",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-64",
+      "booking_date": "2025-04-15",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-65",
+      "booking_date": "2025-04-16",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-66",
+      "booking_date": "2025-04-17",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-67",
+      "booking_date": "2025-04-18",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-68",
+      "booking_date": "2025-04-19",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-69",
+      "booking_date": "2025-04-20",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-70",
+      "booking_date": "2025-04-21",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-71",
+      "booking_date": "2025-04-22",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-72",
+      "booking_date": "2025-04-23",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-73",
+      "booking_date": "2025-04-24",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-74",
+      "booking_date": "2025-04-28",
+      "transaction_amount": {
+        "amount": "9.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Nordlicht Stream"
+      }
+    },
+    {
+      "entry_reference": "fiction-75",
+      "booking_date": "2025-05-01",
+      "transaction_amount": {
+        "amount": "16.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-76",
+      "booking_date": "2025-05-02",
+      "transaction_amount": {
+        "amount": "16.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-77",
+      "booking_date": "2025-05-03",
+      "transaction_amount": {
+        "amount": "16.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-78",
+      "booking_date": "2025-05-04",
+      "transaction_amount": {
+        "amount": "16.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-79",
+      "booking_date": "2025-05-05",
+      "transaction_amount": {
+        "amount": "16.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-80",
+      "booking_date": "2025-05-06",
+      "transaction_amount": {
+        "amount": "16.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-81",
+      "booking_date": "2025-05-07",
+      "transaction_amount": {
+        "amount": "16.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-82",
+      "booking_date": "2025-05-08",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-83",
+      "booking_date": "2025-05-09",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-84",
+      "booking_date": "2025-05-10",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-85",
+      "booking_date": "2025-05-11",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-86",
+      "booking_date": "2025-05-12",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-87",
+      "booking_date": "2025-05-13",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-88",
+      "booking_date": "2025-05-14",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-89",
+      "booking_date": "2025-05-15",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-90",
+      "booking_date": "2025-05-16",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-91",
+      "booking_date": "2025-05-17",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-92",
+      "booking_date": "2025-05-18",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-93",
+      "booking_date": "2025-05-19",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-94",
+      "booking_date": "2025-05-28",
+      "transaction_amount": {
+        "amount": "11.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Nordlicht Stream"
+      }
+    },
+    {
+      "entry_reference": "fiction-95",
+      "booking_date": "2025-06-01",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-96",
+      "booking_date": "2025-06-02",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-97",
+      "booking_date": "2025-06-03",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-98",
+      "booking_date": "2025-06-04",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-99",
+      "booking_date": "2025-06-05",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-100",
+      "booking_date": "2025-06-06",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Bistro Morgen"
+      }
+    },
+    {
+      "entry_reference": "fiction-101",
+      "booking_date": "2025-06-07",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-102",
+      "booking_date": "2025-06-08",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-103",
+      "booking_date": "2025-06-09",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-104",
+      "booking_date": "2025-06-10",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-105",
+      "booking_date": "2025-06-11",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-106",
+      "booking_date": "2025-06-12",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-107",
+      "booking_date": "2025-06-13",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-108",
+      "booking_date": "2025-06-14",
+      "transaction_amount": {
+        "amount": "17.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Komet Delivery"
+      }
+    },
+    {
+      "entry_reference": "fiction-109",
+      "booking_date": "2025-06-15",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-110",
+      "booking_date": "2025-06-16",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-111",
+      "booking_date": "2025-06-17",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-112",
+      "booking_date": "2025-06-18",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-113",
+      "booking_date": "2025-06-19",
+      "transaction_amount": {
+        "amount": "5.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Cafe Federn"
+      }
+    },
+    {
+      "entry_reference": "fiction-114",
+      "booking_date": "2025-06-28",
+      "transaction_amount": {
+        "amount": "11.00",
+        "currency": "EUR"
+      },
+      "status": "BOOK",
+      "credit_debit_indicator": "DBIT",
+      "creditor": {
+        "name": "Nordlicht Stream"
+      }
+    }
+  ],
+  "continuation_key": null
+}

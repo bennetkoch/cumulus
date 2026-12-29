@@ -1,0 +1,42 @@
+name: Reproducible bug
+description: Report an unexpected result with synthetic data only.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Stop if this involves a vulnerability or personal information.
+        Use [private reporting](https://github.com/bennetkoch/cumulus/security/advisories/new).
+        Please don't attach screenshots or logs containing any real data.
+  - type: input
+    id: version
+    attributes:
+      label: Version, OS and language
+      placeholder: "0.6.0, macOS 15, English"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - Mac
+        - iPhone
+        - Self-hosting
+        - Agent API
+        - Website or reader
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps using only the sample household or invented amounts
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true

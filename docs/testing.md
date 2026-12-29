@@ -1,0 +1,70 @@
+# Verification matrix
+
+Use disposable fixtures. No CI job needs a bank account, production Supabase project, real inbox, Apple account, AI key or live card. The server tests deliberately create and remove dummy accounts and must only run on the loopback lab they provision.
+
+## 1. Portable checks
+
+Use Node 24, Python 3.9+, Git and Deno 2.9. Run from the repository root.
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm run test:edge
+node --test journal/test.mjs journal/bridge.test.mjs
+node journal/build.mjs --check
+python3 scripts/render-site-de.py --check
+python3 scripts/render-guides.py --check
+python3 scripts/check-site.py
+python3 scripts/check-docs.py
+```
+
+These cover catalog consistency, self-hosted and managed policies in local Postgres WASM, installer behavior, pricing, mocked receipt and gateway boundaries, journal parsing, export adapters, generated files and links. npm and Deno need the package registry on first use. The tests don't authenticate to a production tenant.
+
+## 2. Real local database, Auth, REST and email
+
+Use a non-root account on a Unix-like host. Put PostgreSQL `initdb` and `postgres`, Supabase Auth as `gotrue`, PostgREST as `postgrest` and OpenSSL on PATH. Provide the vendor libraries required by the binaries. Versions exercised on Apple silicon include PostgreSQL 17, Supabase Auth 2.201.0 and PostgREST 18.0. Deno and its cached dependencies are needed for the writer path. Allocate free loopback ports 56286–56290. Run these commands **one at a time**.
+
+```sh
+npm run test:integration
+npm run test:dedicated
+npm run test:writer
+npm run test:native
+```
+
+| Command | Verifies |
+| --- | --- |
+| `test:integration` | Real setup CLI via `--pg`, public status and repeat install. Independent users on self-hosted and managed schemas, synthetic owner compatibility, row and column boundaries, session invalidation, revisions, backup recovery and deletion. |
+| `test:dedicated` | Clean, distinct Production-mode and Sandbox-mode test installations. Only synthetic local entitlements are used. |
+| `test:writer` | Local TLS database, dedicated billing role, Deno verifier wiring and the gateway. No real Apple receipt or charge. |
+| `test:native` | macOS with Swift 6. Starts a disposable self-hosted backend, then runs the Swift device and transfer suites against it. Exercises two clients, lost writes, recovery keys and the Node-to-Swift rescue format. |
+
+[The harness](../tests/integration/local.mjs) uses a temporary cluster, fresh test secrets, an isolated data directory and a loopback SMTP sink. It checks that the connected database belongs to the lab. The optional owner fixture is synthetic. The harness never needs `supabase link` or a production URL. A successful lab run doesn't verify a cloud provider's actual proxy, Auth configuration, quotas or email delivery.
+
+## 3. Apple clients
+
+```sh
+cd app
+swift test -j 3
+scripts/build-mac.sh
+scripts/check-phone.sh
+scripts/verify.sh
+```
+
+The default Swift run skips integrations requiring the isolated lab, the separate legacy SQL harness or explicit interop. The verification script builds the SDK and owner-service fixtures in private scratch directories, exercises the older SQL path and MCP clients and packages a local Mac build. For local browser and companion UI checks, install Playwright and its WebKit and Chromium binaries in a disposable tool directory, expose Playwright to Node via NODE_PATH and run `scripts/verify.sh --web-test --menu-test`. Use a graphical macOS session. The menu test uses a separate home, no personal profile and denied network access.
+
+For the iPhone UI tests choose an installed simulator in Xcode. Run only `CumulusUITests` on a dedicated test simulator. For example, from app/ with a matching runtime installed,
+
+```sh
+xcodebuild test -project Phone/KonturPhone.xcodeproj -scheme KonturPhone \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \
+  -parallel-testing-enabled NO -only-testing:CumulusUITests
+```
+
+Check the sample, English/German navigation, month picker, invalid connection, explicit sharing, local entry and restart lock. The Debug simulator fixture has an isolated scope and simulated authorization. It cannot establish real Face ID or physical-device security. The accessibility suite records system findings and measures rendered label pixels when the simulator reports low contrast on gradients. Inspect retained attachments and run manual VoiceOver, Dynamic Type, reduced transparency and high contrast checks. A passing numerical result alone doesn't prove universal accessibility.
+
+## 4. Store and release gates
+
+- `app/scripts/test-store-mac.sh` runs the local StoreKit configuration in a disposable Mac host. The `CumulusStoreTests` target is also available in the iOS project. SKTestSession uses simulated transactions. Verify purchases and restoration separately with Apple Sandbox, including the server notifications, before claiming that billing works in production.
+- Rebuild from a fresh clone. Review every dependency and asset. Run `python3 scripts/audit.py --history` with a full Git history and Gitleaks 8.30.1. Review any change to the audit itself. Hash the [source archive](development.md#release-archives) twice and compare.
+- On a distribution Mac build verify the bundle with `codesign --verify --deep --strict`, `spctl --assess --type execute` and `xcrun stapler validate`. Re-download the release anonymously and check it against the published digest. A local ad-hoc build cannot satisfy notarization checks.
+- Keep real provisioning, export options with identifiers, certificates, account records, server secrets, private documents and test output outside the repository. A signed IPA alone does not verify TestFlight or App Review.

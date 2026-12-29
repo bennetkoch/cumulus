@@ -1,0 +1,12 @@
+{
+  "name": "kontur-local",
+  "interface": { "displayName": "Cumulus for Mac" },
+  "plugins": [
+    {
+      "name": "kontur",
+      "source": { "source": "local", "path": "./plugins/kontur" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

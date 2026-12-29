@@ -1,0 +1,153 @@
+import XCTest
+
+/// All persistence is scoped to a fresh simulator-only fixture. No production
+/// secrets, bank connectors, real email addresses or external AI calls.
+@MainActor final class NativeFlows: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        #if !targetEnvironment(simulator)
+            throw XCTSkip("Run the isolated fixture on an iOS simulator.")
+        #endif
+    }
+    func start(_ language: String = "en", capture: String? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["CUMULUS_UI_FIXTURE"] = UUID().uuidString
+        app.launchEnvironment["KONTUR_PREVIEW_LANGUAGE"] = language
+        app.launchEnvironment["CUMULUS_CAPTURE"] = capture
+        app.launch()
+        return app
+    }
+    func tap(_ item: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(item.waitForExistence(timeout: 12), "Control is missing", file: file, line: line)
+        XCTAssertTrue(item.isEnabled, "Disabled control", file: file, line: line)
+        item.tap()
+    }
+    func testEnglishGermanCloudNavigation() {
+        let app = start()
+        tap(app.buttons["locale"])
+        XCTAssertTrue(app.staticTexts["Offline ohne Anmeldung nutzbar."].waitForExistence(timeout: 5))
+        tap(app.buttons["explore-demo"])
+        tap(app.buttons["cloud-cirrus"])
+        XCTAssertTrue(app.staticTexts["Dein Plan im Chat"].waitForExistence(timeout: 5))
+        tap(app.buttons["locale"])
+        XCTAssertTrue(app.staticTexts["Your plan in chat"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Copy question"].exists)
+        tap(app.buttons["Review full text"])
+        XCTAssertTrue(app.buttons["Copy question"].isEnabled)
+        tap(app.tabBars.buttons["Home"])
+        tap(app.buttons["cloud-stratus"])
+        tap(app.buttons["edit-goal"])
+        tap(app.alerts.buttons["Cancel"])
+        tap(app.tabBars.buttons["Home"])
+        tap(app.buttons["cloud-nimbus"])
+        XCTAssertTrue(app.staticTexts["Change one habit"].waitForExistence(timeout: 6))
+    }
+    func testAccessibilityOnMainScreens() throws {
+        continueAfterFailure = true
+        let app = start()
+        func audit() throws {
+            // A row can sit behind the floating tab bar. Reveal and recheck
+            // that same label separately before allowing the audit to pass.
+            var deferred: [String: XCUIElement.ElementType] = [:]
+            let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+            // Measure color while the layout is still at its original size.
+            // The remaining audits temporarily change the device's text size.
+            for checks: XCUIAccessibilityAuditType in [.contrast, .all.subtracting(.contrast)] {
+                try app.performAccessibilityAudit(for: checks) { item in
+                    print("Native audit", item.compactDescription, item.detailedDescription)
+                    guard item.auditType == .contrast, let element = item.element else { return false }
+                    guard !element.label.isEmpty else { return false }
+                    if element.frame.maxY > bottom - 4 {
+                        deferred[element.label] = element.elementType
+                        return true
+                    }
+                    return LabelContrast.recheck(element)
+                }
+            }
+            if !deferred.isEmpty {
+                // XCTest's app.swipeUp() starts in the centre. On the Month
+                // screen a horizontal picker can capture that gesture. Drag
+                // through the rows, holding at the end to prevent overscroll.
+                func revealRows() {
+                    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.38, dy: 0.76))
+                    let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.38, dy: 0.45))
+                    start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.35)
+                }
+                revealRows()
+                for (label, kind) in deferred.sorted(by: { $0.key < $1.key }) {
+                    let candidate = app.descendants(matching: kind).matching(
+                        NSPredicate(format: "label == %@", label))
+                    XCTAssertEqual(candidate.count, 1, "Ambiguous label below tab bar")
+                    let node = candidate.firstMatch
+                    guard node.exists else {
+                        XCTFail("Missing row after scrolling")
+                        continue
+                    }
+                    if node.frame.maxY >= bottom { revealRows() }
+                    XCTAssertGreaterThan(node.frame.minY, app.frame.minY)
+                    XCTAssertLessThan(node.frame.maxY, bottom)
+                    XCTAssertTrue(LabelContrast.recheck(node), "Unconfirmed contrast after scrolling")
+                }
+                app.swipeDown()
+            }
+        }
+        XCTAssertTrue(app.buttons["explore-demo"].waitForExistence(timeout: 15))
+        try audit()
+        tap(app.buttons["explore-demo"])
+        XCTAssertTrue(app.buttons["cloud-cirrus"].waitForExistence(timeout: 12))
+        try audit()
+        for (page, heading) in [
+            ("Month", "By category"), ("Plan", "Choose a pace"),
+            ("Agents", "Your plan in chat"), ("Data", "Sample workspace"),
+        ] {
+            tap(app.tabBars.buttons[page])
+            XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 8))
+            try audit()
+        }
+        tap(app.buttons["cloud-control"])
+        XCTAssertTrue(app.buttons["test-connection"].waitForExistence(timeout: 6))
+        try audit()
+    }
+    func testMonthAndConnectionGuard() {
+        let app = start("de", capture: "month")
+        tap(app.buttons["pick-2026-10"])
+        XCTAssertTrue(app.buttons["pick-2026-10"].isSelected)
+        tap(app.buttons["cloud-control"])
+        tap(app.buttons["test-connection"])
+        XCTAssertTrue(app.descendants(matching: .any)["sync-warning"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["sync-email"].exists)
+        tap(app.buttons["Fertig"])
+        tap(app.tabBars.buttons["Daten"])
+        XCTAssertTrue(app.staticTexts["Beispielbereich"].waitForExistence(timeout: 5))
+    }
+    func testOfflineEntryLockAndReopen() {
+        let app = start()
+        tap(app.buttons["new-personal"])
+        tap(app.buttons["create-offline"])
+        tap(app.buttons["new-entry"])
+        let amount = app.textFields["entry-amount"]
+        tap(amount)
+        amount.typeText("43")
+        let label = app.textFields["entry-label"]
+        tap(label)
+        label.typeText("Paper Store")
+        if !app.buttons["save-entry"].isHittable { app.swipeUp() }
+        tap(app.buttons["save-entry"])
+        XCTAssertTrue(app.staticTexts["Spending after refunds"].waitForExistence(timeout: 8))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Your workspace is locked."].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.staticTexts["Paper Store"].exists)
+        tap(app.buttons["Unlock"])
+        XCTAssertTrue(app.buttons["new-entry"].waitForExistence(timeout: 8))
+        tap(app.tabBars.buttons["Month"])
+        let merchant = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "Paper Store")
+        ).firstMatch
+        if !merchant.exists { app.swipeUp() }
+        XCTAssertTrue(merchant.waitForExistence(timeout: 5))
+        tap(app.tabBars.buttons["Data"])
+        tap(app.buttons["Lock Cumulus"])
+        XCTAssertTrue(app.staticTexts["Your workspace is locked."].waitForExistence(timeout: 5))
+    }
+}

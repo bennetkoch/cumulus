@@ -1,0 +1,7 @@
+{
+  "map": {"account":"account","currency":"ccy","date":"posted","merchant":"seller","status":"state","amount_minor":"cents"},
+  "rows": [
+    {"account":"everyday","ccy":"EUR","posted":"2026-03-01","seller":"Market","state":"booked","cents":"-580"},
+    {"account":"everyday","ccy":"EUR","posted":"2026-03-02","seller":"Corner cafe","state":"pending","cents":"-410"}
+  ]
+}

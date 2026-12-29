@@ -1,0 +1,21 @@
+name: Suggest a change
+description: Describe the question or workflow that should get easier.
+title: "[Idea] "
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do?
+      description: Use an invented example. Leave out identifying information, attachments and links to real accounts.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good outcome look like?
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Which data, if any, would need to leave the device?

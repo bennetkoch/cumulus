@@ -1,0 +1,300 @@
+#!/usr/bin/env node
+import { spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { parseArgs } from "node:util";
+import { createInterface } from "node:readline/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { join, resolve } from "node:path";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const migration = join(
+  root,
+  "supabase",
+  "migrations",
+  "20261229144602_cumulus_encrypted_workspaces.sql",
+);
+const checkFile = join(root, "operator", "verify.sql");
+const known = new Set([
+  "CUMULUS_READY_V1",
+  "CUMULUS_EMPTY",
+  "CUMULUS_MANAGED",
+  "CUMULUS_UNSAFE",
+  "CUMULUS_MIXED",
+]);
+const stop = (message) => {
+  throw new Error(message);
+};
+const de = process.argv.includes("--de");
+const t = (en, german) => de ? german : en;
+const msg = {
+  failed: t(
+    "The database check failed. Verify the host, permissions and Supabase Auth version.",
+    "Datenbankprüfung fehlgeschlagen. Prüfe Host, Rechte und Supabase-Auth-Version.",
+  ),
+  ref: t(
+    "Enter only your 20-character project reference.",
+    "Gib nur die 20 Zeichen deiner Projektreferenz ein.",
+  ),
+  cli: t(
+    "Install Supabase CLI 3.8+ and run supabase login, or use --pg.",
+    "Installiere die Supabase CLI 3.8+ und nutze supabase login oder --pg.",
+  ),
+  separate: t(
+    "Use a dedicated Supabase project with its own users. No changes were made.",
+    "Nutze ein eigenes Supabase-Projekt mit separaten Nutzern. Es wurde nichts geändert.",
+  ),
+  notReady: t(
+    "No verified self-hosted schema. Inspect the project before retrying.",
+    "Kein geprüftes Self-Hosting-Schema gefunden. Prüfe das Projekt vor einem erneuten Versuch.",
+  ),
+};
+export function target(ref) {
+  const normalized = ref.trim();
+  if (!/^[a-z0-9]{20}$/.test(normalized)) stop(msg.ref);
+  return normalized;
+}
+export function connection(env) {
+  const host = env.PGHOST ?? "";
+  const loopback = ["127.0.0.1", "::1", "localhost"].includes(host);
+  const port = Number(env.PGPORT || 5432);
+  if (
+    !host || (!loopback && !/^[a-z0-9.-]+$/i.test(host)) || !env.PGUSER ||
+    !env.PGDATABASE ||
+    !Number.isInteger(port) || port <= 0 || port > 65535
+  ) {
+    stop(
+      t(
+        "Set PGHOST, PGUSER and PGDATABASE explicitly.",
+        "Setze PGHOST, PGUSER und PGDATABASE ausdrücklich.",
+      ),
+    );
+  }
+  if (!loopback && env.PGSSLMODE && env.PGSSLMODE !== "verify-full") {
+    stop(
+      t(
+        "Remote Postgres requires verified TLS.",
+        "Für externe Datenbanken ist geprüftes TLS erforderlich.",
+      ),
+    );
+  }
+  return {
+    host,
+    database: env.PGDATABASE,
+    port,
+    user: env.PGUSER,
+    connectionTimeoutMillis: 15000,
+    query_timeout: 55000,
+    application_name: "cumulus-schema-installer",
+    ssl: loopback ? false : { rejectUnauthorized: true },
+  };
+}
+
+async function cli(ref, file, change) {
+  const args = [
+    "db",
+    "query",
+    "--remote=" + target(ref),
+    "--file",
+    file,
+    change ? "--yes" : "--read-only",
+    "--output-format",
+    "json",
+  ];
+  return await new Promise((resolve, reject) => {
+    const c = spawn("supabase", args, {
+      cwd: root,
+      shell: false,
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: 90000,
+    });
+    let out = "", tooBig = false;
+    c.stdout.on("data", (chunk) => {
+      if (out.length < 128 * 1024) out += chunk;
+      else tooBig = true;
+    });
+    c.stderr.resume();
+    c.once("error", () => reject(new Error(msg.cli)));
+    c.once("close", (code) => {
+      if (code !== 0 || tooBig) {
+        return reject(new Error(msg.failed + " " + msg.cli));
+      }
+      if (change) return resolve(undefined);
+      try {
+        const raw = JSON.parse(out);
+        const rows = Array.isArray(raw)
+          ? raw
+          : raw?.rows ?? raw?.data ?? raw?.result;
+        const status = Array.isArray(rows)
+          ? rows[0]?.cumulus_check
+          : rows?.cumulus_check ?? raw?.cumulus_check;
+        if (!known.has(status)) throw new Error();
+        resolve(status);
+      } catch {
+        reject(new Error(msg.failed));
+      }
+    });
+  });
+}
+async function direct(pgOptions) {
+  const { default: pg } = await import("pg");
+  if (pgOptions.ssl && process.env.PGSSLROOTCERT) {
+    pgOptions.ssl.ca = await readFile(process.env.PGSSLROOTCERT);
+  }
+  const db = new pg.Client(pgOptions);
+  try {
+    await db.connect();
+  } catch {
+    stop(msg.failed);
+  }
+  const query = async (file) => {
+    try {
+      return await db.query(await readFile(file, "utf8"));
+    } catch {
+      stop(msg.failed);
+    }
+  };
+  return {
+    check: async () => (await query(checkFile)).rows[0]?.cumulus_check,
+    apply: () => query(migration),
+    end: () => db.end(),
+  };
+}
+export async function install(api, confirm, checkOnly = false) {
+  const status = await api.check();
+  if (status === "CUMULUS_READY_V1") return "already";
+  if (status === "CUMULUS_MIXED" || status === "CUMULUS_MANAGED") {
+    stop(msg.separate);
+  }
+  if (status !== "CUMULUS_EMPTY" || checkOnly) stop(msg.notReady);
+  if (!(await confirm())) return "cancelled";
+  await api.apply();
+  if ((await api.check()) !== "CUMULUS_READY_V1") stop(msg.notReady);
+  return "installed";
+}
+export async function testPublic(url, key) {
+  const u = new URL(url);
+  const local = u.hostname === "127.0.0.1" || u.hostname === "localhost";
+  if (
+    (u.protocol !== "https:" && !(local && u.protocol === "http:")) ||
+    u.username || u.password || u.search || u.hash || u.pathname !== "/"
+  ) stop(msg.failed);
+  if (!/^sb_publishable_[a-zA-Z0-9_-]{10,160}$/.test(key)) stop(msg.failed);
+  const r = await fetch(new URL("/rest/v1/rpc/cumulus_status", u), {
+    method: "POST",
+    body: "{}",
+    headers: { apikey: key, "Content-Type": "application/json" },
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) stop(msg.failed);
+  const v = await r.json();
+  if (
+    v.mode !== "self_hosted" || v.version !== 1 || v.write !== false ||
+    v.registered !== false || v.store_token !== null
+  ) stop(msg.notReady);
+}
+async function main() {
+  const { values: v } = parseArgs({
+    options: {
+      pg: { type: "boolean" },
+      ref: { type: "string" },
+      apply: { type: "boolean" },
+      check: { type: "boolean" },
+      de: { type: "boolean" },
+      help: { type: "boolean" },
+    },
+  });
+  if (v.help) {
+    console.log(
+      "node scripts/setup.mjs [--ref PROJECT_REF | --pg] [--apply | --check] [--de]",
+    );
+    return;
+  }
+  if ((v.pg && v.ref !== undefined) || (v.apply && v.check)) stop(msg.failed);
+  const prompts = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  let api;
+  try {
+    const ask = async (q) =>
+      process.stdin.isTTY ? await prompts.question(q) : "";
+    console.log(
+      t(
+        "Cumulus • Self-hosting   1 / 3   Select a dedicated project",
+        "Cumulus • Self-Hosting   1 / 3   Eigenes Projekt wählen",
+      ),
+    );
+    const ref = v.pg ? null : target(
+      v.ref ??
+        await ask(
+          t("Supabase project reference  ", "Supabase-Projektreferenz  "),
+        ),
+    );
+    const cfg = v.pg ? connection(process.env) : null;
+    const label = ref ?? cfg.host + "/" + cfg.database;
+    console.log(
+      t("2 / 3   Checking project ", "2 / 3   Projekt prüfen  ") + label,
+    );
+    api = cfg ? await direct(cfg) : {
+      check: () => cli(ref, checkFile, false),
+      apply: () => cli(ref, migration, true),
+      end: async () => {},
+    };
+    const result = await install(api, async () => {
+      if (v.apply) return true;
+      const answer = await ask(
+        t(
+          "Install the encrypted workspace schema here? [y/N] ",
+          "Schema für verschlüsselte Bereiche hier installieren? [j/N] ",
+        ),
+      );
+      return /^(yes|y|j|ja)$/i.test(answer.trim());
+    }, v.check);
+    if (result === "cancelled") {
+      console.log(t("No changes.", "Keine Änderungen."));
+      return;
+    }
+    console.log(
+      t(
+        "3 / 3   Schema and access rules verified.",
+        "3 / 3   Schema und Zugriffsregeln geprüft.",
+      ),
+    );
+    if (process.env.CUMULUS_PUBLISHABLE_KEY) {
+      const url = ref
+        ? "https://" + ref + ".supabase.co"
+        : process.env.CUMULUS_PUBLIC_URL;
+      if (!url) stop(msg.failed);
+      await testPublic(url, process.env.CUMULUS_PUBLISHABLE_KEY);
+      console.log(
+        t(
+          "The public status endpoint responded correctly.",
+          "Der öffentliche Verbindungstest war erfolgreich.",
+        ),
+      );
+    }
+    console.log(t(
+      "In Auth, include {{ .Token }} in Confirm signup and Magic link. Configure SMTP for external users. In Cumulus choose Devices and sync → My server, enter the project and publishable key, then Test connection.",
+      "In Auth muss {{ .Token }} in Confirm signup und Magic link stehen. Für externe Nutzer SMTP einrichten. In Cumulus unter Geräte und Sync → Eigener Server Projekt und öffentlichen Schlüssel eingeben und Verbindung prüfen.",
+    ));
+  } finally {
+    await api?.end();
+    prompts.close();
+  }
+}
+if (
+  process.argv[1] &&
+  pathToFileURL(resolve(process.argv[1])).href === import.meta.url
+) {
+  main().catch((err) => {
+    // Never print database errors, connection strings, environment or CLI output.
+    console.error(
+      Object.values(msg).some((x) => err.message.includes(x)) ? err.message : t(
+        "Setup could not finish. Check docs/self-hosting.md.",
+        "Einrichtung fehlgeschlagen. Prüfe docs/self-hosting.md.",
+      ),
+    );
+    process.exitCode = 1;
+  });
+}

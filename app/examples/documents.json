@@ -1,0 +1,9 @@
+{
+  "version": {"seq":43,"base":3,"edition":8,"day":"2026-11-18"},
+  "documents": [
+    {"id":"9911000000000001","date":"2026-10-03","amount":3530,"allocated":0,"currency":"EUR","seller":"Obst und Gemüse","reference":"Markt","files":[],"problem":false},
+    {"id":"9911000000000002","date":"2026-10-01","amount":1440,"allocated":0,"currency":"EUR","seller":"Bücherinsel","files":[],"problem":false,"archived":true}
+  ],
+  "allocations":[],
+  "totals":{"documents":1,"open":1,"allocations":0,"invalid":0,"candidates":0}
+}

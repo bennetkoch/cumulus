@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CumulusCloudURL</key><string>$(CUMULUS_CLOUD_URL)</string>
+  <key>CumulusPublishableKey</key><string>$(CUMULUS_PUBLIC_KEY)</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>de</string></array>
+</dict>
+</plist>

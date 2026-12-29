@@ -1,0 +1,47 @@
+# Eigener Server für Mac und iPhone
+
+[English](self-hosting.md) · [Technik und Datenzugriff](architecture.md) · [Umzug und Löschung](portability.md)
+
+Der Abgleich über dein eigenes Supabase-Projekt kostet bei Cumulus nichts. Du brauchst weder eine Bankanbindung noch ein KI-Konto oder einen Apple-Kauf. Der Anbieter deines Servers kann Gebühren berechnen.
+
+## 1. Eigenes Projekt anlegen
+
+Erstelle ein [leeres Supabase-Projekt](https://supabase.com/dashboard/new) in einer passenden Region. Prüfe die Grenzen des Tarifs, mögliche Pausen und die Sicherungen. Nutze ein Projekt, in dem es **keine** anderen Anwendungen, Nutzer, hochgeladenen Dateien oder fremden Finanzdaten gibt. Die Vorprüfung erkennt viele Konflikte, aber nicht alle Abhängigkeiten.
+
+Für den Assistenten brauchst du die 20 Zeichen der Projektreferenz. In die App kommen nur die Projektadresse oder diese Referenz und der **Publishable Key**. Administratorzugänge, Datenbankpasswörter, Service-Role-Schlüssel und Mailpasswörter bleiben außerhalb der App.
+
+## 2. Assistent starten
+
+Installiere Git, Node 24 und die [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) ab 3.8. Öffne das Terminal auf deinem Rechner.
+
+```sh
+git clone https://github.com/bennetkoch/cumulus.git
+cd cumulus
+npm ci --ignore-scripts
+supabase login
+npm run setup -- --de
+```
+
+Gib nur die Projektreferenz ein. Prüfe das angezeigte Ziel. Erst nach deiner Bestätigung installiert der Assistent das [Schema](../supabase/migrations/20261229144602_cumulus_encrypted_workspaces.sql) in einer Transaktion. Er [prüft](../operator/verify.sql) danach Rollen, Spaltenrechte, Funktionen und Zugriffsregeln. Ist die Installation schon vorhanden und intakt, wird sie wiederverwendet. Bei einem Konflikt bricht der Assistent ab. Mit `npm run verify:cloud -- --de` wiederholst du die Prüfung ohne Schreibzugriff.
+
+**Für eigene Server** brauchst du PostgreSQL ab Version 15, kompatibles Supabase Auth mit Sitzungen, die üblichen Rollen und Hilfsfunktionen, PostgREST und einen HTTPS-Zugang. Setze `PGHOST`, `PGUSER` und `PGDATABASE` lokal, bei Bedarf `PGPORT` und `PGSSLROOTCERT`. Verwende eine geschützte Passwortdatei. Nutze `npm run setup -- --de --pg` und anschließend `npm run verify:cloud -- --de --pg`. Veröffentliche weder `cumulus_private` noch die Admin-Oberfläche oder den Datenbankport. [Details auf Englisch](self-hosting.md)
+
+## 3. Anmeldecodes einrichten
+
+Aktiviere unter Authentication die Anmeldung und Bestätigung per E-Mail. Erlaube die Registrierung nur für die gewünschte Zielgruppe. Schalte anonyme Zugänge und ungenutzte Anmeldeverfahren ab. Kopiere die [zweisprachige Vorlage](../supabase/templates/code.html) in **Confirm signup** und **Magic link**. Der Platzhalter `{{ .Token }}` liefert den sechs- bis zehnstelligen Code.
+
+Vor dem ersten externen Nutzer brauchst du normalerweise [eigenes SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Die Standardzustellung ist beschränkt. Setze Grenzen für Anmeldeversuche und erneuten Versand. Ein öffentlicher Schlüssel schützt nicht vor fremden Registrierungen.
+
+## 4. Erstes Gerät verbinden
+
+1. Erstelle einen persönlichen Bereich mit einer fiktiven Testbuchung. Der Beispielbereich kann nicht hochgeladen werden.
+2. Öffne am Mac **Geräte und Sync → Sync** oder auf dem iPhone **Daten → Sync und Konto**. Wähle **Eigener Server**.
+3. Trage Projektreferenz oder HTTPS-Adresse und den öffentlichen Schlüssel ein. Die Adresse darf keinen zusätzlichen Pfad oder eine Weiterleitung enthalten. Wähle **Verbindung prüfen** und kontrolliere die Domain.
+4. Fordere den Code an und bestätige die E-Mail-Adresse. Erzeuge den Wiederherstellungsschlüssel. Bewahre ihn vollständig an einem zweiten sicheren Ort auf. Bestätige die letzten sechs Zeichen und starte den Abgleich.
+5. Kontrolliere die Revision und den letzten erfolgreichen Abgleich. Der erste Verbindungstest prüft noch keinen Schreibzugriff.
+
+## 5. Zweites Gerät prüfen
+
+Melde dich am zweiten Gerät mit derselben Projektadresse, demselben öffentlichen Schlüssel und deiner E-Mail-Adresse an. Öffne die Serverkopie mit dem Wiederherstellungsschlüssel. Vergleiche Testbuchung und Revision. Ändere eine Buchung auf dem ersten Gerät, starte den Abgleich und prüfe das Ergebnis auf dem anderen. Ein zweiter Testnutzer mit anderer E-Mail-Adresse muss in einem eigenen, leeren Bereich landen.
+
+Fehlt der Code, kontrolliere beide Vorlagen, Empfängerbeschränkungen und Versandgrenzen. Ein E-Mail-Code ersetzt keinen verlorenen Schlüssel. Erscheinen zwei Versionen, sichere deine Änderungen vor der Auswahl. Cumulus führt sie nicht automatisch zusammen. Teste auch eine Wiederherstellung, bevor du dich auf den Server verlässt. Derzeit wird die Anmeldung mit E-Mail-Code unterstützt. Bei zusätzlicher verpflichtender Mehrfaktor-Anmeldung bleibt der Zugriff gesperrt. Lass bestehende Schutzmaßnahmen aktiviert.
