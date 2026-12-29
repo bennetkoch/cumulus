@@ -38,6 +38,12 @@ python3 scripts/render-site-de.py --check
 
 The [test matrix](testing.md) covers the local Auth and database lab, native UI and store checks. Use [the guide](self-hosting.md) for your own backend. The repository has no automatic deployment to a user database.
 
+## Self-hosting assistant
+
+The public SQL editor path and the CLI use the same transactional installer. `node scripts/assemble-setup.mjs` compares all files with the pinned migration and catalog. Keep applied migrations immutable. The setup wrappers check for an empty project and validate the result before commit. Both dashboard statements use the hosted Storage schema. The CLI’s direct Postgres preflight supports compatible instances without Storage. The installer checks both Storage tables whenever that schema exists.
+
+Run `node scripts/assemble-setup.mjs --write` and then `python3 scripts/render-setup.py` after reviewing any generator changes. Review the generated SQL and both languages. Run the onboarding tests and the real local integration harness before publishing. Never embed credentials or contact user projects from the static page. File digests catch accidental differences between the page and the SQL. They cannot defend against an untrusted host. Verify against a checkout you trust.
+
 ## Website and assets
 
 The landing page uses HTML, CSS, JavaScript and self-hosted assets. Edit `index.html` and its German text attributes, then regenerate `de/index.html` with `python3 scripts/render-site-de.py`. For the privacy, support, legal and sitemap routes, edit [site-copy.json](../scripts/site-copy.json) and run `python3 scripts/render-guides.py`. Run `node journal/build.mjs` after editing the reader template. Preview the public files locally with a loopback server on a clean checkout. Do not serve a directory with personal files or an installed production configuration.

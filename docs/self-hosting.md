@@ -16,7 +16,13 @@ Keep these three values separate.
 | HTTPS project URL and publishable key from Connect or API Keys | Mac and iPhone |
 | Administrator login, database password and mail credentials | Your admin tools only. Never paste them into Cumulus. |
 
-## 2. Run the installer once
+## 2. Install once
+
+Choose one route. If you have the Supabase dashboard, open the [setup guide](https://bennetkoch.github.io/kontur-mac/setup/) next to it. Run [check.sql](../setup/check.sql) in the SQL Editor. It returns a single status. Only on a fresh project with `CUMULUS_EMPTY`, review and run the **entire** [install.sql](../setup/install.sql) in a new query. Check again in a new query for `CUMULUS_READY_V1`. An existing ready installation skips setup. Stop for any other status, error or unexpected warning. The page has no credential fields, does not contact your server and cannot certify the answer you select. The real checks happen inside the database and then in your app.
+
+The installer tests for existing users, sessions, hooks, files, bucket policies and application objects. It runs the effective privilege and routine checks before committing. Never rely on a preflight to discover all other services or credentials attached to an existing project. Do not run fragments. The only supported destination is a new dedicated project.
+
+### Command-line alternative
 
 Use Node 24, Git, and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) 3.8 or newer with `supabase db query --remote`. Run this in a terminal on your computer.
 
@@ -28,7 +34,7 @@ supabase login
 npm run setup
 ```
 
-Enter only the project reference when asked. Check the target before confirming. The CLI runs the [catalog check](../operator/verify.sql), asks before installing the [transactional schema](../supabase/migrations/20261229144602_cumulus_encrypted_workspaces.sql), then verifies roles, functions, policies and column grants. A compatible installation is reused. A conflicting schema stops setup. No CLI account or database password is bundled in either app.
+Enter only the project reference when asked. Check the target before confirming. The CLI runs the [catalog check](../operator/verify.sql), asks before installing the [transactional installation](../setup/install.sql), then verifies roles, functions, policies and column grants. A compatible installation is reused. A conflicting schema stops setup. No CLI account or database password is bundled in either app.
 
 Run `npm run verify:cloud` at any time for a read-only check. Set `CUMULUS_PUBLISHABLE_KEY` in your process environment to also test the anonymous status RPC with a modern publishable key. You can do the equivalent public test in the app. Do not use `db reset`, the legacy migrations under app/ or the managed renderer.
 

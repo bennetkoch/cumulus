@@ -12,6 +12,8 @@ npm test
 npm run test:edge
 node --test journal/test.mjs journal/bridge.test.mjs
 node journal/build.mjs --check
+node scripts/assemble-setup.mjs
+python3 scripts/render-setup.py --check
 python3 scripts/render-site-de.py --check
 python3 scripts/render-guides.py --check
 python3 scripts/check-site.py
@@ -19,6 +21,19 @@ python3 scripts/check-docs.py
 ```
 
 These cover catalog consistency, self-hosted and managed policies in local Postgres WASM, installer behavior, pricing, mocked receipt and gateway boundaries, journal parsing, export adapters, generated files and links. npm and Deno need the package registry on first use. The tests don't authenticate to a production tenant.
+
+### Self-hosting guide
+
+The [browser test](../tests/browser/setup.cjs) serves a fixed set of static files on a random loopback port. It visits the English and German guides, exercises both setup paths and tests the fallback for browsers without clipboard access. It verifies that a mismatched installer stays blocked. The test clipboard exists only in memory. No SQL runs in the browser.
+
+Install Playwright and axe-core in a separate tools directory. Expose its node_modules via NODE_PATH, install the matching Chromium and WebKit runtimes and run
+
+```sh
+CUMULUS_AXE=1 node tests/browser/setup.cjs chromium
+node tests/browser/setup.cjs webkit
+```
+
+Set CUMULUS_SETUP_CAPTURES to an empty output directory outside the repository for screenshots. The browser checks are optional on headless build hosts. The [Postgres tests](../tests/onboarding.test.mjs) run with `npm test` and include rollback, rechecks, stale project selection, reused projects and partial SQL selection. For changes to the installer, rerun both browser checks and the real Auth lab below.
 
 ## 2. Real local database, Auth, REST and email
 

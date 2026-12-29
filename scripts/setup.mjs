@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { verifyBundle } from "./assemble-setup.mjs";
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
@@ -7,13 +8,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { join, resolve } from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const migration = join(
-  root,
-  "supabase",
-  "migrations",
-  "20261229144602_cumulus_encrypted_workspaces.sql",
-);
-const checkFile = join(root, "operator", "verify.sql");
+const migration = join(root, "setup", "install.sql");
+const checkFile = join(root, "operator", "self-check.sql");
+const hostedCheck = join(root, "setup", "check.sql");
 const known = new Set([
   "CUMULUS_READY_V1",
   "CUMULUS_EMPTY",
@@ -28,8 +25,8 @@ const de = process.argv.includes("--de");
 const t = (en, german) => de ? german : en;
 const msg = {
   failed: t(
-    "The database check failed. Verify the host, permissions and Supabase Auth version.",
-    "Datenbankprüfung fehlgeschlagen. Prüfe Host, Rechte und Supabase-Auth-Version.",
+    "The database check failed. Check project isolation, permissions, the database and Supabase Auth.",
+    "Datenbankprüfung fehlgeschlagen. Prüfe Projekttrennung, Rechte, Datenbank und Supabase Auth.",
   ),
   ref: t(
     "Enter only your 20-character project reference.",
@@ -211,6 +208,7 @@ async function main() {
     return;
   }
   if ((v.pg && v.ref !== undefined) || (v.apply && v.check)) stop(msg.failed);
+  await verifyBundle();
   const prompts = createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -237,7 +235,7 @@ async function main() {
       t("2 / 3   Checking project ", "2 / 3   Projekt prüfen  ") + label,
     );
     api = cfg ? await direct(cfg) : {
-      check: () => cli(ref, checkFile, false),
+      check: () => cli(ref, hostedCheck, false),
       apply: () => cli(ref, migration, true),
       end: async () => {},
     };
@@ -291,7 +289,7 @@ if (
     // Never print database errors, connection strings, environment or CLI output.
     console.error(
       Object.values(msg).some((x) => err.message.includes(x)) ? err.message : t(
-        "Setup could not finish. Check docs/self-hosting.md.",
+        "Setup could not finish. Check docs/self-hosting.md before retrying.",
         "Einrichtung fehlgeschlagen. Prüfe docs/self-hosting.md.",
       ),
     );

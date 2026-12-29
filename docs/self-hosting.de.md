@@ -10,7 +10,13 @@ Erstelle ein [leeres Supabase-Projekt](https://supabase.com/dashboard/new) in ei
 
 Für den Assistenten brauchst du die 20 Zeichen der Projektreferenz. In die App kommen nur die Projektadresse oder diese Referenz und der **Publishable Key**. Administratorzugänge, Datenbankpasswörter, Service-Role-Schlüssel und Mailpasswörter bleiben außerhalb der App.
 
-## 2. Assistent starten
+## 2. Einmal einrichten
+
+Wähle einen Weg. Für das Supabase-Dashboard gibt es den [Assistenten ohne Terminal](https://bennetkoch.github.io/kontur-mac/de/setup/). Führe im SQL Editor [check.sql](../setup/check.sql) aus. Nur bei `CUMULUS_EMPTY` in einem neuen Projekt darfst du [install.sql](../setup/install.sql) prüfen und als **vollständige neue Abfrage** ausführen. Starte die Prüfung danach erneut. Bei `CUMULUS_READY_V1` ist die Einrichtung bereits vorhanden. Bei jedem anderen Ergebnis, Fehler oder unerwarteten Hinweis anhalten. Die Seite fragt keine Zugangsdaten ab und verbindet sich nicht mit deinem Server. Die eigentlichen Prüfungen laufen in deiner Datenbank und später in der App.
+
+Die Einrichtung prüft vorhandene Nutzer, Sitzungen, Trigger, Dateien, Richtlinien und Anwendungsobjekte. Vor dem Commit prüft sie die effektiven Rechte und Funktionen. Solche Prüfungen können nicht alle anderen Dienste und Zugangsdaten erkennen. Führe keine Ausschnitte aus. Verwende nur ein neues, separates Projekt.
+
+### Alternative im Terminal
 
 Installiere Git, Node 24 und die [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) ab 3.8. Öffne das Terminal auf deinem Rechner.
 
@@ -22,7 +28,7 @@ supabase login
 npm run setup -- --de
 ```
 
-Gib nur die Projektreferenz ein. Prüfe das angezeigte Ziel. Erst nach deiner Bestätigung installiert der Assistent das [Schema](../supabase/migrations/20261229144602_cumulus_encrypted_workspaces.sql) in einer Transaktion. Er [prüft](../operator/verify.sql) danach Rollen, Spaltenrechte, Funktionen und Zugriffsregeln. Ist die Installation schon vorhanden und intakt, wird sie wiederverwendet. Bei einem Konflikt bricht der Assistent ab. Mit `npm run verify:cloud -- --de` wiederholst du die Prüfung ohne Schreibzugriff.
+Gib nur die Projektreferenz ein. Prüfe das angezeigte Ziel. Erst nach deiner Bestätigung installiert der Assistent das [Schema](../setup/install.sql) in einer Transaktion. Er [prüft](../operator/verify.sql) danach Rollen, Spaltenrechte, Funktionen und Zugriffsregeln. Ist die Installation schon vorhanden und intakt, wird sie wiederverwendet. Bei einem Konflikt bricht der Assistent ab. Mit `npm run verify:cloud -- --de` wiederholst du die Prüfung ohne Schreibzugriff.
 
 **Für eigene Server** brauchst du PostgreSQL ab Version 15, kompatibles Supabase Auth mit Sitzungen, die üblichen Rollen und Hilfsfunktionen, PostgREST und einen HTTPS-Zugang. Setze `PGHOST`, `PGUSER` und `PGDATABASE` lokal, bei Bedarf `PGPORT` und `PGSSLROOTCERT`. Verwende eine geschützte Passwortdatei. Nutze `npm run setup -- --de --pg` und anschließend `npm run verify:cloud -- --de --pg`. Veröffentliche weder `cumulus_private` noch die Admin-Oberfläche oder den Datenbankport. [Details auf Englisch](self-hosting.md)
 

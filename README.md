@@ -28,6 +28,10 @@ Cumulus is an open-source personal finance app. Import statements, explain chang
   <img src="assets/en/iphone-agent.webp" width="29%" alt="Review a question before sharing">
 </p>
 
+## Set up sync without a terminal
+
+Open the [guided setup](https://bennetkoch.github.io/kontur-mac/setup/) alongside a **new, dedicated Supabase project**. The guide shows the [read-only check](setup/check.sql) and [transactional installer](setup/install.sql) for the SQL Editor. It never takes your credentials. Read the SQL and check the project name before running anything. You can also [use the CLI](docs/self-hosting.md).
+
 ## Run it from source
 
 ```sh

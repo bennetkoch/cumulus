@@ -40,6 +40,8 @@ jobs:
       - run: node --test journal/test.mjs journal/bridge.test.mjs
       - run: node journal/build.mjs --check
       - run: python3 scripts/render-site-de.py --check
+      - run: node scripts/assemble-setup.mjs
+      - run: python3 scripts/render-setup.py --check
       - run: python3 scripts/render-guides.py --check
       - run: python3 scripts/check-site.py
       - run: python3 scripts/check-docs.py

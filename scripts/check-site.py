@@ -78,6 +78,10 @@ def inspect(key, locale):
         if "/bennetkoch/cumulus/blob/main/" in full.path:
             p = full.path.split("/blob/main/", 1)[1]
             check((ROOT / p).is_file(), "missing documentation", p)
+    if key == "setup/":
+        check([d.get("data-file") for t, d in page.tag if "data-file" in d] == ["check.sql", "install.sql"], "setup files")
+        check([d.get("type") for t, d in page.tag if t == "input"] == ["checkbox"], "never ask for secrets")
+        check(not any(t == "form" for t, d in page.tag), "no submission")
     if key:
         check("mailto:cumulus@bennetk.com" in page.hrefs, "contact", key)
     else:
@@ -94,8 +98,8 @@ def inspect(key, locale):
         check(page.by_id["phone-shot"]["src"].endswith(f"assets/{locale}/iphone-overview.webp"), "phone locale")
 
 
-check(len(URLS) == 8, "sitemap")
+check(len(URLS) == 10, "sitemap")
 for language in ("en", "de"):
-    for route in ("", "support/", "privacy/", "imprint/"):
+    for route in ("", "support/", "privacy/", "imprint/", "setup/"):
         inspect(route, language)
 print("Static site checked ·", len(URLS), "routes ·", ASSERTIONS, "checks")
