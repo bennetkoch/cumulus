@@ -1,0 +1,324 @@
+<!doctype html>
+<!-- After changes run python3 scripts/render-site-de.py and include de/index.html. -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#8ecbff">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'">
+  <title>Cumulus – Open-Source-Finanz-App für Mac und iPhone</title>
+  <meta name="description" content="Verstehe Ausgaben und teste einen Sparplan. Lade die kostenlose Mac-App, baue die iPhone-App, hoste den verschlüsselten Abgleich selbst oder nutze KI-Agenten über MCP.">
+  <link rel="canonical" href="https://cumulus.bennetk.com/de/">
+  <link rel="alternate" hreflang="en" href="https://cumulus.bennetk.com/">
+  <link rel="alternate" hreflang="de" href="https://cumulus.bennetk.com/de/">
+  <link rel="alternate" hreflang="x-default" href="https://cumulus.bennetk.com/">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://cumulus.bennetk.com/de/#page","name":"Cumulus – Open-Source-Finanz-App für Mac und iPhone","url":"https://cumulus.bennetk.com/de/","inLanguage":"de","mainEntity":{"@id":"https://cumulus.bennetk.com/#app"}},{"@type":"SoftwareApplication","@id":"https://cumulus.bennetk.com/#app","name":"Cumulus for Mac","url":"https://cumulus.bennetk.com/","description":"Verstehe Ausgaben und teste einen Sparplan. Lade die kostenlose Mac-App, baue die iPhone-App, hoste den verschlüsselten Abgleich selbst oder nutze KI-Agenten über MCP.","operatingSystem":"macOS 14 or later","processorRequirements":"Apple silicon (M1 or later)","applicationCategory":"FinanceApplication","inLanguage":["en","de"],"downloadUrl":"https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip","creator":{"@type":"Person","@id":"https://bennetkoch.com/#person","name":"Bennet Luis Koch","url":"https://bennetkoch.com/"}}]}</script>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:locale:alternate" content="en_GB">
+  <meta property="og:title" content="Cumulus – Open-Source-Finanz-App für Mac und iPhone">
+  <meta property="og:description" content="Verstehe Ausgaben und teste einen Sparplan. Lade die kostenlose Mac-App, baue die iPhone-App, hoste den verschlüsselten Abgleich selbst oder nutze KI-Agenten über MCP.">
+  <meta property="og:url" content="https://cumulus.bennetk.com/de/">
+  <meta property="og:image" content="https://cumulus.bennetk.com/assets/kontur-mac.png?v=060-cover">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Cumulus für Mac zeigt den Sparplan eines fiktiven Haushalts.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/favicon.png?v=060-cover" type="image/png">
+  <link rel="preload" href="../assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/horizon.webp" as="image">
+  <link rel="stylesheet" href="../style.css?v=060-native">
+  <script src="../scenarios.js" defer></script>
+  <script src="../site.js?v=060-native" defer></script>
+</head>
+<body>
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="mac" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="13.5" rx="2.15"/><path d="M1.5 20h21M12 7v7m-3-3 3 3 3-3"/></symbol>
+    <symbol id="repository" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.4"/><circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="5" r="2.4"/><path d="M6 7.4v9.2m0-1.2c0-2.3 1.5-3.5 4-3.5h5c2.1 0 3-1.2 3-3.1V7.4"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-6 6M4 14v6h6m-6 0 6-6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6"/><path fill="currentColor" stroke="none" d="M10 7.9v8.2l6.3-4.1z"/></symbol>
+    <symbol id="bars" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol>
+  </svg>
+  <header class="mast wrap">
+    <a class="wordmark" href="#inhalt"><img src="../assets/mark.svg?v=060-cover" width="38" height="38" alt="">Cumulus</a>
+    <nav id="links" aria-label="Navigation">
+      <a href="#iphone">iPhone</a>
+      <a href="#demo">Beispiel</a>
+      <a href="#api">Agenten-API</a>
+      <a href="#hosting">Hosting</a>
+      <a href="#fragen">FAQ</a>
+    </nav>
+    <div class="mast-actions">
+      <div class="languages" role="group" aria-label="Sprache">
+        <a lang="en" data-lang="en" hreflang="en" aria-label="EN · English" href="../">EN</a><span aria-hidden="true">/</span><a lang="de" data-lang="de" hreflang="de" aria-label="DE · Deutsch" href="./" aria-current="page">DE</a>
+      </div>
+      <a class="small-pill" aria-label="GitHub" href="https://github.com/bennetkoch/cumulus"><svg class="i" aria-hidden="true"><use href="#repository"/></svg>GitHub</a>
+      <button type="button" id="menu" aria-expanded="false" aria-controls="links" aria-label="Menü"><svg class="i" aria-hidden="true"><use href="#bars"/></svg></button>
+    </div>
+  </header>
+  <main id="inhalt">
+    <section class="intro" aria-labelledby="headline">
+      <div class="sky" aria-hidden="true"></div>
+      <div class="promise">
+        <h1 id="headline"><span>Deine Bankdaten für KI‑Agenten.</span> <span>Du bestimmst, was sie sehen.</span></h1>
+        <p>„Wo kann ich 150 € im Monat sparen?“ Lass deinen KI-Agenten mit deinen Zahlen rechnen. Cumulus ist Open Source, API-first und läuft auch auf deinem eigenen Server.</p>
+        <div class="ctas">
+          <a class="button primary" href="https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip" data-download><svg class="i" aria-hidden="true"><use href="#mac"/></svg><span>Für Mac laden</span></a>
+          <a class="button glass" href="#demo"><svg class="i" aria-hidden="true"><use href="#play"/></svg><span>Demo testen</span></a>
+        </div>
+      </div>
+      <div class="gallery" id="einblicke">
+        <div class="stage" id="screen" role="tabpanel" aria-labelledby="tab-plan">
+          <button type="button" class="window" id="inspect" aria-label="App-Vorschau vergrößern">
+            <img id="preview" width="2340" height="1860" src="../assets/de/plan-small.webp?v=060-cover" srcset="../assets/de/plan-phone.webp?v=060-cover 810w, ../assets/de/plan-small.webp?v=060-cover 1440w, ../assets/de/plan.webp?v=060-cover 2340w" sizes="(max-width: 760px) 95vw, (max-width: 1280px) 64vw, 790px" alt="Beispielplan mit 162 € monatlichem Sparpotenzial." fetchpriority="high">
+            <span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="expand"><svg class="i" aria-hidden="true"><use href="#expand"/></svg></span>
+          </button>
+        </div>
+        <div class="dock-wrap">
+          <div class="dock" role="tablist" aria-label="App-Ansichten">
+            <button id="tab-plan" type="button" role="tab" aria-controls="screen" aria-selected="true" data-view="plan"><img src="../assets/kontur.png?v=060-cover" alt="" width="50" height="50"><span>Übersicht</span></button>
+            <button id="tab-agents" type="button" role="tab" aria-controls="screen" aria-selected="false" tabindex="-1" data-view="agents"><img src="../assets/dock-agents.svg" alt="" width="40" height="40"><span>Agenten</span></button>
+            <button id="tab-spending" type="button" role="tab" aria-controls="screen" aria-selected="false" tabindex="-1" data-view="spending"><img src="../assets/dock-spending.svg" alt="" width="40" height="40"><span>Ausgaben</span></button>
+            <button id="tab-scenarios" type="button" role="tab" aria-controls="screen" aria-selected="false" tabindex="-1" data-view="scenarios"><img src="../assets/dock-scenarios.svg" alt="" width="40" height="40"><span>Szenarien</span></button>
+            <button id="tab-month" type="button" role="tab" aria-controls="screen" aria-selected="false" tabindex="-1" data-view="month"><img src="../assets/dock-month.svg" alt="" width="40" height="40"><span>Mein Monat</span></button>
+          </div>
+        </div>
+        <div class="caption">
+          <button class="round" data-step="-1" aria-label="Vorherige Ansicht"><svg class="i" aria-hidden="true"><use href="#left"/></svg></button>
+          <button class="caption-title" id="caption-title" type="button" aria-live="polite">Übersicht · Beispieldaten</button>
+          <button class="round" data-step="1" aria-label="Nächste Ansicht"><svg class="i" aria-hidden="true"><use href="#right"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <section id="demo" class="wrap section demo" aria-labelledby="demo-title">
+      <div class="story">
+        <div class="eyeline"><img src="../assets/dock-scenarios.svg" alt="" width="24" height="24"><span>Szenario mit Beispieldaten</span></div>
+        <h2 id="demo-title">Was spare ich, wenn ich seltener bestelle?</h2>
+        <p>Teste die Frage an einem fiktiven Haushalt. Cumulus berücksichtigt auch, was es kostet, stattdessen selbst zu kochen.</p>
+        <div class="controls">
+          <label for="orders"><span>Max. Bestellungen pro Monat</span><output id="limit" for="orders">4</output></label>
+          <input type="range" min="0" max="10" step="1" value="4" id="orders">
+          <label for="cost"><span>Kosten pro selbst gekochter Mahlzeit</span><output id="price" for="cost">6 €</output></label>
+          <input type="range" min="0" max="12" step="1" value="6" id="cost">
+        </div>
+      </div>
+      <div class="result-card">
+        <div class="segmented" role="group" aria-label="Demoansicht">
+          <button type="button" aria-pressed="true" aria-controls="answer" data-demo="answer">Ergebnis</button>
+          <button type="button" aria-pressed="false" aria-controls="request" data-demo="request">API-Aufruf</button>
+        </div>
+        <div id="answer">
+          <p class="answer-label">Im Schnitt pro Monat gespart</p>
+          <output id="saving" for="orders cost" aria-live="polite">106,98 €</output>
+          <div class="bars">
+            <div><span>Sep.</span><meter max="28000" min="0" value="11130" aria-label="September"></meter><span>111,30 €</span></div>
+            <div><span>Okt.</span><meter max="28000" min="0" value="8855" aria-label="Oktober"></meter><span>88,55 €</span></div>
+            <div><span>Nov.</span><meter max="28000" min="0" value="12110" aria-label="November"></meter><span>121,10 €</span></div>
+          </div>
+          <p class="footnote">Cumulus rechnet mit dem durchschnittlichen Bestellwert des jeweiligen Monats. Das Ergebnis ist eine Simulation.</p>
+        </div>
+        <div id="request" hidden>
+          <pre><code id="rpc"></code></pre>
+          <p class="footnote">Die Beispielwerte stammen aus der Mac-App. Beim Ausprobieren werden keine Daten gesendet.</p>
+        </div>
+      </div>
+    </section>
+    <section class="section wrap pocket" id="iphone" aria-labelledby="iphone-title">
+      <div class="phone-heading">
+        <div class="eyeline"><img src="../assets/mark.svg?v=060-cover" alt="" width="30" height="25">Cumulus <span>für iPhone</span></div>
+        <h2 id="iphone-title">Dein Plan für unterwegs.</h2>
+        <p>Trag eine Ausgabe unterwegs ein. Öffne deinen Plan später am Mac. Beides funktioniert offline, der Abgleich ist optional.</p>
+      </div>
+      <div class="pocket-stage">
+        <div class="phone-body">
+          <img width="880" height="1912" src="../assets/de/iphone-overview.webp" loading="lazy" decoding="async" id="phone-shot" alt="">
+        </div>
+      </div>
+      <div class="pocket-controls" id="phone-tour" aria-label="iPhone-Rundgang mit Beispieldaten" role="group">
+        <div class="page-control">
+          <button type="button" class="round" data-jump="-1" aria-label="Vorherige iPhone-Ansicht"><svg class="i" aria-hidden="true"><use href="#left"/></svg></button>
+          <strong id="phone-place" aria-live="polite"><span>Übersicht</span> <span aria-hidden="true">01 / 06</span></strong>
+          <button type="button" class="round" data-jump="1" aria-label="Nächste iPhone-Ansicht"><svg class="i" aria-hidden="true"><use href="#right"/></svg></button>
+        </div>
+        <div class="phone-notes" aria-live="polite" aria-atomic="true">
+          <p data-feature="overview"><span>Übersicht</span> <span>Vergleiche das Sparziel von 150 € mit 162 € möglicher Ersparnis. Am meisten bringt es im Beispiel, seltener Essen zu bestellen.</span></p>
+          <p data-feature="month" hidden><span>Monat</span> <span>Sieh nach, was nach den Ausgaben übrig bleibt. Wähle eine Kategorie, um die einzelnen Buchungen zu sehen.</span></p>
+          <p data-feature="plan" hidden><span>Limits</span> <span>Lege dein Ziel und Tempo fest. Lass wichtige Kategorien außen vor und prüfe, wie oft dein Plan in den letzten drei Monaten aufgegangen wäre.</span></p>
+          <p data-feature="scenario" hidden><span>Was wäre, wenn?</span> <span>Vier Bestellungen im Monat bleiben. Bei 6 € pro selbst gekochtem Essen hätte der Beispielhaushalt im Schnitt 106,98 € im Monat gespart.</span></p>
+          <p data-feature="agent" hidden><span>Agenten</span> <span>Wähle eine Frage und prüfe den vollständigen Text. Du entscheidest, ob du ihn in einen KI-Chat kopierst.</span></p>
+          <p data-feature="sync" hidden><span>Sync</span> <span>Verbinde deinen eigenen Server und teste ihn vor der Anmeldung. Die App verschlüsselt deinen Plan und deine Buchungen auf dem Gerät.</span></p>
+        </div>
+        <div class="journal-links">
+          <a href="https://github.com/bennetkoch/cumulus/blob/main/docs/development.md#iphone"><span>iPhone-App in Xcode bauen</span> <svg class="i" aria-hidden="true"><use href="#up"/></svg></a>
+        </div>
+        <p class="availability">iOS 17+ · Beispieldaten · Noch nicht im App Store</p>
+      </div>
+    </section>
+    <section id="api" class="section wrap api" aria-labelledby="api-title">
+      <div class="story">
+        <div class="eyeline"><img src="../assets/dock-agents.svg" alt="" width="24" height="24"><span>Agenten-API</span></div>
+        <h2 id="api-title">Acht Werkzeuge direkt auf dem Mac.</h2>
+        <p>Du wählst die Werkzeuge für deinen Agenten. Cumulus rechnet mit deinen Vorgaben, etwa einem Sparziel von 150 € ohne Kürzungen bei Sport und Reisen.</p>
+        <p>Für lokale Dateiimporte verbindest du Codex mit diesem Befehl. Für deinen persönlichen Bereich wählst du in „Geräte und Sync“ die Agenten aus.</p>
+        <div class="command"><code id="command">codex mcp add cumulus-import -- /Applications/Cumulus.app/Contents/MacOS/Kontur --companion</code><button type="button" data-copy="command" aria-label="Befehl kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button></div>
+        <div class="journal-links">
+          <a href="https://github.com/bennetkoch/cumulus/tree/main/api">API-Beispiele</a>
+          <a href="../api/tools.json">Werkzeuge als JSON</a>
+          <a href="https://github.com/bennetkoch/cumulus/blob/main/docs/api.md">Persönlicher Bereich und API</a>
+        </div>
+      </div>
+      <div class="tool-list">
+        <h3>Lokale MCP-Werkzeuge</h3>
+        <ul>
+          <li><code>spending_clusters</code><span>Ausgaben gruppieren</span></li>
+          <li><code>explain_changes</code><span>Veränderungen erklären</span></li>
+          <li><code>recurring_costs</code><span>Fixkosten erkennen</span></li>
+          <li><code>compare_strategies</code><span>Sparpläne vergleichen</span></li>
+          <li><code>simulate_habit</code><span>Eine Gewohnheit ändern</span></li>
+          <li><code>simulate_savings</code><span>Sparziel prüfen</span></li>
+          <li><code>plan_progress</code><span>Fortschritt messen</span></li>
+          <li><code>optimize_routine</code><span>Änderungen kombinieren</span></li>
+        </ul>
+      </div>
+    </section>
+    <section class="wrap hosting" id="hosting" aria-labelledby="hosting-title">
+      <div class="hosting-sky">
+        <img alt="" width="84" height="66" loading="lazy" src="../assets/mark.svg?v=060-cover">
+        <h2 id="hosting-title">Wer speichert deine Daten?</h2>
+        <p>Du kannst Cumulus ohne Konto nutzen. Wenn du Mac und iPhone synchronisieren willst, entscheidest du, wo die verschlüsselte Kopie liegt.</p>
+      </div>
+      <div class="options">
+        <article>
+          <div class="atlas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M2 19h20M9 17h6"/></svg><h3>Auf deinem Gerät</h3></div>
+          <p class="amount">Kostenlos</p>
+          <p>Importiere deine Buchungen, setze Limits und teste Änderungen. Für die lokale Nutzung brauchst du keinen Server.</p>
+          <a href="#installation">Installation</a>
+        </article>
+        <article>
+          <div class="atlas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 4 16 4 16 0v-13M4 12c0 4 16 4 16 0"/></svg><h3>Eigener Server</h3></div>
+          <p class="amount">Kostenlos</p>
+          <p>Nutze ein eigenes Supabase-Projekt. Der Assistent prüft die Verbindung. Bei deinem Host können Kosten anfallen.</p>
+          <a href="https://github.com/bennetkoch/cumulus/blob/main/docs/self-hosting.de.md">Server einrichten</a>
+        </article>
+        <article>
+          <div class="atlas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.3 18.7a4.8 4.8 0 0 1-.9-9.5 6.4 6.4 0 0 1 12.4.9 4.4 4.4 0 0 1-1.1 8.6Z"/></svg><h3>Cumulus Cloud</h3></div>
+          <p class="amount"><span>2,99 €</span> <small>pro Monat geplant</small></p>
+          <p>Wir übernehmen den Betrieb des Servers. Die Kernfunktionen bleiben kostenlos. Anmeldung und Kauf sind noch geschlossen.</p>
+          <a href="https://github.com/bennetkoch/cumulus/blob/main/docs/pricing.md">Wie wir den Preis kalkulieren</a>
+        </article>
+      </div>
+      <p class="handover"><a href="https://github.com/bennetkoch/cumulus/blob/main/docs/portability.md">Deinen Bereich sichern, umziehen oder löschen</a> <svg class="i" aria-hidden="true"><use href="#up"/></svg></p>
+    </section>
+    <section id="control" class="section wrap data" aria-labelledby="data-title">
+      <div class="story">
+        <div class="eyeline"><img src="../assets/dock-spending.svg" alt="" width="24" height="24"><span>Eigene Daten</span></div>
+        <h2 id="data-title">Deine Daten bleiben nutzbar. Auch ohne Cumulus.</h2>
+        <p>Sichere deinen persönlichen Bereich als verschlüsselte Datei. Exportiere Buchungen als JSON oder CSV. Der Offline-Leser öffnet das Journal-JSON aus der Mac-App.</p>
+        <div class="journal-links">
+          <a id="offline" href="../journal/Cumulus-Reader.html?v=060-cover" download="Cumulus-Reader.html"><svg class="i" aria-hidden="true"><use href="#download"/></svg><span>Offline-Leser laden</span></a>
+          <a id="journal-demo" href="../journal/Cumulus-Reader.html?lang=de&amp;v=060-cover">Beispiel ansehen</a>
+          <a href="../journal/schema.json">JSON-Schema</a>
+          <a href="privacy/">Datenschutz</a>
+        </div>
+      </div>
+      <div class="policies">
+        <article><h3>Starte mit einem Kontoauszug</h3><p>Importiere eine unterstützte Datei auf deinem Mac oder nutze den Beispielhaushalt. Dafür brauchst du weder ein Bank-Login noch ein Konto bei Cumulus.</p></article>
+        <article><h3>Werkzeuge und Dauer festlegen</h3><p>Bei lokalen Importen sind Ausgabengruppen, Veränderungen und Fixkosten für fünf Minuten vorausgewählt. Passe die Auswahl an, verlängere sie auf 15 Minuten oder beende den Zugriff vorzeitig. In der Sitzung siehst du die letzten Werkzeugaufrufe.</p></article>
+        <article><h3>Prüfe, was im Chat bleibt</h3><p>Der lokale Begleiter lässt Kontonummern, Händlernamen und Buchungstexte weg. Dein Client kann die freigegebenen Summen an seinen KI-Anbieter senden. Bereits übermittelte Antworten können im Chat verbleiben, auch wenn der Zugriff endet.</p></article>
+      </div>
+    </section>
+    <section class="section wrap questions" id="fragen" aria-labelledby="faq-title">
+      <h2 id="faq-title">Häufige Fragen</h2>
+      <div>
+        <details><summary>Ist eine Bankverbindung nötig?</summary>
+          <p>Nein. Du kannst Buchungen selbst erfassen oder unterstützte Dateien importieren. Der Download enthält keinen vorkonfigurierten Bankzugang. Direkte Abrufe setzen einen unterstützten Dienst und eine eigene Berechtigung voraus.</p></details>
+        <details><summary>Was kann mein Server sehen?</summary>
+          <p>Bei der persönlichen Synchronisierung verschlüsselt die App deine Buchungen und den Plan auf deinem Gerät. Der Server sieht unter anderem E-Mail-Adresse, IP-Adresse, Zeitpunkte und Datenmenge. Bewahre den Wiederherstellungsschlüssel getrennt auf.</p></details>
+        <details><summary>Ist die iPhone-App schon verfügbar?</summary>
+          <p>Du kannst die native App mit Xcode selbst bauen. Sie läuft ab iOS 17. Es gibt noch keinen öffentlichen TestFlight- oder App-Store-Download.</p>
+          <div class="journal-links"><a href="https://github.com/bennetkoch/cumulus/blob/main/docs/development.md#iphone">Anleitung für Xcode</a></div></details>
+        <details><summary>Kann ein Agent Geld überweisen?</summary>
+          <p>Nein. Die MCP-Werkzeuge in Cumulus haben nur Lesezugriff. Dein Agent kann einen Plan vorschlagen. Ob du ihn in Cumulus übernimmst, entscheidest du. Cumulus löst keine Zahlungen aus.</p></details>
+        <details><summary>Welche KI-Clients kann ich nutzen?</summary>
+          <p>Cumulus unterstützt lokale MCP-Verbindungen über stdio, zum Beispiel mit Codex. Wenn dein Chat keine lokalen Werkzeuge unterstützt, kannst du eine einzelne Frage samt Berechnung prüfen und kopieren. Dein KI-Client hat eigene Nutzungsbedingungen und gegebenenfalls eigene Kosten.</p></details>
+        <details><summary>Wie kommen meine Daten in Cumulus?</summary>
+          <p>Öffne „Daten“ in der Mac-App. Unterstützt werden CSV, TSV, camt.053 und bestimmte JSON-Exporte. Ein Beispielexport zeigt das erwartete Format. Hebe deine Originaldateien separat auf.</p></details>
+        <details id="file-review"><summary>Kann ich Daten aus Finanze und Open Banking Rails nutzen?</summary>
+          <p>Der heruntergeladene Leser prüft unterstützte JSON-Antworten lokal. Du entscheidest, welche Zeilen zählen. Exportiere anschließend eine CSV für Cumulus auf dem Mac. Die Beispiele nutzen fiktive Daten und stellen keine Live-Verbindung her.</p>
+          <div class="journal-links">
+            <a id="show-finanze" href="../journal/Cumulus-Reader.html?lang=de&amp;v=060-cover#finanze">Finanze testen</a>
+            <a id="show-rails" href="../journal/Cumulus-Reader.html?lang=de&amp;v=060-cover#rails">Open Banking Rails testen</a>
+          </div>
+        </details>
+        <details id="portable"><summary>Wie behalte ich eine unabhängige Kopie?</summary>
+          <p>Öffne in der Mac-App „Daten“ und exportiere deine Buchungen als JSON. Lokale Konten erhalten neutrale Namen, Händler sind optional. Öffne die heruntergeladene HTML-Datei, dann das JSON. Die Dateien sind unverschlüsselt. Bewahre die Originalauszüge auf. Die Summen enthalten keine Kontodaten, können aber einzelne Beträge verraten.</p>
+          <p><a href="https://github.com/bennetkoch/cumulus/tree/main/journal">Quelltext und Dateiformat ansehen</a></p></details>
+        <details><summary>Was ist im Download enthalten?</summary>
+          <p>Die Mac-App enthält den Beispielhaushalt, lokalen Dateiimport und den MCP-Begleiter. Eine Bankanbindung oder ein gemeinsamer Arbeitsbereich erfordert eine separate Einrichtung. Im gemeinsamen Arbeitsbereich gelten die Freigaben des jeweiligen Zugriffsprofils.</p></details>
+        <details><summary>Welche Macs werden unterstützt?</summary>
+          <p>Du brauchst einen Mac mit Apple Silicon (M1 oder neuer) und macOS 14 oder neuer. Die App startet auf Englisch. Oben im Fenster wechselst du zwischen EN und DE.</p></details>
+        <details id="installation"><summary>Wie installiere und prüfe ich Cumulus?</summary>
+          <ol id="steps">
+            <li>Öffne Cumulus-Mac.zip, falls Safari die Datei noch nicht entpackt hat.</li>
+            <li>Beende eine ältere Version mit ⌘Q. Ziehe Cumulus.app im Finder in den Ordner „Programme“.</li>
+            <li>Öffne Cumulus. Starte mit dem Beispielhaushalt oder importiere deine eigenen Daten.</li>
+          </ol>
+          <p>Update von Kontur? Öffne nach der Installation Cumulus. Wenn du einen MCP-Pfad von Hand eingerichtet hast, ändere darin Kontur.app zu Cumulus.app. Der Programmname am Ende des Pfads bleibt Kontur.</p>
+          <p>Die App ist mit einer Developer ID signiert und von Apple notarisiert. Prüfsumme der ZIP für Version 0.6.0 (SHA-256)</p>
+          <div class="command"><code id="checksum">5c35fb24e9bb03247579e24979276199e485863aede97237c3d634a1590e7508</code><button type="button" data-copy="checksum" aria-label="Prüfsumme kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button></div>
+        </details>
+      </div>
+    </section>
+    <section class="end" aria-labelledby="end-title">
+      <img src="../assets/kontur.png?v=060-cover" width="98" height="98" alt="" loading="lazy">
+      <h2 id="end-title">Cumulus für Mac</h2>
+      <p>Version 0.6.0 · Apple Silicon · macOS 14 oder neuer</p>
+      <a class="button primary" href="https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip" data-download><svg class="i" aria-hidden="true"><use href="#mac"/></svg><span>Für Mac laden</span></a>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="wordmark" href="#inhalt"><img src="../assets/mark.svg?v=060-cover" width="34" height="34" alt="">Cumulus</a>
+    <a href="support/">Support</a>
+    <a href="privacy/">Datenschutz</a>
+    <a href="imprint/">Impressum</a>
+    <a href="#installation">Installation</a>
+    <a href="https://github.com/bennetkoch/cumulus/releases/latest"><span>Versionshinweise</span> <svg class="i" aria-hidden="true"><use href="#up"/></svg></a>
+    <a href="https://github.com/bennetkoch/cumulus">GitHub <svg class="i" aria-hidden="true"><use href="#up"/></svg></a>
+    <a href="#control">Datenexport</a>
+  </footer>
+  <dialog id="install" aria-labelledby="install-title">
+    <button class="round close" type="button" aria-label="Schließen" autofocus><svg class="i" aria-hidden="true"><use href="#cross"/></svg></button>
+    <img src="../assets/kontur.png?v=060-cover" alt="" width="76" height="76">
+    <h2 id="install-title">Cumulus installieren</h2>
+    <p>0.6.0 · 7,5 MB · Apple Silicon · ab macOS 14</p>
+    <ol id="install-steps"></ol>
+    <div class="download-actions">
+      <a class="button primary" id="retry" href="https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip">Erneut laden</a>
+      <button type="button" data-copy="retry" class="button glass"><svg class="i" aria-hidden="true"><use href="#copy"/></svg><span>Link kopieren</span></button>
+    </div>
+    <a class="release" href="https://github.com/bennetkoch/cumulus/releases/latest">Version und Prüfsumme auf GitHub</a>
+  </dialog>
+  <dialog id="viewer" aria-labelledby="view-name">
+    <div class="viewer-header">
+      <button class="round" data-step="-1" aria-label="Vorherige Ansicht"><svg class="i" aria-hidden="true"><use href="#left"/></svg></button>
+      <h2 id="view-name" aria-live="polite">Overview</h2>
+      <button class="round" data-step="1" aria-label="Nächste Ansicht"><svg class="i" aria-hidden="true"><use href="#right"/></svg></button>
+      <button class="round close" type="button" aria-label="Schließen" autofocus><svg class="i" aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <div class="full-image"><button id="magnify" type="button" aria-pressed="false" aria-label="Vergrößern"><img id="large" alt=""></button></div>
+    <p id="explain"></p>
+  </dialog>
+  <div id="feedback" role="status" aria-live="polite"></div>
+</body>
+</html>
