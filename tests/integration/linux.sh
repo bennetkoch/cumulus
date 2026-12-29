@@ -34,7 +34,7 @@ DIGESTS
 export PATH="$tools:$PATH"
 # The writer will access only the local TLS database, with Deno in
 # cached-only mode. Populate that cache once from the frozen lock.
-(cd supabase/functions && deno cache --frozen ../../tests/integration/{writer,gateway}.ts)
+(cd supabase/functions && deno cache --config=./deno.json --frozen ../../tests/integration/{writer,gateway}.ts)
 npm run test:integration
 npm run test:dedicated
 npm run test:writer
