@@ -18,11 +18,49 @@ import { setTimeout as delay } from "node:timers/promises";
 // Every invocation creates a private, temporary Postgres cluster with random
 // credentials, Auth, a local SMTP sink and PostgREST. No linked projects.
 const source = fileURLToPath(new URL("../../", import.meta.url));
+// Exercise the same bilingual sign-in template that operators install.
+// Keep only a minimal local fixture for the Swift and HTTP clients.
+const template = fs.readFileSync(
+  path.join(source, "supabase/templates/code.html"),
+  "utf8",
+);
+assert.equal(template.split("{{ .Token }}").length, 2);
+assert(!/https?:|href=|src=/i.test(template));
+function receive(mail) {
+  const decoded = mail.replace(/=\n/g, "").replace(
+    /=([0-9a-f]{2})/ig,
+    (_, hex) => String.fromCharCode(parseInt(hex, 16)),
+  );
+  const recipient = decoded.match(/^To:.*?(test-[0-9a-f-]{36}@example\.com)/im)
+    ?.[1];
+  const codes = [...decoded.matchAll(/>\s*(\d{6,10})\s*<\/p>/g)];
+  if (
+    !recipient || codes.length !== 1 ||
+    !decoded.includes("Your sign-in code") ||
+    !decoded.includes("Dein Anmeldecode") || decoded.includes("{{ .Token }}")
+  ) {
+    return false;
+  }
+  fs.writeFileSync(
+    "private/testmail.txt",
+    recipient + "\nCode " + codes[0][1] + "\n",
+    { mode: 0o600 },
+  );
+  return true;
+}
 const mode = process.argv[2];
 const sandbox = process.argv.includes("--sandbox");
 const dedicated = sandbox || process.argv.includes("--dedicated");
 const tls = mode === "managed" && process.argv.includes("--writer");
 const native = process.argv.includes("--native");
+const move = process.argv.find((x) => x.startsWith("--move="))?.slice(7);
+if (move !== undefined) {
+  assert(process.platform === "darwin" && !native && !tls);
+  assert(["origin", "cloud", "return"].includes(move));
+  assert(
+    move === "cloud" ? mode === "managed" && sandbox : mode === "self_hosted",
+  );
+}
 assert(!native || (mode === "self_hosted" && process.platform === "darwin"));
 assert(["self_hosted", "managed"].includes(mode));
 assert(!dedicated || (mode === "managed" && !tls));
@@ -150,8 +188,8 @@ async function listen(server, port) {
   await once(server, "listening");
 }
 async function run() {
-  process.on("SIGTERM", () => void finish());
-  process.on("SIGINT", () => void finish());
+  process.on("SIGTERM", () => void finish(143));
+  process.on("SIGINT", () => void finish(130));
   spawnLab("postgres", tools.postgres, [
     "-D",
     root + "/work/postgres/pgdata",
@@ -170,6 +208,12 @@ async function run() {
     ...(tls ? tlsSettings(root) : []),
   ]);
   const c = await retry(client);
+  // A used port must never turn a local test into a schema change on
+  // another instance, even when that instance trusts loopback logins.
+  assert.equal(
+    (await c.query("show data_directory")).rows[0].data_directory,
+    root + "/work/postgres/pgdata",
+  );
   if (
     (await c.query("select 1 from pg_roles where rolname='authenticator'"))
       .rowCount === 0
@@ -196,11 +240,13 @@ async function run() {
           if (inside) {
             if (s === ".") {
               inside = false;
-              if (mail.length < 48000) {
-                fs.writeFileSync("private/testmail.txt", mail, { mode: 0o600 });
-              }
+              const delivered = mail.length < 48000 && receive(mail);
               mail = "";
-              socket.write("250 Delivered locally\r\n");
+              socket.write(
+                delivered
+                  ? "250 Delivered locally\r\n"
+                  : "550 Template check failed\r\n",
+              );
             } else mail += s + "\n";
           } else if (/^DATA/i.test(s)) {
             inside = true;
@@ -254,7 +300,7 @@ async function run() {
     try {
       if (req.url === "/mail.html") {
         res.writeHead(200, { "Content-Type": "text/html" });
-        return res.end("<p>Code {{ .Token }}</p>");
+        return res.end(template);
       }
       const a = req.url.startsWith("/auth/v1/"),
         r = req.url.startsWith("/rest/v1/");
@@ -510,6 +556,152 @@ export async function login(email = "test-" + randomUUID() + "@example.com") {
     token: v.body.access_token,
     refresh: v.body.refresh_token,
   };
+}
+
+// A child of move.mjs. Only the private laboratory can drive this fixture.
+// No control route is added to the gateway, the public API or either app.
+async function verifyMove({ exec, event, rpc, ack, read, ok }) {
+  assert.equal(
+    (await exec("show data_directory")).rows[0].data_directory,
+    root + "/work/postgres/pgdata",
+  );
+  assert.equal(origin, "http://127.0.0.1:56286");
+  const cloud = move === "cloud";
+  assert.equal(sandbox, cloud);
+  if (move !== "origin") {
+    const payload = fs.readFileSync(0);
+    assert(payload.length > 0 && payload.length < 64000);
+    const { data, key } = JSON.parse(payload.toString());
+    assert.equal(typeof key, "string");
+    assert(key.length === 48 && key.startsWith("CMK1-"));
+    fs.writeFileSync("private/input.cmbackup", Buffer.from(data, "base64"), {
+      flag: "wx",
+      mode: 0o600,
+    });
+    fs.writeFileSync("private/input.key", key, { flag: "wx", mode: 0o600 });
+  }
+  const account = await login();
+  const membership = (await ack(account)).body;
+  ok(
+    membership.registered && membership.write === !cloud,
+    "initial membership",
+  );
+  async function exercise(phase) {
+    const target = "CumulusMoveTests.testPortableWorkspace";
+    const args = ["swift", "test", "-j", "2", "--filter", target];
+    if (phase !== "origin") args.push("--skip-build");
+    const options = {
+      cwd: path.join(source, "app"),
+      env: {
+        HOME: process.env.HOME,
+        PATH: process.env.PATH,
+        TMPDIR: root + "/work/",
+        CUMULUS_LAB_ORIGIN: origin,
+        CUMULUS_LAB_PUBLIC: lab.publishable,
+        CUMULUS_LAB_MAIL: path.join(root, "private/testmail.txt"),
+        CUMULUS_MOVE_PHASE: phase,
+        CUMULUS_MOVE_ADDRESS: account.email,
+      },
+      maxBuffer: 8 * 1024 ** 2,
+      timeout: 900000,
+    };
+    try {
+      const { stdout } = await promisify(execFile)(
+        "/usr/bin/xcrun",
+        args,
+        options,
+      );
+      assert(
+        stdout.split("\n").some((line) =>
+          line.includes("testPortableWorkspace") && line.includes("passed")
+        ),
+      );
+    } catch (e) {
+      // Report only source locations, never test data, codes or session values.
+      const locations = (String(e.stdout) + String(e.stderr)).match(
+        /[\w-]+\.swift:\d+/g,
+      );
+      console.error(
+        "Swift transfer failed",
+        phase,
+        locations?.slice(-5) ?? e.code,
+      );
+      throw new Error("Swift transfer stopped");
+    }
+    console.log("PASS native device phase", phase);
+  }
+  if (cloud) {
+    await exercise("free");
+    ok((await read(account)).length === 0, "no upload before subscription");
+    // This fixture stands in for the authorized billing writer AFTER receipt
+    // verification. It can never mint a signed Apple receipt.
+    const simulated = {
+      account_token: membership.store_token,
+      receipt_hash: randomBytes(32).toString("hex"),
+      ends_at: new Date(Date.now() + 3600000).toISOString(),
+      event_at: new Date().toISOString(),
+      is_revoked: false,
+      store_environment: "Sandbox",
+      period_at: new Date(Date.now() - 30000).toISOString(),
+    };
+    ok(await event(simulated), "activate the isolated sandbox fixture");
+    ok(
+      (await rpc("status", account.token)).body.write,
+      "authorized after grant",
+    );
+    await exercise("active");
+    const rows = (await exec(
+      "select revision, sealed from public.cumulus_workspaces where owner_id=$1",
+      [account.id],
+    )).rows;
+    ok(
+      rows.length === 1 && Number(rows[0].revision) === 1 &&
+        rows[0].sealed.startsWith("CM1.") &&
+        !rows[0].sealed.includes("Fictional shop"),
+      "sealed workspace read on the second device",
+    );
+    ok(
+      await event({
+        ...simulated,
+        is_revoked: true,
+        event_at: new Date().toISOString(),
+      }),
+      "revoke test grant",
+    );
+    await exercise("revoked");
+  } else {
+    await exercise(move);
+  }
+  for (
+    const [table, column] of [
+      ["auth.users", "id"],
+      ["auth.sessions", "user_id"],
+      ["auth.refresh_tokens", "user_id"],
+      ["public.cumulus_workspaces", "owner_id"],
+      ["cumulus_private.members", "owner_id"],
+    ]
+  ) {
+    ok(
+      (await exec("select 1 from " + table + " where " + column + "::text=$1", [
+        account.id,
+      ])).rowCount === 0,
+      "removed " + table,
+    );
+  }
+  if (cloud) {
+    ok(
+      (await exec(
+        "select 1 from cumulus_private.entitlements where store_token=$1",
+        [membership.store_token],
+      )).rowCount === 0,
+      "removed subscription binding",
+    );
+  }
+  if (move !== "return") {
+    const data = fs.readFileSync("private/output.cmbackup").toString("base64");
+    const key = fs.readFileSync("private/output.key", "utf8");
+    fs.writeFileSync(3, JSON.stringify({ data, key }));
+  }
 }
 
 async function runChecks(checkOwner) {
@@ -940,6 +1132,7 @@ async function runChecks(checkOwner) {
     });
     ok(deleted.body.deleted, "second account removed");
     if (checkOwner) await checkOwner(c, request, ok, [a, b]);
+    if (move) await verifyMove({ exec, event, rpc, ack, read, ok });
     console.log(
       "PASS",
       managed

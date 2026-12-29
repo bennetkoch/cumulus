@@ -37,6 +37,8 @@ jobs:
       - run: npm ci --ignore-scripts --no-fund --no-audit
       - run: npm test
       - run: npm run test:edge
+      - name: Isolated PostgreSQL, Auth, mail, REST and TLS billing role
+        run: bash tests/integration/linux.sh
       - run: node --test journal/test.mjs journal/bridge.test.mjs
       - run: node journal/build.mjs --check
       - run: python3 scripts/render-site-de.py --check

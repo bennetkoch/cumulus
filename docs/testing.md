@@ -44,6 +44,7 @@ npm run test:integration
 npm run test:dedicated
 npm run test:writer
 npm run test:native
+npm run test:move
 ```
 
 | Command | Verifies |
@@ -52,8 +53,11 @@ npm run test:native
 | `test:dedicated` | Clean, distinct Production-mode and Sandbox-mode test installations. Only synthetic local entitlements are used. |
 | `test:writer` | Local TLS database, dedicated billing role, Deno verifier wiring and the gateway. No real Apple receipt or charge. |
 | `test:native` | macOS with Swift 6. Starts a disposable self-hosted backend, then runs the Swift device and transfer suites against it. Exercises two clients, lost writes, recovery keys and the Node-to-Swift rescue format. |
+| `test:move` | macOS with Swift 6. Moves a fictional workspace from self-hosting to a managed test installation and back to a third independent project. Checks email sign-in, a second device, revocation, offline edits, export and account deletion. |
 
-[The harness](../tests/integration/local.mjs) uses a temporary cluster, fresh test secrets, an isolated data directory and a loopback SMTP sink. It checks that the connected database belongs to the lab. The optional owner fixture is synthetic. The harness never needs `supabase link` or a production URL. A successful lab run doesn't verify a cloud provider's actual proxy, Auth configuration, quotas or email delivery.
+The [Linux job](../.github/workflows/checks.yml) runs the three platform-independent suites on every push to main and pull request. To repeat it after installing the Node dependencies, run `bash tests/integration/linux.sh` as a non-root user on Linux x86-64 with PostgreSQL and its contrib extensions, Node, Deno, curl, OpenSSL, tar and xz. The [script](../tests/integration/linux.sh) downloads the official Auth and PostgREST release archives, verifies both SHA-256 digests before extraction, and deletes its private tool directory on exit. The two native suites still require a Mac.
+
+[The harness](../tests/integration/local.mjs) uses a temporary cluster, fresh test secrets, an isolated data directory and a loopback SMTP sink. It renders the [distributed email template](../supabase/templates/code.html) for both signup and returning users through Supabase Auth and verifies the English and German instructions and one usable numeric code. Only the synthetic recipient and code are kept for the test clients. It checks that the connected database belongs to the lab. The optional owner fixture is synthetic. The harness never needs `supabase link` or a production URL. A successful lab run doesn't verify a cloud provider's actual proxy, Auth configuration, quotas or email delivery.
 
 ## 3. Apple clients
 

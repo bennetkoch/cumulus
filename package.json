@@ -15,6 +15,7 @@
     "pricing": "node scripts/cost.mjs",
     "test:edge": "cd supabase/functions && deno test --frozen --allow-env=USER,USERNAME,NODE_PG_FORCE_NATIVE _shared",
     "test:native": "node tests/integration/local.mjs self_hosted --native",
+    "test:move": "node tests/integration/move.mjs",
     "test:writer": "node tests/integration/local.mjs managed --writer",
     "test:dedicated": "node tests/integration/local.mjs managed --dedicated && node tests/integration/local.mjs managed --sandbox",
     "test:integration": "node tests/integration/local.mjs self_hosted && node tests/integration/local.mjs managed"

@@ -25,6 +25,12 @@ Neither the export nor the sync payload contains a transferable Apple subscripti
 
 The procedure works between compatible installations in either direction. The managed service must be available and have write access to accept an upload. Public Cumulus Cloud enrollment is currently closed. Expiration of write access does not disable the user's own read, export or removal paths.
 
+### Reproduce the move with fictional data
+
+On macOS, follow the [local test setup](testing.md) and run `npm run test:move`. The [Swift clients](../app/Tests/KonturCoreTests/CumulusMoveTests.swift) use the same document, controller, encryption and API implementation as the apps. The test exports a plan and one entry, confirms the managed host refuses an unpaid upload, simulates a grant, downloads the copy on another client and revokes the grant. It checks that the user can still open their copy, edit offline, back it up and restore that edit on a fresh self-hosted account. Each installation checks that account deletion removed the test identity, sessions and workspace.
+
+The [test driver](../tests/integration/move.mjs) uses disposable projects on loopback, no real email, live billing or bank access. A local pipe carries a small synthetic archive with a throwaway key from one test process to the next. For a real migration, always keep the key separate from the backup.
+
 ## Resolve a conflict without losing either version
 
 Stop editing. Make an independent backup of the local version. Preserve the server version on a clean device before replacing it. **Use the server version** replaces this device's copy. **Keep my edits** writes a new revision after validating the remote version. A concurrent change will require a new review. There is no automatic transaction merge.
