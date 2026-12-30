@@ -53,7 +53,11 @@ function receive(mail) {
 const mode = process.argv[2];
 const sandbox = process.argv.includes("--sandbox");
 const dedicated = sandbox || process.argv.includes("--dedicated");
-const tls = mode === "managed" && process.argv.includes("--writer");
+const reconcile = process.argv.includes("--reconcile");
+if (reconcile) {
+  assert(mode === "managed" && sandbox && !process.argv.includes("--writer"));
+}
+const tls = reconcile || (mode === "managed" && process.argv.includes("--writer"));
 const native = process.argv.includes("--native");
 const move = process.argv.find((x) => x.startsWith("--move="))?.slice(7);
 const phone = move === "phone";
@@ -74,7 +78,7 @@ if (move !== undefined) {
 }
 assert(!native || (mode === "self_hosted" && process.platform === "darwin"));
 assert(["self_hosted", "managed"].includes(mode));
-assert(!dedicated || (mode === "managed" && !tls));
+assert(!dedicated || (mode === "managed" && (!tls || reconcile)));
 const root = fs.realpathSync(
   fs.mkdtempSync(path.join(os.tmpdir(), "cumulus-lab-")),
 );
@@ -880,7 +884,9 @@ async function runChecks(checkOwner, inspect) {
     );
     const bill = {
       account_token: ra.body.store_token ?? randomUUID(),
-      receipt_hash: createHash("sha256").update(randomBytes(16)).digest("hex"),
+      receipt_hash: createHash("sha256").update(
+        reconcile ? "com.bennetkoch.cumulus/Sandbox/9031000" : randomBytes(16),
+      ).digest("hex"),
       ends_at: new Date(Date.now() + 3600000).toISOString(),
       event_at: new Date().toISOString(),
       is_revoked: false,
@@ -930,7 +936,13 @@ async function runChecks(checkOwner, inspect) {
         "no cross-environment grant",
       );
       if (tls) {
-        await runWriter(c, source, bill);
+        await runWriter(c, source, bill, reconcile);
+        if (reconcile) {
+          ok(
+            !(await rpc("status", b.token)).body.write,
+            "recovered renewal never grants the other account access",
+          );
+        }
         ok(
           (await rpc("status", a.token)).body.write,
           "TLS writer accepted through dedicated role",

@@ -39,7 +39,7 @@ export function tlsSettings(root) {
   ];
 }
 
-export async function runWriter(c, source, bill) {
+export async function runWriter(c, source, bill, reconcile = false) {
   assert.equal(
     (await c.query("show data_directory")).rows[0].data_directory,
     process.cwd() + "/work/postgres/pgdata",
@@ -49,40 +49,54 @@ export async function runWriter(c, source, bill) {
     "alter role cumulus_receipt_writer login password '" + secret + "'",
   );
   try {
-    const check = spawnSync("deno", [
-      "run",
-      "--frozen",
-      "--cached-only",
-      "--allow-env",
-      "--allow-net=localhost:56287,127.0.0.1:56287,[::1]:56287",
-      "--config=./deno.json",
-      "../../tests/integration/writer.ts",
-    ], {
-      cwd: path.join(source, "supabase/functions"),
-      timeout: 22000,
-      input: JSON.stringify({
-        ca: fs.readFileSync("private/server.crt", "utf8"),
-        secret,
-        event: bill,
-      }),
-      encoding: "utf8",
-      // No inherited PG*, access tokens or secrets.
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        ...process.env.DENO_DIR ? { DENO_DIR: process.env.DENO_DIR } : {},
-      },
-    });
-    if (check.status !== 0) {
-      const verdict = check.stderr?.trim().split("\n").pop() || "";
-      if (/^[a-zA-Z]{1,32}( [A-Z_0-9]{1,48})?$/.test(verdict)) {
-        console.error("Writer test:", verdict);
+    const steps = reconcile ? ["rollback", "accept"] : ["verify"];
+    for (const action of steps) {
+      const check = spawnSync("deno", [
+        "run",
+        "--frozen",
+        "--cached-only",
+        "--allow-env=USER,USERNAME,NODE_PG_FORCE_NATIVE,PGUSER,PGDATABASE,PGPORT,PGHOST,PGPASSWORD,PGBINARY,PGOPTIONS,PGCLIENT_ENCODING,PGREPLICATION,PGAPPNAME,PGCONNECT_TIMEOUT",
+        "--allow-net=localhost:56287,127.0.0.1:56287,[::1]:56287",
+        "--config=./deno.json",
+        reconcile
+          ? "../../tests/integration/reconcile.ts"
+          : "../../tests/integration/writer.ts",
+      ], {
+        cwd: path.join(source, "supabase/functions"),
+        timeout: 22000,
+        input: JSON.stringify({
+          ca: fs.readFileSync("private/server.crt", "utf8"),
+          secret,
+          event: bill,
+          action,
+        }),
+        encoding: "utf8",
+        // No inherited PG*, access tokens or secrets.
+        env: {
+          PATH: process.env.PATH,
+          HOME: process.env.HOME,
+          ...process.env.DENO_DIR ? { DENO_DIR: process.env.DENO_DIR } : {},
+        },
+      });
+      if (check.status !== 0) {
+        const verdict = check.stderr?.trim().split("\n").pop() || "";
+        if (/^[a-zA-Z]{1,32}( [A-Z_0-9]{1,48})?$/.test(verdict)) {
+          console.error("Writer test:", verdict);
+        }
+        throw Error(
+          "TLS writer failed. First run npm run test:edge to populate the Deno cache.",
+        );
       }
-      throw Error(
-        "TLS writer failed. First run npm run test:edge to populate the Deno cache.",
-      );
+      if (reconcile) {
+        assert.equal(check.stdout.trim(), "Sandbox reconciliation verified");
+        const result = await c.query(
+          "select count(*)::int as n from cumulus_private.entitlements",
+        );
+        assert.equal(result.rows[0].n, action === "rollback" ? 0 : 1);
+      } else {
+        assert.equal(check.stdout.trim(), "Writer TLS and role verified");
+      }
     }
-    assert.equal(check.stdout.trim(), "Writer TLS and role verified");
   } finally {
     await c.query("alter role cumulus_receipt_writer nologin password null");
   }

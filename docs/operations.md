@@ -63,6 +63,10 @@ Register the monthly auto-renewing product `com.bennetkoch.cumulus.cloud.monthly
 
 Local StoreKit tests are insufficient evidence of Sandbox or production purchases. Prove account switching, refund and renewal notifications, retries, interrupted purchases, grace periods if offered, expiration, restore and cancellation in the appropriate store environment before a sale. Operators need a retry and reconciliation process, monitoring of missed events and documented handling of purchases associated with deleted accounts. Verify purchase and deletion support with the actual signed app. Leave sales off while any prerequisite is missing.
 
+### Recover subscription state in Sandbox
+
+Use the [Sandbox reconciliation guide](../operator/apple/README.md) to review attempted notifications after a service interruption. The command verifies the current signed Apple transaction for each affected subscription before any optional database change. The read step needs no database login. The separate apply step uses the existing restricted TLS writer with all-or-nothing recording. It is restricted to Sandbox. Missed events outside notification history, live service approval and the production response process remain separate.
+
 ## Backups and recovery
 
 Schedule encrypted, access-controlled database and Auth backups appropriate to the host. Capture configuration, schema, privileges, functions, infrastructure and any separate Storage objects. Check provider retention and restoration scope. Practice recovery to a separate, isolated database with outbound mail, webhooks and scheduled jobs disabled. Treat snapshots as personal data. Define access, retention, on-call, user notice, deletion replay and maximum tolerated data loss. A conservative starting objective is one verified backup per day and a monthly restore rehearsal. This is an operating target, not a guarantee.

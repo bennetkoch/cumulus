@@ -64,6 +64,7 @@ Use a non-root account on a Unix-like host. Put PostgreSQL `initdb` and `postgre
 npm run test:integration
 npm run test:dedicated
 npm run test:writer
+npm run test:reconcile
 npm run test:restore
 npm run test:native
 npm run test:move
@@ -75,6 +76,7 @@ npm run test:phone -- --close-on-phone
 | --- | --- |
 | `test:integration` | Real setup CLI via `--pg`, public status and repeat install. Independent users on self-hosted and managed schemas, synthetic owner compatibility, row and column boundaries, session invalidation, revisions, backup recovery and deletion. |
 | `test:dedicated` | Clean, distinct Production-mode and Sandbox-mode test installations. Uses synthetic local entitlements. Tests duplicate refunds, same-time and older updates, a newer reversal and the next revocation in signed-event order. |
+| `test:reconcile` | [Sandbox recovery](../operator/apple/README.md) on loopback with two owners. Mocked Apple events, real TLS, all-or-nothing rollback, duplicate renewal, stale replay and readback. |
 | `test:writer` | Local TLS database, dedicated billing role, Deno verifier wiring and the gateway. No real Apple receipt or charge. |
 | `test:restore` | With fictional users on self-hosted and managed Sandbox installations, stop all database clients, copy a closed PostgreSQL cluster and simulate a later logout, account deletion and managed refund. Restore to a new directory with Auth and REST offline. Reconcile those events before reconnecting, reject stale access and refresh tokens, and recover the other user's original document with a new email login. |
 | `test:native` | macOS with Swift 6. Starts a disposable self-hosted backend, then runs the Swift device and transfer suites against it. Exercises two clients, lost writes, recovery keys and the Node-to-Swift rescue format. |

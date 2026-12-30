@@ -1,4 +1,8 @@
 {
   "nodeModulesDir": "none",
-  "lock": "./deno.lock"
+  "lock": "./deno.lock",
+  "imports": {
+    "@apple/app-store-server-library": "npm:@apple/app-store-server-library@4.0.0",
+    "pg": "npm:pg@8.16.3"
+  }
 }
