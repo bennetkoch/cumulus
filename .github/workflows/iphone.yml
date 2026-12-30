@@ -17,18 +17,18 @@ concurrency:
   cancel-in-progress: true
 jobs:
   simulator:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Select a stable Xcode with a recent simulator
+      - name: Select the release toolchain
         shell: bash
         run: |
           set -eu
-          if [ -d /Applications/Xcode_27.2.app/Contents/Developer ]; then
-            echo 'DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer' >> "$GITHUB_ENV"
+          if [ -d /Applications/Xcode_26.6.app/Contents/Developer ]; then
+            echo 'DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer' >> "$GITHUB_ENV"
           fi
           python3 app/scripts/test-iphone.py check
       - name: StoreKit subscription in Xcode
