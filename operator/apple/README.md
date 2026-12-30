@@ -82,3 +82,40 @@ After `APPLIED_SANDBOX`, re-read each affected test user's own status on their d
 - For `INTERVAL`, `CONFIG`, `ENVIRONMENT`, `UNVERIFIED` or `WRITER`, check dates, clock, permissions, service status, TLS and credentials privately. Keep online certificate validation enabled. Follow Apple's rate-limit guidance and recheck later with a bounded window. Do not run an automatic retry loop.
 
 A production rollout still requires a provider exercise, monitoring, privacy review, export and deletion checks, missed-event reconciliation independent of notification history, a policy for deleted accounts and the appropriate App Store approvals.
+
+## Check a Sandbox notification endpoint
+
+Apple provides [Request a Test Notification](https://developer.apple.com/documentation/appstoreserverapi/request-a-test-notification) and [Get Test Notification Status](https://developer.apple.com/documentation/appstoreserverapi/get-test-notification-status). These calls check HTTP delivery for the app's configured endpoint. A success does not establish that the receiver handled purchases, that its database is correct, or that the app is approved for sale.
+
+**Before contacting Apple**, confirm with the account holder that the Sandbox URL points to the intended isolated receiver and that it is configured for App Store Server Notifications V2. Confirm its TLS, ingress limits, signature verification, clock, and intended app identifier. Check the environment in App Store Connect even if an operator has set `CUMULUS_STORE_ENVIRONMENT`. The API does not tell this command which URL the account holder configured.
+
+Run the offline tests first. The [public fixture check](../../docs/testing.md#apple-signature-fixtures) checks the library in this runtime. `npm run test:edge` checks the actual Sandbox client with network calls replaced by in-memory responses, including an uncertain POST and two out-of-order attempts. Neither command asks Apple to contact a server.
+
+To check **an existing recent TEST**, use the read environment described above. Supply Apple's test notification token through a protected env binding named `CUMULUS_TEST_NOTIFICATION_TOKEN`. Do not put its value in commands, tickets or logs. From `supabase/functions`, with the same restricted runtime and host allowlist as above, run the following. The check issues one status read. It never requests a notification.
+
+```sh
+deno run --cached-only --frozen --config=./deno.json --no-prompt \
+  --allow-env="${READ_ENV:?},CUMULUS_TEST_NOTIFICATION_TOKEN" --allow-net="${APPLE_HOSTS:?}" \
+  ../../operator/apple/delivery.ts --check-sandbox-test
+```
+
+Prefetch with `deno cache --config=./deno.json --frozen ../../operator/apple/delivery.ts` in the credential-free build environment before using the restricted runtime. The check requires a fresh signed TEST for the Cumulus bundle and Sandbox environment, then considers the latest recorded delivery attempt. A fifteen-minute freshness window and five minutes of clock tolerance are local release checks. No database or writer credential is needed.
+
+**Only after explicit approval to generate a test**, an operator can use the separate request command below. It asks Apple to send one real TEST to the configured endpoint. It never initiates a purchase or grants a subscription. It keeps the token in memory and checks up to four times, with pauses of 5, 15 and 30 seconds if attempts are still pending. No automatic POST retry is permitted.
+
+```sh
+deno run --cached-only --frozen --config=./deno.json --no-prompt \
+  --allow-env="${READ_ENV:?}" --allow-net="${APPLE_HOSTS:?}" \
+  ../../operator/apple/delivery.ts --request-sandbox-test
+```
+
+| Result | Operator response |
+| --- | --- |
+| `SANDBOX_TEST_HTTP_ACCEPTED` | Compare the time with an independently observed, verified TEST at the intended ingress. Continue with separate lifecycle tests. |
+| `HOLD / CONFIG` | Check the command, isolated settings and token source. |
+| `HOLD / REQUEST_UNKNOWN` | A request might already have reached Apple. Inspect the receiver and account evidence before considering any new test. |
+| `HOLD / PENDING` | Apple has not reported an attempt yet. Check ingress evidence. The request command does not save or print a token. |
+| `HOLD / DELIVERY` | Check TLS, routing and HTTP response handling. |
+| `HOLD / UNVERIFIED` | No valid conclusion. Check the clock, approved hosts, credentials, trust chain and Apple service availability. |
+
+A hold exits with status 3. Do not pipe this into an automatic release or retry job. The tool has no production mode, subscription writer or account action.

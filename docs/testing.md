@@ -62,6 +62,17 @@ node tests/browser/journal.cjs webkit
 
 The test opens the fictional Open Banking Rails and Finanze files through the file picker. It checks hidden names, explicit classification, undo, download, duplicate rejection and the exact monthly totals after reopening the export. Both browser contexts block HTTP and HTTPS and fail if either is attempted. Chromium also emulates an offline device. WebKit's offline emulation interferes with local file reads, so the WebKit check leaves file access enabled. Neither check establishes support for every browser or for the Files preview on a phone.
 
+### Apple signature fixtures
+
+The optional check uses the [test resources](https://github.com/apple/app-store-server-library-node/tree/b29d9f898b6614aa78fc445f6bad3836f49df199/tests/resources) from Apple's MIT-licensed App Store Server Library 4.0.0. Use a credential-free test shell with curl and Bash. Cache the locked Deno dependencies first. The script downloads the four pinned public fixtures and the official G2 and G3 certificates from the [Apple PKI](https://www.apple.com/certificateauthority/). It keeps them only for this check.
+
+```sh
+(cd supabase/functions && deno cache --config=./deno.json --frozen ../../tests/integration/store-public.ts)
+npm run test:store-fixtures
+```
+
+During verification, Deno has no network permission. An isolated verifier for Apple's example app checks the supplied transaction, renewal and TEST signatures at signing time. It uses only the example issuer. A distinct verifier checks app identity. Cumulus loads its real pinned public roots and must reject the example transaction and notification. Test trust is never added to Cumulus. This does not check live certificate status, purchases or webhook delivery. The [operator instructions](../operator/apple/README.md#check-a-sandbox-notification-endpoint) cover the separate Sandbox checks.
+
 ## 2. Real local database, Auth, REST and email
 
 Use a non-root account on a Unix-like host. Put PostgreSQL `initdb` and `postgres`, Supabase Auth as `gotrue`, PostgREST as `postgrest` and OpenSSL on PATH. Provide the vendor libraries required by the binaries. Versions exercised on Apple silicon include PostgreSQL 17, Supabase Auth 2.201.0 and PostgREST 18.0. Deno and its cached dependencies are needed for the writer path. Allocate free loopback ports 56286–56290. Run these commands **one at a time**.
