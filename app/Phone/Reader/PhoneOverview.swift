@@ -18,6 +18,7 @@ struct AirNumber: View {
     }
 }
 struct SectionTitle: View {
+    @Environment(\.dynamicTypeSize) private var type
     let title: String
     var link: String?
     var action: (() -> Void)?
@@ -27,9 +28,13 @@ struct SectionTitle: View {
         self.action = action
     }
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        let row =
+            type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        row {
             Text(title).font(.title3.weight(.semibold)).tracking(-0.55).accessibilityAddTraits(.isHeader)
-            Spacer()
+            if !type.isAccessibilitySize { Spacer() }
             if let link, let action {
                 Button(action: action) {
                     Text(link).font(.footnote.weight(.semibold)).frame(minWidth: 44, minHeight: 44).contentShape(

@@ -12,7 +12,7 @@ Für den Assistenten brauchst du die 20 Zeichen der Projektreferenz. In die App 
 
 ## 2. Einmal einrichten
 
-Wähle einen Weg. Für das Supabase-Dashboard gibt es den [Assistenten ohne Terminal](https://bennetkoch.github.io/kontur-mac/de/setup/). Führe im SQL Editor [check.sql](../setup/check.sql) aus. Nur bei `CUMULUS_EMPTY` in einem neuen Projekt darfst du [install.sql](../setup/install.sql) prüfen und als **vollständige neue Abfrage** ausführen. Starte die Prüfung danach erneut. Bei `CUMULUS_READY_V1` ist die Einrichtung bereits vorhanden. Bei jedem anderen Ergebnis, Fehler oder unerwarteten Hinweis anhalten. Die Seite fragt keine Zugangsdaten ab und verbindet sich nicht mit deinem Server. Die eigentlichen Prüfungen laufen in deiner Datenbank und später in der App.
+Wähle einen Weg. Für das Supabase-Dashboard gibt es den [Assistenten ohne Terminal](https://cumulus.bennetk.com/de/setup/). Führe im SQL Editor [check.sql](../setup/check.sql) aus. Nur bei `CUMULUS_EMPTY` in einem neuen Projekt darfst du [install.sql](../setup/install.sql) prüfen und als **vollständige neue Abfrage** ausführen. Starte die Prüfung danach erneut. Bei `CUMULUS_READY_V1` ist die Einrichtung bereits vorhanden. Bei jedem anderen Ergebnis, Fehler oder unerwarteten Hinweis anhalten. Die Seite fragt keine Zugangsdaten ab und verbindet sich nicht mit deinem Server. Die eigentlichen Prüfungen laufen in deiner Datenbank und später in der App.
 
 Die Einrichtung prüft vorhandene Nutzer, Sitzungen, Trigger, Dateien, Richtlinien und Anwendungsobjekte. Vor dem Commit prüft sie die effektiven Rechte und Funktionen. Solche Prüfungen können nicht alle anderen Dienste und Zugangsdaten erkennen. Führe keine Ausschnitte aus. Verwende nur ein neues, separates Projekt.
 

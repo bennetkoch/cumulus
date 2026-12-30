@@ -10,6 +10,11 @@ on:
       - "app/**"
       - ".github/workflows/iphone.yml"
   workflow_dispatch:
+    inputs:
+      apple_silicon:
+        description: Use an Apple silicon runner for this test
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -17,8 +22,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   simulator:
-    runs-on: macos-26
-    timeout-minutes: 40
+    # Keep simulator jobs independent of the arm64 Mac build queue.
+    runs-on: ${{ inputs.apple_silicon && 'macos-26' || 'macos-26-intel' }}
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:

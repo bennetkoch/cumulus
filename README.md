@@ -2,11 +2,11 @@
 
 <h1 align="center">Cumulus</h1>
 <p align="center"><strong>Your bank data, ready for AI agents. You decide what they see.</strong></p>
-<p align="center"><a href="https://bennetkoch.github.io/kontur-mac/">Website</a> · <a href="https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip">Download for Mac</a> · <a href="docs/self-hosting.md">Self-host</a> · <a href="api/">MCP</a> · <a href="README.de.md" lang="de">Deutsch</a></p>
+<p align="center"><a href="https://cumulus.bennetk.com/">Website</a> · <a href="https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip">Download for Mac</a> · <a href="docs/self-hosting.md">Self-host</a> · <a href="api/">MCP</a> · <a href="README.de.md" lang="de">Deutsch</a></p>
 
 ![Native Cumulus on Mac showing monthly limits and three months of results for a fictional household](assets/en/plan-small.webp)
 
-**Would ordering takeout four times a month save €150?** For the sample household the answer is €106.98 per month, including €6 for each replacement meal. Change the assumptions in the [live calculation](https://bennetkoch.github.io/kontur-mac/#demo), inspect the [result](api/habit.json), or reproduce it through an agent on your Mac.
+**Would ordering takeout four times a month save €150?** For the sample household the answer is €106.98 per month, including €6 for each replacement meal. Change the assumptions in the [live calculation](https://cumulus.bennetk.com/#demo), inspect the [result](api/habit.json), or reproduce it through an agent on your Mac.
 
 Cumulus is an open-source personal finance app. Import statements, explain changes and compare a plan against previous months. Bring your own AI client. The local API exposes eight calculations that run on your device. Cumulus doesn't initiate payments.
 
@@ -30,7 +30,7 @@ Cumulus is an open-source personal finance app. Import statements, explain chang
 
 ## Set up sync without a terminal
 
-Open the [guided setup](https://bennetkoch.github.io/kontur-mac/setup/) alongside a **new, dedicated Supabase project**. The guide shows the [read-only check](setup/check.sql) and [transactional installer](setup/install.sql) for the SQL Editor. It never takes your credentials. Read the SQL and check the project name before running anything. You can also [use the CLI](docs/self-hosting.md).
+Open the [guided setup](https://cumulus.bennetk.com/setup/) alongside a **new, dedicated Supabase project**. The guide shows the [read-only check](setup/check.sql) and [transactional installer](setup/install.sql) for the SQL Editor. It never takes your credentials. Read the SQL and check the project name before running anything. You can also [use the CLI](docs/self-hosting.md).
 
 **Setting up a second device?** In version 0.6.1 or later, save a setup file from the connected device and open it on the next one. It carries the server address and public key. Compare the address before connecting. Sign in and enter your recovery key separately. [Step by step](docs/self-hosting.md#5-verify-on-a-second-device)
 

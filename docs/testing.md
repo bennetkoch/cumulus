@@ -35,6 +35,17 @@ node tests/browser/setup.cjs webkit
 
 Set CUMULUS_SETUP_CAPTURES to an empty output directory outside the repository for screenshots. The browser checks are optional on headless build hosts. The [Postgres tests](../tests/onboarding.test.mjs) run with `npm test` and include rollback, rechecks, stale project selection, reused projects and partial SQL selection. For changes to the installer, rerun both browser checks and the real Auth lab below.
 
+### Offline journal
+
+Use the same Playwright installation to test the [standalone reader](../tests/browser/journal.cjs) directly from a local file.
+
+```sh
+node tests/browser/journal.cjs chromium
+node tests/browser/journal.cjs webkit
+```
+
+The test opens the fictional Open Banking Rails and Finanze files through the file picker. It checks hidden names, explicit classification, undo, download, duplicate rejection and the exact monthly totals after reopening the export. Both browser contexts block HTTP and HTTPS and fail if either is attempted. Chromium also emulates an offline device. WebKit's offline emulation interferes with local file reads, so the WebKit check leaves file access enabled. Neither check establishes support for every browser or for the Files preview on a phone.
+
 ## 2. Real local database, Auth, REST and email
 
 Use a non-root account on a Unix-like host. Put PostgreSQL `initdb` and `postgres`, Supabase Auth as `gotrue`, PostgREST as `postgrest` and OpenSSL on PATH. Provide the vendor libraries required by the binaries. Versions exercised on Apple silicon include PostgreSQL 17, Supabase Auth 2.201.0 and PostgREST 18.0. Deno and its cached dependencies are needed for the writer path. Allocate free loopback ports 56286–56290. Run these commands **one at a time**.
@@ -47,6 +58,7 @@ npm run test:restore
 npm run test:native
 npm run test:move
 npm run test:phone
+npm run test:phone -- --close-on-phone
 ```
 
 | Command | Verifies |
@@ -58,6 +70,7 @@ npm run test:phone
 | `test:native` | macOS with Swift 6. Starts a disposable self-hosted backend, then runs the Swift device and transfer suites against it. Exercises two clients, lost writes, recovery keys and the Node-to-Swift rescue format. |
 | `test:move` | macOS with Swift 6. Moves a fictional workspace from self-hosting to a managed test installation and back to a third independent project. Checks email sign-in, a second device, revocation, offline edits, export and account deletion. While connected, it also copies the bundled owner report, waits through the automatic sync interval and verifies that the second client cannot see the change until a manual sync. |
 | `test:phone` | Starts a local self-hosted project. The shipping Swift controller on Mac uploads a sample entry. The iPhone UI signs in, opens it, adds a second entry, syncs and locks on restart. A fresh Mac profile verifies both entries and the plan, then deletes the test account. |
+| `test:phone -- --close-on-phone` | Opens the Mac fixture on iPhone, signs in again and cancels the first deletion. After confirmation the phone must reopen at setup. The lab checks removal of the user, sessions, refresh tokens, encrypted document and membership. A separate account must still read its own unchanged document and sign in. |
 
 The [iPhone round trip](../tests/integration/phone.mjs) needs Xcode, an installed iOS simulator and the same binaries as the other lab tests. Run it explicitly. It builds a separate Debug test target, provisions a fresh simulator and checks the XCTest summary. Only the test runner receives a one-time capability for an example.com identity on loopback. No test hooks are added to the release clients. Never upload test logs or result bundles with generated codes. Simulated unlocking cannot verify physical Face ID.
 
@@ -85,7 +98,11 @@ python3 scripts/test-iphone.py store
 python3 scripts/test-iphone.py ui
 ```
 
-The [iPhone workflow](../.github/workflows/iphone.yml) uses GitHub's standard `macos-26` image, preferring Xcode 26.6, the release toolchain. The iOS 26.2 runtime supports the local StoreKit tests. The UI tests use the latest compatible runtime, such as 26.5. Building directly against a simulator UUID produced incompatible Swift modules on hosted runners with multiple architectures. The script now compiles the package and test host for a single architecture on the generic simulator, then runs the resulting plan on a newly created device. It uses the SDK and CPU of the selected Xcode installation and host. The script checks the XCTest result bundle for missing, skipped or failing tests, then removes only the simulator it created. The StoreKit suite uses Apple's local Xcode environment and a fictional product. It checks price, purchase, reading back the entitlement, refusal while signed out, cancellation through the paid period, expiry and refund. It avoids simulator runtimes 26.3 through 26.5 due to the [SKTestSession connection problem](https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-26_6-release-notes). If no supported runtime is installed, it stops without altering any device. Choose an installed iOS 26.6 or later runtime, or iOS 26.2. The `check` command tests runtime selection and result handling only.
+The [iPhone workflow](../.github/workflows/iphone.yml) uses GitHub's standard `macos-26-intel` image by default, keeping the simulator job independent of the arm64 Mac build queue. Enable **Use an Apple silicon runner** on a manual run to use `macos-26` instead. Both paths prefer Xcode 26.6, the release toolchain. The iOS 26.2 runtime supports the local StoreKit tests. The UI tests use the latest compatible runtime, such as 26.5. Building directly against a simulator UUID produced incompatible Swift modules on hosted runners with multiple architectures. The script now compiles the package and test host for a single architecture on the generic simulator, then runs the resulting plan on a newly created device. It uses the SDK and CPU of the selected Xcode installation and host. The script checks the XCTest result bundle for missing, skipped or failing tests, then removes only the simulator it created. The StoreKit suite uses Apple's local Xcode environment and a fictional product. It checks price, purchase, reading back the entitlement, refusal while signed out, cancellation through the paid period, expiry and refund. It avoids simulator runtimes 26.3 through 26.5 due to the [SKTestSession connection problem](https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-26_6-release-notes). If no supported runtime is installed, it stops without altering any device. Choose an installed iOS 26.6 or later runtime, or iOS 26.2. The `check` command tests runtime selection and result handling only.
+
+A cold host can fail before the first screen opens. The runner permits one complete rerun on the same simulator if accessibility never initialized before any test, or if Xcode timed out launching the first UI case and **every other named case passed**. It preserves the first attempt separately and requires a complete, clean result on retry. A failed UI assertion, missing case, StoreKit failure or crash stops the suite.
+
+The subscription test observes verified status updates as well as product snapshots. It must see the specific purchase start with automatic renewal enabled, then see renewal switch off while the same entitlement remains current. Explicit expiry and refund each have their own checks. No external Apple account or real purchase is involved.
 
 For a manual iPhone UI test choose an installed simulator in Xcode. Run only `CumulusUITests` on a dedicated test simulator. For example, from app/ with a matching runtime installed,
 
@@ -97,7 +114,7 @@ xcodebuild test -project Phone/KonturPhone.xcodeproj -scheme KonturPhone \
 
 With `CUMULUS_INTEROP=1`, Swift tests also review both fictional Finanze and Open Banking Rails fixtures, read the resulting CSV through the native importer, export the selected account as a personal journal and compare it with the independent JavaScript reader. They check each row, the monthly amounts and the exclusions. No request goes to either provider.
 
-Check the sample, English/German navigation, month picker, invalid connection, explicit sharing, local entry and restart lock. The Debug simulator fixture has an isolated scope and simulated authorization. It cannot establish real Face ID or physical-device security. The accessibility suite records system findings and measures rendered label pixels when the simulator reports low contrast on gradients. Inspect retained attachments and run manual VoiceOver, Dynamic Type, reduced transparency and high contrast checks. A passing numerical result alone doesn't prove universal accessibility.
+Check the sample, English/German navigation, month picker, invalid connection, explicit sharing, local entry and restart lock. The German welcome test launches at the largest accessibility text size. It checks that the enlarged wordmark occupies one line, with the working language control on its own row. Exercise a small phone as well as a large one. Scroll all the way through the lock, sync and agent screens. The Debug simulator fixture has an isolated scope and simulated authorization. It cannot establish real Face ID or physical-device security. The accessibility suite records system findings and measures rendered label pixels when the simulator reports low contrast on gradients. Inspect retained attachments and run manual VoiceOver, Dynamic Type, reduced transparency and high contrast checks. A passing numerical result alone doesn't prove universal accessibility.
 
 ## 4. Store and release gates
 

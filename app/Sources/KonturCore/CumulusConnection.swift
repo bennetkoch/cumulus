@@ -75,6 +75,7 @@ extension View {
 public struct CumulusConnection: View {
     @ObservedObject var model: CumulusController
     @Environment(\.konturPalette) private var skin
+    @Environment(\.dynamicTypeSize) private var type
     @State private var host: CumulusHost = .selfHosted
     @State private var url = ""
     @State private var publicKey = ""
@@ -282,7 +283,14 @@ public struct CumulusConnection: View {
 
     private var ownServer: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(cm("Your own Supabase", "Dein eigenes Supabase"), systemImage: "server.rack").font(.headline)
+            let provider = cm("Your own Supabase", "Dein eigenes Supabase")
+            Group {
+                if type >= .accessibility3 {
+                    Text(provider)
+                } else {
+                    Label(provider, systemImage: "server.rack")
+                }
+            }.font(.headline).accessibilityAddTraits(.isHeader)
             Text(cm(
                 "Cumulus encrypts your data on this device. Your host may charge for storage.",
                 "Cumulus verschlüsselt deine Daten auf diesem Gerät. Dein Anbieter kann Speicherkosten berechnen."

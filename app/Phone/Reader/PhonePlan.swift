@@ -251,6 +251,7 @@ private struct Replay: View {
     }
 }
 struct AgentPhone: View {
+    @Environment(\.dynamicTypeSize) private var type
     @EnvironmentObject private var flow: PhoneFlow
     @Environment(\.konturPalette) private var skin
     @State private var copied = false
@@ -279,8 +280,10 @@ struct AgentPhone: View {
                             "Eine Frage mit genau dem Kontext, den du auswählst.")
                     ).font(.subheadline).foregroundStyle(skin.quiet)
                 }
-                Spacer()
-                PhoneCloud(name: "cirrus").frame(width: 87, height: 62)
+                if !type.isAccessibilitySize {
+                    Spacer()
+                    PhoneCloud(name: "cirrus").frame(width: 87, height: 62)
+                }
             }
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(0..<3, id: \.self) { i in
@@ -290,7 +293,9 @@ struct AgentPhone: View {
                         expanded = false
                     } label: {
                         HStack(spacing: 12) {
-                            PhoneCloud(name: ["cirrus", "stratus", "nimbus"][i]).frame(width: 41, height: 33)
+                            if type < .accessibility3 {
+                                PhoneCloud(name: ["cirrus", "stratus", "nimbus"][i]).frame(width: 41, height: 33)
+                            }
                             Text(prompts[i]).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading)
                             Spacer()
                             Image(systemName: i == flow.agentPrompt ? "checkmark.circle.fill" : "circle")

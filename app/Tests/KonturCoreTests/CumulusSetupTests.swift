@@ -93,7 +93,7 @@ final class CumulusSetupTests: XCTestCase {
     }
 
     func testNativeLinksKeepTheSelectedLanguageAndDoNotIncludeUserData() {
-        let root = "https://bennetkoch.github.io/kontur-mac/"
+        let root = "https://cumulus.bennetk.com/"
         let paths: [(CumulusPage, String)] = [
             (.setup, "setup/"), (.privacy, "privacy/"), (.support, "support/"), (.agentAPI, "#api")
         ]

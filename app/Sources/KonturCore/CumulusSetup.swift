@@ -10,7 +10,7 @@ public enum CumulusPage: Sendable {
     public var url: URL { localized(KonturLanguage.shared.current) }
 
     func localized(_ language: KonturLanguage.Choice) -> URL {
-        let home = URL(string: "https://bennetkoch.github.io/kontur-mac/")!
+        let home = URL(string: "https://cumulus.bennetk.com/")!
         let base = language == .de ? home.appendingPathComponent("de", isDirectory: true) : home
         switch self {
         case .setup: return base.appendingPathComponent("setup", isDirectory: true)

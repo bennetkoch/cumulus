@@ -4,13 +4,13 @@
 
 **Deine Bankdaten für KI-Agenten. Du bestimmst, was sie sehen.**
 
-[Website](https://bennetkoch.github.io/kontur-mac/de/) · [Mac-Download](https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip) · [Eigener Server](docs/self-hosting.de.md) · [MCP](api/) · [English](README.md)
+[Website](https://cumulus.bennetk.com/de/) · [Mac-Download](https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip) · [Eigener Server](docs/self-hosting.de.md) · [MCP](api/) · [English](README.md)
 
-[Sync ohne Terminal einrichten](https://bennetkoch.github.io/kontur-mac/de/setup/) · [Prüfung lesen](setup/check.sql) · [Einrichtung lesen](setup/install.sql)
+[Sync ohne Terminal einrichten](https://cumulus.bennetk.com/de/setup/) · [Prüfung lesen](setup/check.sql) · [Einrichtung lesen](setup/install.sql)
 
 ![Sparplan und Rückblick auf dem Mac mit fiktiven Beispieldaten](assets/de/plan-small.webp)
 
-Reichen vier Bestellungen pro Monat, um 150 € zu sparen? Für den Beispielhaushalt ergeben sich **106,98 € pro Monat**, wenn eine selbst gekochte Mahlzeit 6 € kostet. [Ändere die Annahmen](https://bennetkoch.github.io/kontur-mac/de/#demo) oder [prüfe die Berechnung](api/habit.json).
+Reichen vier Bestellungen pro Monat, um 150 € zu sparen? Für den Beispielhaushalt ergeben sich **106,98 € pro Monat**, wenn eine selbst gekochte Mahlzeit 6 € kostet. [Ändere die Annahmen](https://cumulus.bennetk.com/de/#demo) oder [prüfe die Berechnung](api/habit.json).
 
 Cumulus wertet Kontoauszüge aus, zeigt Veränderungen und testet Sparpläne anhand vergangener Monate. Acht Werkzeuge stehen lokalen KI-Clients auf dem Mac zur Verfügung. Du wählst die Werkzeuge und die Zugriffszeit. Cumulus löst keine Zahlungen aus.
 

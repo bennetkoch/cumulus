@@ -18,7 +18,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-"
 DEVICE = "com.apple.CoreSimulator.SimDeviceType.iPhone-"
-SUITES = {"store": ("CumulusStoreTests", 2), "ui": ("CumulusUITests", 4),
+SUITES = {"store": ("CumulusStoreTests", 2), "ui": ("CumulusUITests", 5),
           "sync": ("CumulusUITests/PhoneSync", 1)}
 
 
@@ -70,8 +70,9 @@ def check():
     assert select_template(picker, (27, 2))[1] == DEVICE + "17"
     add("27-2", "18-Pro-Max")
     assert select_template(picker, (27, 2))[1] == DEVICE + "18-Pro-Max"
-    report = dict(result="Passed", failedTests=0, skippedTests=0, passedTests=4, totalTestCount=4)
-    assert verify_summary(report, 4) == 4
+    minimum = SUITES["ui"][1]
+    report = dict(result="Passed", failedTests=0, skippedTests=0, passedTests=minimum, totalTestCount=minimum)
+    assert verify_summary(report, minimum) == minimum
     for change in [dict(passedTests=0, totalTestCount=0), dict(skippedTests=1), dict(failedTests=1)]:
         try:
             verify_summary({**report, **change}, 1)
@@ -83,6 +84,23 @@ def check():
     for prefix in ["Test Case 'example' started.", "Test Suite 'UI'", "PhoneLab stage fixture", "Executed 1 test"]:
         assert not runtime_not_ready(prefix + ax)
     assert not runtime_not_ready("Timed out waiting for element")
+    case = "-[CumulusUITests.NativeFlows testInitial]"
+    other = "-[CumulusUITests.NativeFlows testRest]"
+    timeout = (
+        f"Test Case '{case}' started.\n"
+        f"NativeFlows.swift:17: error: {case} : Failed to launch <XCUIApplicationImpl: "
+        "0x0 com.bennetkoch.cumulus> via Xcode: Timed out while launching application via Xcode.\n"
+        f"Test Case '{case}' failed (71.0 seconds).\n"
+        f"Test Case '{other}' started.\nTest Case '{other}' passed (12.0 seconds).\n"
+    )
+    assert cold_launch_only(timeout, minimum=2)
+    assert not cold_launch_only(timeout, minimum=3)
+    assert not cold_launch_only(timeout.replace("failed (71.0", "passed (71.0"), minimum=2)
+    assert not cold_launch_only(timeout.replace("passed (12.0", "failed (12.0"), minimum=2)
+    assert not cold_launch_only(timeout + "Test.swift:1: error: XCTAssertTrue failed", minimum=2)
+    assert not cold_launch_only(timeout.replace("Failed to launch", "Failed to tap"), minimum=2)
+    assert not cold_launch_only(timeout.replace("com.bennetkoch.cumulus", "another.bundle"), minimum=2)
+    assert not cold_launch_only("Timed out waiting for element", minimum=2)
     print("Simulator selection and XCTest report checks passed.")
 
 
@@ -121,6 +139,26 @@ def runtime_not_ready(output):
             and not re.search(r"Test (?:Case|Suite) |PhoneLab stage |Executed \d+ tests?", output))
 
 
+def cold_launch_only(output, minimum):
+    """Recognize a cold Xcode launch timeout before the very first screen.
+
+    All remaining tests must have finished successfully. Do not retry
+    assertion failures, a crash or a missing test. The complete UI plan
+    must pass on the same freshly provisioned device on the second run.
+    """
+    starts = re.findall(r"^Test Case '([^']+)' started\.", output, re.M)
+    passed = re.findall(r"^Test Case '([^']+)' passed \(", output, re.M)
+    failed = re.findall(r"^Test Case '([^']+)' failed \(", output, re.M)
+    errors = [line for line in output.splitlines() if ": error:" in line]
+    if (len(starts) < max(minimum, 2) or len(set(starts)) != len(starts)
+            or failed != starts[:1] or passed != starts[1:] or len(errors) != 1):
+        return False
+    return (starts[0].startswith("-[CumulusUITests.NativeFlows ")
+            and (": error: " + starts[0] + " : Failed to launch <XCUIApplicationImpl:") in errors[0]
+            and " com.bennetkoch.cumulus" in errors[0]
+            and errors[0].endswith("via Xcode: Timed out while launching application via Xcode."))
+
+
 def warm_up(derived, device):
     # The first UIKit launch can substantially outlast bootstatus on a
     # freshly created device. Bring up the sample first, without a test ticket.
@@ -132,8 +170,11 @@ def warm_up(derived, device):
     launch = dict(os.environ, SIMCTL_CHILD_CUMULUS_UI_FIXTURE=str(uuid.uuid4()),
                   SIMCTL_CHILD_CUMULUS_CAPTURE="sync", SIMCTL_CHILD_KONTUR_PREVIEW_LANGUAGE="en")
     subprocess.run(["xcrun", "simctl", "launch", device, identifier],
-                   cwd=ROOT, env=launch, timeout=180, check=True, stdout=subprocess.DEVNULL)
+                   cwd=ROOT, env=launch, timeout=360, check=True, stdout=subprocess.DEVNULL)
     run("xcrun", "simctl", "ui", device, "appearance", "light", timeout=90)
+    # Wait for the first render pipeline on a new guest before the first
+    # XCTest launch. This file only contains the disposable sample.
+    run("xcrun", "simctl", "io", device, "screenshot", str(derived / "ready.png"), timeout=90)
     run("xcrun", "simctl", "terminate", device, identifier, timeout=90)
 
 
@@ -163,9 +204,12 @@ def test_plan(derived, device, target, result, ticket):
                 print(proc.stdout, flush=True)
             if not proc.returncode:
                 return
-            if attempt or not target.startswith("CumulusUITests") or not runtime_not_ready(proc.stdout):
+            cold = target == "CumulusUITests" and cold_launch_only(proc.stdout, SUITES["ui"][1])
+            boot = target.startswith("CumulusUITests") and runtime_not_ready(proc.stdout)
+            if attempt or not (cold or boot):
                 proc.check_returncode()
-            print("Accessibility service did not initialize. No test ran. Retrying once.", flush=True)
+            reason = "First Xcode launch timed out." if cold else "Accessibility never initialized."
+            print(reason + " Retrying the full plan once on the same simulator.", flush=True)
             if result.exists():
                 result.rename(result.with_name("startup.xcresult"))
 

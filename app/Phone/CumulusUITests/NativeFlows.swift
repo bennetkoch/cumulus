@@ -1,5 +1,23 @@
 import XCTest
 
+extension XCUIApplication {
+    /// Wait for the tab bar to finish presenting after a sheet or unlock.
+    /// A delivered gesture alone is not evidence that the view changed.
+    @MainActor func selectTab(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let tab = tabBars.buttons[name]
+        guard tab.waitForExistence(timeout: 12),
+            tab.wait(for: \.isHittable, toEqual: true, timeout: 12), tab.isEnabled
+        else { return XCTFail("Tab unavailable: \(name)", file: file, line: line) }
+        guard !tab.isSelected else { return }
+        tab.press(forDuration: 0.18)
+        if !tab.wait(for: \.isSelected, toEqual: true, timeout: 5), tab.isHittable, !tab.isSelected {
+            tab.press(forDuration: 0.18)
+        }
+        XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 8),
+                      "Tab did not become selected: \(name)", file: file, line: line)
+    }
+}
+
 /// All persistence is scoped to a fresh simulator-only fixture. No production
 /// secrets, bank connectors, real email addresses or external AI calls.
 @MainActor final class NativeFlows: XCTestCase {
@@ -9,8 +27,9 @@ import XCTest
             throw XCTSkip("Run the isolated fixture on an iOS simulator.")
         #endif
     }
-    func start(_ language: String = "en", capture: String? = nil) -> XCUIApplication {
+    func start(_ language: String = "en", capture: String? = nil, arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments += arguments
         app.launchEnvironment["CUMULUS_UI_FIXTURE"] = UUID().uuidString
         app.launchEnvironment["KONTUR_PREVIEW_LANGUAGE"] = language
         app.launchEnvironment["CUMULUS_CAPTURE"] = capture
@@ -21,6 +40,25 @@ import XCTest
         XCTAssertTrue(item.waitForExistence(timeout: 12), "Control is missing", file: file, line: line)
         XCTAssertTrue(item.isEnabled, "Disabled control", file: file, line: line)
         item.tap()
+    }
+    func testGermanWelcomeAtLargestTextSize() {
+        let app = start("de", arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+        ])
+        let brand = app.descendants(matching: .any).matching(identifier: "cumulus-brand").firstMatch
+        let locale = app.buttons["locale"]
+        XCTAssertTrue(brand.waitForExistence(timeout: 15))
+        XCTAssertTrue(locale.waitForExistence(timeout: 8))
+        // Require enlarged text and one line, with the control on its own row.
+        XCTAssertGreaterThan(brand.frame.height, 40)
+        XCTAssertLessThan(brand.frame.height, 95)
+        XCTAssertLessThanOrEqual(brand.frame.maxY, locale.frame.minY)
+        XCTAssertGreaterThanOrEqual(brand.frame.minX, app.frame.minX)
+        XCTAssertLessThanOrEqual(brand.frame.maxX, app.frame.maxX)
+        XCTAssertEqual(locale.value as? String, "Deutsch")
+        tap(locale)
+        XCTAssertTrue(app.staticTexts["No account needed for offline use."].waitForExistence(timeout: 8))
+        XCTAssertEqual(app.buttons["locale"].value as? String, "English")
     }
     func testEnglishGermanCloudNavigation() {
         let app = start()
@@ -34,11 +72,11 @@ import XCTest
         XCTAssertFalse(app.buttons["Copy question"].exists)
         tap(app.buttons["Review full text"])
         XCTAssertTrue(app.buttons["Copy question"].isEnabled)
-        tap(app.tabBars.buttons["Home"])
+        app.selectTab("Home")
         tap(app.buttons["cloud-stratus"])
         tap(app.buttons["edit-goal"])
         tap(app.alerts.buttons["Cancel"])
-        tap(app.tabBars.buttons["Home"])
+        app.selectTab("Home")
         tap(app.buttons["cloud-nimbus"])
         XCTAssertTrue(app.staticTexts["Change one habit"].waitForExistence(timeout: 6))
     }
@@ -100,7 +138,7 @@ import XCTest
             ("Month", "By category"), ("Plan", "Choose a pace"),
             ("Agents", "Your plan in chat"), ("Data", "Sample workspace"),
         ] {
-            tap(app.tabBars.buttons[page])
+            app.selectTab(page)
             XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 8))
             try audit()
         }
@@ -133,7 +171,7 @@ import XCTest
         XCTAssertTrue(app.descendants(matching: .any)["sync-warning"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.textFields["sync-email"].exists)
         tap(app.buttons["Fertig"])
-        tap(app.tabBars.buttons["Daten"])
+        app.selectTab("Daten")
         XCTAssertTrue(app.staticTexts["Beispielbereich"].waitForExistence(timeout: 5))
     }
     func testOfflineEntryLockAndReopen() {
@@ -162,13 +200,13 @@ import XCTest
         unlock.press(forDuration: 0.18)
         XCTAssertTrue(app.buttons["new-entry"].waitForExistence(timeout: 14))
         XCTAssertFalse(app.staticTexts["Your workspace is locked."].exists)
-        tap(app.tabBars.buttons["Month"])
+        app.selectTab("Month")
         let merchant = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@", "Paper Store")
         ).firstMatch
         if !merchant.exists { app.swipeUp() }
         XCTAssertTrue(merchant.waitForExistence(timeout: 5))
-        tap(app.tabBars.buttons["Data"])
+        app.selectTab("Data")
         let count = app.staticTexts["workspace-count"]
         XCTAssertTrue(count.waitForExistence(timeout: 10))
         XCTAssertEqual(count.label, "1 account · 1 entry")

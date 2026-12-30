@@ -18,7 +18,7 @@ Keep these three values separate.
 
 ## 2. Install once
 
-Choose one route. If you have the Supabase dashboard, open the [setup guide](https://bennetkoch.github.io/kontur-mac/setup/) next to it. Run [check.sql](../setup/check.sql) in the SQL Editor. It returns a single status. Only on a fresh project with `CUMULUS_EMPTY`, review and run the **entire** [install.sql](../setup/install.sql) in a new query. Check again in a new query for `CUMULUS_READY_V1`. An existing ready installation skips setup. Stop for any other status, error or unexpected warning. The page has no credential fields, does not contact your server and cannot certify the answer you select. The real checks happen inside the database and then in your app.
+Choose one route. If you have the Supabase dashboard, open the [setup guide](https://cumulus.bennetk.com/setup/) next to it. Run [check.sql](../setup/check.sql) in the SQL Editor. It returns a single status. Only on a fresh project with `CUMULUS_EMPTY`, review and run the **entire** [install.sql](../setup/install.sql) in a new query. Check again in a new query for `CUMULUS_READY_V1`. An existing ready installation skips setup. Stop for any other status, error or unexpected warning. The page has no credential fields, does not contact your server and cannot certify the answer you select. The real checks happen inside the database and then in your app.
 
 The installer tests for existing users, sessions, hooks, files, bucket policies and application objects. It runs the effective privilege and routine checks before committing. Never rely on a preflight to discover all other services or credentials attached to an existing project. Do not run fragments. The only supported destination is a new dedicated project.
 

@@ -56,6 +56,8 @@ const tls = mode === "managed" && process.argv.includes("--writer");
 const native = process.argv.includes("--native");
 const move = process.argv.find((x) => x.startsWith("--move="))?.slice(7);
 const phone = move === "phone";
+const closeOnPhone = process.argv.includes("--close-on-phone");
+if (closeOnPhone) assert(phone && mode === "self_hosted" && !sandbox);
 const restore = process.argv.includes("--rehearse-restore");
 if (restore) {
   assert(!native && !tls && !move);
@@ -574,7 +576,7 @@ export async function login(email = "test-" + randomUUID() + "@example.com") {
 
 // A child of move.mjs. Only the private laboratory can drive this fixture.
 // No control route is added to the gateway, the public API or either app.
-async function verifyMove({ exec, event, rpc, ack, read, ok }) {
+async function verifyMove({ exec, event, rpc, ack, read, ok, row, first, noRows, denied }) {
   assert.equal(
     (await exec("show data_directory")).rows[0].data_directory,
     root + "/work/postgres/pgdata",
@@ -646,11 +648,37 @@ async function verifyMove({ exec, event, rpc, ack, read, ok }) {
   }
   if (phone) {
     await exercise("desktop");
+    // Keep an unrelated owner signed in during the UI erasure flow.
+    const peer = closeOnPhone ? await login() : null;
+    const sample = first();
+    if (peer) {
+      ok(peer.id !== account.id && (await ack(peer)).body.write, "separate owner");
+      const stored = await row(peer.token, "POST", "", sample);
+      ok(stored.status === 201 && stored.body[0].owner_id === peer.id, "peer seeded");
+    }
     await runPhone({
-      source, publishable: lab.publishable, email: account.email,
+      source, publishable: lab.publishable, email: account.email, closeOnPhone,
       install: (handler) => { phoneHandler = handler; },
     });
-    await exercise("receive");
+    if (peer) {
+      ok(noRows(await row(account.token)), "former session cannot read");
+      ok(denied(await ack(account)), "former session cannot enroll");
+      const revoked = await request("/auth/v1/token?grant_type=refresh_token", {
+        method: "POST", json: { refresh_token: account.refresh },
+      });
+      ok([400, 401, 403].includes(revoked.status), "former session cannot refresh");
+      const rows = await read(peer);
+      ok(rows.length === 1 && rows[0].owner_id === peer.id &&
+        rows[0].sealed === sample.sealed && rows[0].edit_id === sample.edit_id &&
+        rows[0].workspace_id === sample.workspace_id, "peer intact");
+      const current = await login(peer.email);
+      ok(current.id === peer.id, "peer can sign in");
+      const closed = await rpc("close_account", current.token, { confirmation: peer.id });
+      ok(closed.status === 200 && closed.body.deleted, "tear down test peer");
+      console.log("PASS old session blocked and unrelated workspace intact");
+    } else {
+      await exercise("receive");
+    }
   } else if (cloud) {
     await exercise("free");
     ok((await read(account)).length === 0, "no upload before subscription");
@@ -709,6 +737,7 @@ async function verifyMove({ exec, event, rpc, ack, read, ok }) {
       "removed " + table,
     );
   }
+  if (closeOnPhone) console.log("PASS no residual account, sessions, refresh tokens, membership or workspace");
   if (cloud) {
     ok(
       (await exec(
@@ -1172,7 +1201,7 @@ async function runChecks(checkOwner, inspect) {
     });
     ok(deleted.body.deleted, "second account removed");
     if (checkOwner) await checkOwner(c, request, ok, [a, b]);
-    if (move) await verifyMove({ exec, event, rpc, ack, read, ok });
+    if (move) await verifyMove({ exec, event, rpc, ack, read, ok, row, first, noRows, denied });
     console.log(
       "PASS",
       managed

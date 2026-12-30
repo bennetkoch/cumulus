@@ -167,7 +167,10 @@ private struct CumulusRoot: View {
             if !ready || model.starting {
                 ProgressView()
             } else if model.locked && !demoOnly {
-                lockScreen
+                ViewThatFits(in: .vertical) {
+                    lockScreen.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { lockScreen.frame(maxWidth: .infinity) }
+                }
             } else if flow.showOnboarding && model.document == nil && !demoOnly {
                 WelcomePhone()
             } else {
@@ -244,6 +247,7 @@ private struct CumulusRoot: View {
         VStack(spacing: 20) {
             PhoneCloud(name: "cumulus").frame(width: 100, height: 95)
             Text("Cumulus").font(.largeTitle.weight(.semibold)).tracking(-1.8)
+                .lineLimit(1).minimumScaleFactor(0.75)
             Text(cm("Your workspace is locked.", "Dein Bereich ist gesperrt.")).foregroundStyle(skin.quiet)
             Button {
                 Task { await model.unlock() }
@@ -267,6 +271,11 @@ private struct PhonePrivacy: View {
 }
 struct LanguageButton: View {
     @EnvironmentObject private var flow: PhoneFlow
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.konturPalette) private var skin
+    private var outline: Bool { contrast == .increased || skin.choice.contrast || differentiate || opaque }
     var body: some View {
         Button {
             flow.changeLanguage()
@@ -275,11 +284,15 @@ struct LanguageButton: View {
                 ForEach(["EN", "DE"], id: \.self) { text in
                     Text(text).font(.caption.weight(.bold)).padding(.horizontal, 7).padding(.vertical, 6)
                         .background {
-                            if text.lowercased() == flow.language { Capsule().fill(Color.white.opacity(0.88)) }
+                            if text.lowercased() == flow.language {
+                                Capsule().fill(Color.white.opacity(opaque ? 1 : 0.88))
+                                    .overlay { if outline { Capsule().strokeBorder(skin.text, lineWidth: 2) } }
+                            }
                         }
                 }
             }.padding(3).background(.white.opacity(0.3), in: Capsule()).frame(minHeight: 44)
         }.buttonStyle(.plain).accessibilityLabel(cm("Switch to German", "Auf Englisch wechseln"))
+            .accessibilityValue(Text(verbatim: flow.english ? "English" : "Deutsch"))
             .accessibilityIdentifier("locale")
     }
 }
@@ -289,19 +302,24 @@ struct BrandTitle: View {
         HStack(spacing: 6) {
             PhoneCloud(name: "cumulus").frame(width: 37, height: 34)
             Text("Cumulus").font(.title2.weight(.semibold)).tracking(-1.1)
-                .accessibilityAddTraits(.isHeader)
-        }.accessibilityElement(children: .combine)
+                .lineLimit(1).minimumScaleFactor(0.8).accessibilityAddTraits(.isHeader)
+        }.accessibilityElement(children: .combine).accessibilityIdentifier("cumulus-brand")
     }
 }
 private struct WelcomePhone: View {
+    @Environment(\.dynamicTypeSize) private var type
     @EnvironmentObject var flow: PhoneFlow
     @Environment(\.konturPalette) var skin
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HStack {
+                let header =
+                    type.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                header {
                     BrandTitle()
-                    Spacer()
+                    if !type.isAccessibilitySize { Spacer() }
                     LanguageButton()
                 }
                 PhoneCards().frame(maxWidth: 320).aspectRatio(1.3, contentMode: .fit)
@@ -398,7 +416,8 @@ private struct PhonePage: View {
                             systemName: model.connected
                                 ? (model.dirty ? "icloud.and.arrow.up" : "icloud.fill") : "icloud"
                         )
-                        .font(.title3).frame(width: 44, height: 44).background(.white.opacity(0.4), in: Circle())
+                        .font(.title3).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .frame(width: 44, height: 44).background(.white.opacity(0.4), in: Circle())
                     }.buttonStyle(.plain).accessibilityLabel(cm("Sync and account", "Abgleich und Konto"))
                         .accessibilityIdentifier("cloud-control")
                 }
@@ -408,14 +427,20 @@ private struct PhonePage: View {
                     Button {
                         if summary.isDemo { flow.create() } else { flow.showAccounts() }
                     } label: {
-                        Label(
-                            summary.isDemo
-                                ? cm("Sample data", "Beispieldaten")
-                                : (summary.notebook.portfolio.accounts.first(where: {
+                        Group {
+                            if summary.isDemo {
+                                let sample = cm("Sample data", "Beispieldaten")
+                                ViewThatFits(in: .horizontal) {
+                                    Label(sample, systemImage: "circle.dashed").fixedSize()
+                                    Text(sample)
+                                }
+                            } else {
+                                let name = summary.notebook.portfolio.accounts.first {
                                     $0.id == summary.notebook.account
-                                })?.label ?? cm("All accounts", "Alle Konten")),
-                            systemImage: summary.isDemo ? "circle.dashed" : "building.columns"
-                        )
+                                }?.label ?? cm("All accounts", "Alle Konten")
+                                Label(name, systemImage: "building.columns")
+                            }
+                        }
                         .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44).contentShape(Rectangle())
                     }.buttonStyle(.plain)
                     if !type.isAccessibilitySize { Spacer() }

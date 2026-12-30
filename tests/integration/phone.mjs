@@ -1,5 +1,5 @@
 // Test runner only. Issue the simulator one set of disposable setup details,
-// then one code for the same example.com identity. No extra listening port.
+// then one code per requested sign-in to the same fictional account. No extra port.
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { promisify } from "node:util";
@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-export async function runPhone({ source, publishable, email, install }) {
+export async function runPhone({ source, publishable, email, install, closeOnPhone }) {
   assert(
     process.platform === "darwin" &&
       path.basename(process.cwd()).startsWith("cumulus-lab-"),
@@ -17,8 +17,9 @@ export async function runPhone({ source, publishable, email, install }) {
   assert(/^CMK1-[a-zA-Z0-9_-]{43}$/.test(recovery));
   const ticket = randomBytes(32).toString("hex");
   const file = "private/testmail.txt";
-  const before = fs.statSync(file).mtimeMs;
-  let sent = false, picked = false;
+  assert.equal(typeof closeOnPhone, "boolean");
+  let before = fs.statSync(file).mtimeMs;
+  let sent = false, picked = false, renewed = false;
   install((req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Type", "application/json");
@@ -30,14 +31,19 @@ export async function runPhone({ source, publishable, email, install }) {
     if (!sent && req.url === "/_phone/setup") {
       sent = true;
       res.statusCode = 200;
-      return res.end(JSON.stringify({ address: email, publishable, recovery }));
+      return res.end(JSON.stringify({ address: email, publishable, recovery, closeOnPhone }));
     }
-    if (sent && !picked && req.url === "/_phone/code") {
-      if (fs.statSync(file).mtimeMs > before) {
+    const first = sent && !picked && req.url === "/_phone/code";
+    const next = closeOnPhone && picked && !renewed && req.url === "/_phone/renew";
+    if (first || next) {
+      const current = fs.statSync(file).mtimeMs;
+      if (current > before) {
         const [to, line] = fs.readFileSync(file, "utf8").split("\n");
         const code = line?.match(/^Code ([0-9]{6,10})$/)?.[1];
         if (to === email && code) {
-          picked = true;
+          before = current;
+          if (first) picked = true;
+          else renewed = true;
           res.statusCode = 200;
           return res.end(JSON.stringify({ code }));
         }
@@ -66,6 +72,11 @@ export async function runPhone({ source, publishable, email, install }) {
       timeout: 2400000,
     });
     assert(picked && stdout.includes("1 tests passed, none skipped"));
+    assert.equal(renewed, closeOnPhone);
+    if (closeOnPhone) {
+      assert(stdout.includes("PhoneLab stage erased"));
+      console.log("PASS iPhone reauthentication, cancel, account deletion and clean relaunch");
+    }
     console.log(
       "PASS simulator used the sign-in, key, month, entry, sync and lock UI",
     );
@@ -80,7 +91,7 @@ export async function runPhone({ source, publishable, email, install }) {
     );
     console.error(
       "iPhone suite stopped",
-      { sent, picked, issues: issues?.slice(-4) },
+      { sent, picked, renewed, issues: issues?.slice(-4) },
       locations?.slice(-8) ?? error.code,
     );
     throw new Error("Device verification failed");

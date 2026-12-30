@@ -7,6 +7,7 @@ import XCTest
 @MainActor final class PhoneSync: XCTestCase {
     private struct Setup: Decodable {
         let address, publishable, recovery: String
+        let closeOnPhone: Bool
     }
     private struct Delivery: Decodable { let code: String }
     private let endpoint = "http://127.0.0.1:56286"
@@ -129,11 +130,11 @@ import XCTest
         try tap(app.buttons["Open encrypted copy"])
         XCTAssertTrue(app.staticTexts["Revision 1"].waitForExistence(timeout: 12))
         try tap(app.buttons["Done"])
-        try tap(app.tabBars.buttons["Month"])
+        app.selectTab("Month")
         XCTAssertTrue(hasMerchant("Fictional shop"))
 
         print("PhoneLab stage entry")
-        try tap(app.tabBars.buttons["Home"])
+        app.selectTab("Home")
         try tap(app.buttons["new-entry"])
         try enter(app.textFields["entry-amount"], "43")
         try enter(app.textFields["entry-label"], "Paper Store")
@@ -158,8 +159,61 @@ import XCTest
         unlock.press(forDuration: 0.18)
         XCTAssertTrue(app.tabBars.buttons["Month"].waitForExistence(timeout: 14))
         XCTAssertFalse(app.staticTexts["Your workspace is locked."].exists)
-        try tap(app.tabBars.buttons["Month"])
+        app.selectTab("Month")
         XCTAssertTrue(hasMerchant("Paper Store"))
+        if setup.closeOnPhone {
+            // The disposable test host provided this flag. No app build
+            // accepts a deletion command or handles the test capability.
+            func reveal(_ item: XCUIElement) throws {
+                for _ in 0..<4 {
+                    if item.wait(for: \.isHittable, toEqual: true, timeout: 2) { return }
+                    app.swipeUp()
+                }
+                guard item.wait(for: \.isHittable, toEqual: true, timeout: 8) else {
+                    throw LabError.unavailable
+                }
+            }
+            print("PhoneLab stage relogin")
+            app.selectTab("Home")
+            try tap(app.buttons["cloud-control"])
+            let again = app.buttons["Sign in again"]
+            try reveal(again)
+            try tap(again)
+            try enter(app.textFields["sync-email"], setup.address + "\n")
+            try tap(app.buttons["Send code"])
+            let nextCode = try await fetch("renew", as: Delivery.self).code
+            guard nextCode.range(of: #"^[0-9]{6,10}\z"#, options: .regularExpression) != nil else {
+                throw LabError.malformed
+            }
+            try enter(app.secureTextFields["sync-code"], nextCode)
+            let done = app.buttons["dismiss-code-keyboard"]
+            if done.isHittable { try tap(done) }
+            try tap(app.buttons["Verify and connect"])
+            XCTAssertTrue(app.staticTexts["Revision 2"].waitForExistence(timeout: 24))
+            print("PhoneLab stage cancel")
+            let close = app.buttons["Delete account and data"]
+            try reveal(close)
+            try tap(close)
+            try tap(app.alerts.buttons["Cancel"])
+            XCTAssertTrue(close.waitForExistence(timeout: 10))
+            try tap(app.buttons["Done"])
+            app.selectTab("Month")
+            XCTAssertTrue(hasMerchant("Paper Store"))
+            print("PhoneLab stage erase")
+            app.selectTab("Home")
+            try tap(app.buttons["cloud-control"])
+            try reveal(close)
+            try tap(close)
+            try tap(app.alerts.buttons["Confirm"])
+            let welcome = app.buttons["connect-existing"]
+            XCTAssertTrue(welcome.waitForExistence(timeout: 24))
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(welcome.waitForExistence(timeout: 24))
+            XCTAssertFalse(app.buttons["Unlock"].exists)
+            XCTAssertFalse(app.tabBars.buttons["Month"].exists)
+            print("PhoneLab stage erased")
+        }
         app.terminate()
         print("PhoneLab stage complete")
     }
