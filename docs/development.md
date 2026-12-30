@@ -38,6 +38,8 @@ python3 scripts/render-site-de.py --check
 
 The [test matrix](testing.md) covers the local Auth and database lab, native UI and store checks. Use [the guide](self-hosting.md) for your own backend. The repository has no automatic deployment to a user database.
 
+To exercise the shared Swift logic without Apple hardware, see the [Linux Swift checks](../tests/portable/). The optional `--services` run starts a local Auth and REST stack and checks two sessions against synthetic data.
+
 ## Self-hosting assistant
 
 The public SQL editor path and the CLI use the same transactional installer. `node scripts/assemble-setup.mjs` compares all files with the pinned migration and catalog. Keep applied migrations immutable. The setup wrappers check for an empty project and validate the result before commit. Both dashboard statements use the hosted Storage schema. The CLI’s direct Postgres preflight supports compatible instances without Storage. The installer checks both Storage tables whenever that schema exists.

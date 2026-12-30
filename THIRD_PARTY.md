@@ -17,6 +17,7 @@ Apple platforms supply SwiftUI, CryptoKit, LocalAuthentication, StoreKit, system
 
 The repository pins package versions and integrity metadata. Package managers install code under each upstream license. The lockfiles list the resolved trees. Do not copy node_modules, local caches, frameworks or signing material into a release.
 
+- The optional [Linux Swift checks](tests/portable/) use [Swift Crypto 5.4.0](https://github.com/apple/swift-crypto/tree/df01f95c89b1e93435419ed15ffd51c9d98293db) and [Swift ASN.1 1.8.1](https://github.com/apple/swift-asn1/tree/298eca20ac3bff311aea140d21ee221f1cc04460), both Apache-2.0. Review the additional BoringSSL and third-party notices shipped with Swift Crypto before redistributing binaries. The temporary packages are fetched separately and are absent from our Apple builds and source archives.
 - [Root Node packages](package-lock.json) include node-postgres (MIT) and PGlite (Apache-2.0). Tests run against an embedded database or separately installed PostgreSQL, Supabase Auth and PostgREST.
 - The [Linux integration test](tests/integration/linux.sh) fetches the official [Supabase CLI](https://github.com/supabase/cli) 3.8.0 (MIT) from npm. It verifies the archive and executable before use. The Cumulus source and app archives contain no copy of that binary.
 - [MCP SDK](app/sdk/package-lock.json) and [verification tooling](app/scripts/package-lock.json) use Model Context Protocol packages, including the SDK under MIT. The Swift runtime implements its local interface separately.

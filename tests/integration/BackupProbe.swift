@@ -1,4 +1,4 @@
-// Standalone macOS interoperability test. Creates one personal archive
+// Standalone Swift interoperability test. Creates one personal archive
 // from invented data. Accepts no input paths, credentials or URLs.
 import Foundation
 import KonturCore
@@ -46,6 +46,6 @@ import KonturCore
             restored.notebook.portfolio.count == 2,
             restored.notebook.portfolio.accounts.first?.id == id
         else { throw Check.roundTrip }
-        print("PASS CryptoKit → Web Crypto → CumulusDocument, exact JSON and two synthetic entries")
+        print("PASS Swift → Web Crypto → CumulusDocument, exact JSON and two synthetic entries")
     }
 }

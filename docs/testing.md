@@ -22,6 +22,10 @@ python3 scripts/check-docs.py
 
 These cover catalog consistency, self-hosted and managed policies in local Postgres WASM, installer behavior, pricing, mocked receipt and gateway boundaries, journal parsing, export adapters, generated files and links. npm and Deno need the package registry on first use. The tests don't authenticate to a production tenant.
 
+### Swift on Linux
+
+After the Node install, `python3 tests/portable/check.py` builds an isolated test package from the [shared sources](../app/Sources/KonturCore/). The [Linux instructions](../tests/portable/) explain dependency pins and platform differences. Add `--services` for the extra Swift two-device test on the local backend described below. Keep the existing Xcode and native Apple checks.
+
 ### Independent backup reader
 
 Build the [standalone reader](../recovery/README.md) locally. The Node suite covers the authenticated file format, version and size limits and errors. The two browser runs compare the downloaded bytes with synthetic input and reject a simulated hosted page. The separate [macOS probe](../tests/integration/BackupProbe.swift) checks an actual CryptoKit export and a native re-import. Keep these results distinct when qualifying a release.

@@ -59,6 +59,10 @@ if (reconcile) {
 }
 const tls = reconcile || (mode === "managed" && process.argv.includes("--writer"));
 const native = process.argv.includes("--native");
+const swiftFolder = process.argv.includes("--swift-test") ? process.cwd() : undefined;
+if (swiftFolder) {
+  assert(process.platform === "linux" && mode === "self_hosted" && process.argv.length === 4);
+}
 const move = process.argv.find((x) => x.startsWith("--move="))?.slice(7);
 const phone = move === "phone";
 const closeOnPhone = process.argv.includes("--close-on-phone");
@@ -469,6 +473,10 @@ async function run() {
   }
   await runChecks(checkOwner, inspect);
   if (native && !process.exitCode) await nativeChecks();
+  if (swiftFolder && !process.exitCode) {
+    const { testSwift } = await import("../portable/services.mjs");
+    await testSwift(swiftFolder, origin, lab.publishable, path.join(root, "private/testmail.txt"));
+  }
   await finish(process.exitCode || 0);
 }
 // Launch the same public installer that a self-hosting user runs. Never
