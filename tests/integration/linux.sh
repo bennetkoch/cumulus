@@ -45,6 +45,7 @@ export PATH="$tools:$PATH"
 CUMULUS_TEST_CLI="$tools/supabase-fixture" npm run test:setup-cli
 npm run test:integration
 npm run test:dedicated
+npm run test:capacity
 npm run test:writer
 npm run test:reconcile
 npm run test:restore

@@ -1,5 +1,5 @@
 // A disposable entrance to the real managed router. The parent starts
-// this child for one Swift phase. Its only upstream is the lab on loopback.
+// this child for one Swift phase or the size fixture. Its only upstream is the lab on loopback.
 import { strict as assert } from "node:assert";
 import { gateway } from "../../supabase/functions/_shared/gateway.ts";
 
@@ -14,7 +14,7 @@ async function serve() {
     assert(first.length < 1024);
   }
   const { phase, clientKey, upstreamKey } = JSON.parse(first);
-  assert(["free", "active", "revoked"].includes(phase));
+  assert(["free", "active", "revoked", "sizes"].includes(phase));
   const key = /^sb_publishable_[a-f0-9]{72}$/;
   assert(
     key.test(clientKey) && key.test(upstreamKey) && clientKey !== upstreamKey,
@@ -59,6 +59,17 @@ async function serve() {
   assert((await reader.read()).done);
   await server.shutdown();
   const seen = (r: string) => events.get(r) ?? 0;
+  if (phase === "sizes") {
+    assert.equal(seen("POST /rest/v1/rpc/cumulus_status"), 4);
+    assert.equal(seen("GET /rest/v1/cumulus_workspaces"), 16);
+    assert.equal(seen("POST /rest/v1/cumulus_workspaces"), 1);
+    assert.equal(seen("PATCH /rest/v1/cumulus_workspaces"), 3);
+    assert.equal(seen("DELETE /rest/v1/cumulus_workspaces"), 1);
+    assert.equal(events.size, 5);
+    assert(!failed);
+    console.log("checked sizes");
+    return;
+  }
   const people = phase === "active" ? 2 : 1;
   for (
     const route of [

@@ -52,6 +52,11 @@ function receive(mail) {
 }
 const mode = process.argv[2];
 const sandbox = process.argv.includes("--sandbox");
+const capacity = process.argv.includes("--capacity");
+if (capacity) {
+  assert.deepEqual(process.argv.slice(2), mode === "managed"
+    ? ["managed", "--sandbox", "--capacity"] : ["self_hosted", "--capacity"]);
+}
 const dedicated = sandbox || process.argv.includes("--dedicated");
 const reconcile = process.argv.includes("--reconcile");
 if (reconcile) {
@@ -1072,6 +1077,11 @@ async function runChecks(checkOwner, inspect) {
         "B entitlement",
       );
     } else ok(!await event(bill), "no billing on self-host");
+    if (capacity) {
+      const { measureSizes } = await import("./capacity.mjs");
+      await measureSizes(c, managed, lab.publishable, a, b);
+      ok(!(await read(a)).length && !(await read(b)).length, "size fixtures cleared");
+    }
     // Only the ordinary self-hosted run needs a one-MiB opaque payload.
     // The Swift lab separately exercises genuine encryption and decryption.
     const measure = mode === "self_hosted" && process.argv.length === 3;

@@ -8,7 +8,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 export async function throughGateway(phase, upstreamKey, exercise) {
-  assert(["free", "active", "revoked"].includes(phase));
+  assert(["free", "active", "revoked", "sizes"].includes(phase));
   const clientKey = "sb_publishable_" + randomBytes(36).toString("hex");
   const child = spawn("deno", [
     "run", "--config=./deno.json", "--frozen", "--cached-only",

@@ -86,6 +86,7 @@ Allocate free loopback ports 56286–56290. Run these commands **one at a time**
 ```sh
 npm run test:integration
 npm run test:dedicated
+npm run test:capacity
 npm run test:writer
 npm run test:reconcile
 npm run test:restore
@@ -98,6 +99,7 @@ npm run test:phone -- --close-on-phone
 | Command | Verifies |
 | --- | --- |
 | `test:integration` | Real setup CLI via `--pg`, public status and repeat install. Version-only reads, independent users on self-hosted and managed schemas, synthetic owner compatibility, row and column boundaries, session invalidation, revisions, backup recovery and deletion. |
+| `test:capacity` | Four envelope sizes up to the application limit on two temporary installations. Tests reads, acknowledgements, metadata, deletion and isolation directly and through the managed gateway. |
 | `test:dedicated` | Clean, distinct Production-mode and Sandbox-mode test installations. Uses synthetic local entitlements. Tests duplicate refunds, same-time and older updates, a newer reversal and the next revocation in signed-event order. |
 | `test:reconcile` | [Sandbox recovery](../operator/apple/README.md) on loopback with two owners. Mocked Apple events, real TLS, all-or-nothing rollback, duplicate renewal, stale replay and readback. |
 | `test:setup-cli` | Pinned Linux Supabase CLI, fresh local database, synthetic Storage, both JSON modes and one verified installation. |
@@ -113,6 +115,23 @@ The [iPhone round trip](../tests/integration/phone.mjs) needs Xcode, an installe
 The [Linux job](../.github/workflows/checks.yml) runs the three platform-independent suites on every push to main and pull request. To repeat it after installing the Node dependencies, run `bash tests/integration/linux.sh` as a non-root user on Linux x86-64 with PostgreSQL and its contrib extensions, Node, Deno, curl, OpenSSL, tar and xz. The [script](../tests/integration/linux.sh) downloads the official Auth and PostgREST release archives, verifies both SHA-256 digests before extraction, and deletes its private tool directory on exit. The three native suites still require a Mac.
 
 [The harness](../tests/integration/local.mjs) uses a temporary cluster, fresh test secrets, an isolated data directory and a loopback SMTP sink. It renders the [distributed email template](../supabase/templates/code.html) for both signup and returning users through Supabase Auth and verifies the English and German instructions and one usable numeric code. Only the synthetic recipient and code are kept for the test clients. It checks that the connected database belongs to the lab. The optional owner fixture is synthetic. The harness never needs `supabase link` or a production URL. A successful lab run doesn't verify a cloud provider's actual proxy, Auth configuration, quotas or email delivery.
+
+### Measure the sync responses
+
+Run `npm run test:capacity` with the same local prerequisites. This [size check](../tests/integration/capacity.mjs) uses random bytes of the same length as an encrypted document including its nonce and tag. It never uses a real file, bank connection, hosted project or live purchase. Actual native encryption and restoration have separate tests.
+
+Example body lengths in bytes on the local managed route with the Deno gateway and PostgREST 18 were as follows. Timestamps, revision digits and service versions can change the last few bytes.
+
+| Modeled document | CM1 text | Full read | Write response | Version only | Status |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,024 | 1,408 | 1,636 | 1,636 | 169 | 203 |
+| 250,000 | 333,376 | 333,605 | 333,605 | 169 | 203 |
+| 1,048,576 | 1,398,144 | 1,398,373 | 1,398,373 | 169 | 203 |
+| 6,000,000 | 8,000,044 | 8,000,273 | 8,000,273 | 169 | 203 |
+
+The direct route returned 161 bytes for status in this run. Both routes returned zero rows to a second user targeting the first user's data or metadata. Each write returns a full representation so the sender can verify the stored document. A cursor match avoids the full read on clients with conditional sync. Older clients still fetch the entire row.
+
+Use these as body lengths for the local test only. HTTP overhead, compression, authentication, retries, gateway and database traffic, replication and backup transfers affect real usage. The reported relation size includes earlier row versions and index allocation in this short run. It is not a storage cost per user. Recheck upstream request limits and actual metering on an approved, independent host.
 
 ## 3. Apple clients
 
