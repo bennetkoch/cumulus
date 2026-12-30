@@ -22,6 +22,7 @@
     "test:reconcile": "node tests/integration/local.mjs managed --sandbox --reconcile",
     "test:writer": "node tests/integration/local.mjs managed --writer",
     "test:dedicated": "node tests/integration/local.mjs managed --dedicated && node tests/integration/local.mjs managed --sandbox",
+    "test:backup-volume": "node tests/integration/local.mjs self_hosted --stream-volume",
     "test:capacity": "node tests/integration/local.mjs self_hosted --capacity && node tests/integration/local.mjs managed --sandbox --capacity",
     "test:setup-cli": "node tests/integration/local.mjs self_hosted --setup-cli",
     "test:integration": "node tests/integration/local.mjs self_hosted && node tests/integration/local.mjs managed"

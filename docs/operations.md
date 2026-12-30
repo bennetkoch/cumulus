@@ -108,6 +108,25 @@ The CLI writes one still-encrypted rescue file and never overwrites the database
 
 When an active owner requests a copy, explain that a single rescue file is an older encrypted revision. Hand it off only after verifying the recipient independently. Its header reveals the service origin and technical identifiers. Keep the delivery private. Owners can use the native app or a trusted [offline reader](../recovery/README.md) with the sync recovery key for that workspace. Offer instructions separately. Do not send an executable reader and request a key by email. Never send the full host backup or host key. Once delivered, an offline file cannot be recalled by deleting the account.
 
+### A bounded-memory backup for larger installations
+
+When 17 workspaces reach the application's document limit, their encrypted rows alone already exceed 128 MiB. The [streaming command](../operator/snapshot-stream.mjs) can process them one at a time. It uses the same host key, origin, access requirements and encrypted CMSNAP01 envelope. Give each run a fresh destination outside the repository in a private directory on reliable storage.
+
+```sh
+node operator/snapshot-stream.mjs create --origin "$ORIGIN" --file "$SNAPSHOT" --key-file "$KEY_FILE"
+node operator/snapshot-stream.mjs check --origin "$ORIGIN" --file "$SNAPSHOT" --key-file "$KEY_FILE"
+```
+
+The operator must keep a separate copy of the key and verify the off-host copy with `check`. The latter runs offline. The streaming writer places line breaks between complete JSON records. Use the streaming reader for those archives and the original reader for older compact archives. Small streamed files also work with the original reader up to its size limit. Both can provide the same one-person rescue file.
+
+```sh
+node operator/snapshot-stream.mjs extract --origin "$ORIGIN" --file "$SNAPSHOT" --key-file "$KEY_FILE" --account-file "$ACCOUNT_FILE" --out "$RESCUE"
+```
+
+The reader verifies the complete file before parsing and authenticates it again while reading the records in order. Extraction checks that the specified workspace still exists before writing one encrypted rescue. Recheck account status immediately before handing it over. No command restores a public service or reverses a deletion.
+
+Only a successful exit after the final verification counts as a backup. A failed operation may leave an unusable partial file. Quarantine it, keep the previous known-good backup and try a fresh path. Monitor free space, duration, database activity, network transfer and platform timeouts. A long-running read transaction can delay cleanup on a busy server. The conservative preflight rejects estimates above 8 GiB including record allowances. That is an upper bound in code, not a tested deployment capacity. Plan a separate, independently verified backup mechanism well before it. This additional archive alone cannot restore the database, Auth or the deletion history.
+
 ## Scaling and rollback
 
 Measure database and index bytes, WAL, egress and syncs per user. Whole-document sync can reach bandwidth limits long before Auth limits. For example, 30 users exchanging two 1 MB downloads per day each consume roughly 1.8 GB of egress in 30 days, excluding retries, writes returning a representation and other traffic. Set alerts at 50%, 70% and 85% of relevant quotas. Review [costs](pricing.md) and backup requirements before authorizing any paid plan.

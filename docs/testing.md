@@ -133,6 +133,14 @@ The direct route returned 161 bytes for status in this run. Both routes returned
 
 Use these as body lengths for the local test only. HTTP overhead, compression, authentication, retries, gateway and database traffic, replication and backup transfers affect real usage. The reported relation size includes earlier row versions and index allocation in this short run. It is not a storage cost per user. Recheck upstream request limits and actual metering on an approved, independent host.
 
+### Test streaming backup and single-owner rescue
+
+`npm run test:capacity` also compares both backup formats using two accounts on each server. It checks refusal under a filtered database identity, after removing a workspace and after erasing an account.
+
+For an optional larger run, give the isolated test directory at least 1.2 GiB of free disk and run `npm run test:backup-volume`. This [local exercise](../tests/integration/large-backup.mjs) creates 30 test identities through the loopback email sink and uploads 30 opaque full-size rows. It expects the compact job to refuse the group. It then invokes the streaming CLI with a 112 MiB V8 old-space limit to write and check the archive and extract three separate records. The limit covers V8 old space only. The process also uses native buffers and other memory. A fourth extraction must fail after deleting its source row. The cluster and all private fixtures are temporary.
+
+These volume checks verify the transport, permissions and exact encrypted bytes. The [Swift tests](../tests/portable/README.md) separately open real backups with the device's recovery code. A full host restore is a different exercise described in [operations](operations.md).
+
 ## 3. Apple clients
 
 The Apple job runs [the MCP contract check](../tests/integration/mcp.mjs) on its built Mac executable in sample mode. It compares all eight tool schemas, the public server version, both text and structured results, the example habit calculation and the 2025-11-25 and 2026-07-28 dialects. It also checks rejection of malformed calls and stream resynchronization after an oversized message. Separate Swift tests cover personal grants, expiry and revocation.

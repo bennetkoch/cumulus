@@ -52,6 +52,8 @@ function receive(mail) {
 }
 const mode = process.argv[2];
 const sandbox = process.argv.includes("--sandbox");
+const volume = process.argv.includes("--stream-volume");
+if (volume) assert.deepEqual(process.argv.slice(2), ["self_hosted", "--stream-volume"]);
 const capacity = process.argv.includes("--capacity");
 if (capacity) {
   assert.deepEqual(process.argv.slice(2), mode === "managed"
@@ -1221,6 +1223,16 @@ async function runChecks(checkOwner, inspect) {
     damaged[41] ^= 1;
     assert.throws(() => unpack(damaged, host, key));
     const backupA = await recover(c, snap, host, a.id, key);
+    const streamed = "private/stream.cmsnap";
+    const { captureStream, recoverStream } = await import("../../operator/snapshot-stream.mjs");
+    if (capacity) {
+      const result = await captureStream(c, streamed, host, key);
+      ok(result.count === 2, "authenticated stream read");
+      const rescue = await recoverStream(c, streamed, host, a.id, key);
+      ok(backupA.equals(rescue), "same one-account rescue from both snapshots");
+      const prior = await recover(c, snap, host, b.id, key);
+      ok(prior.equals(await recoverStream(c, streamed, host, b.id, key)), "separate B rescue");
+    }
     const header = backupA.subarray(12, 12 + backupA.readUInt32BE(8)).toString(
       "utf8",
     ).split("\n");
@@ -1239,6 +1251,7 @@ async function runChecks(checkOwner, inspect) {
     await c.query("set role authenticated");
     try {
       await assert.rejects(capture(c, host, key));
+      if (capacity) await assert.rejects(captureStream(c, "private/partial.cmsnap", host, key));
     } finally {
       await c.query("reset role");
     }
@@ -1298,6 +1311,7 @@ async function runChecks(checkOwner, inspect) {
     );
     ok((await read(a)).length === 0, "owner data absent");
     await assert.rejects(recover(c, snap, host, a.id, key));
+    if (capacity) await assert.rejects(recoverStream(c, streamed, host, a.id, key));
     ok((await read(b)).length === 1, "B unaffected");
     const loggedOut = await request("/auth/v1/logout?scope=local", {
       method: "POST",
@@ -1321,6 +1335,7 @@ async function runChecks(checkOwner, inspect) {
     );
     ok(noRows(await row(current.token)), "old token blocked after deletion");
     await assert.rejects(recover(c, snap, host, b.id, key));
+    if (capacity) await assert.rejects(recoverStream(c, streamed, host, b.id, key));
     ok(true, "snapshot cannot restore deleted members or removed workspaces");
     for (
       const [name, col] of [
@@ -1358,6 +1373,11 @@ async function runChecks(checkOwner, inspect) {
     });
     ok(deleted.body.deleted, "second account removed");
     if (checkOwner) await checkOwner(c, request, ok, [a, b]);
+    if (capacity) console.log("PASS stream matches both owners and respects RLS, row removal and account deletion");
+    if (volume) {
+      const { checkVolume } = await import("./large-backup.mjs");
+      await checkVolume(c, login, ack, row, labEnvironment());
+    }
     if (move) await verifyMove({ exec, event, rpc, ack, read, ok, row, first, noRows, denied });
     console.log(
       "PASS",
@@ -1374,7 +1394,7 @@ async function runChecks(checkOwner, inspect) {
       "assertions:",
       e.name,
       e.code,
-      e.stack?.match(/(?:owner|local|restore)\.mjs:\d+:\d+/g),
+      e.stack?.match(/(?:owner|local|restore|large-backup|snapshot-stream)\.mjs:\d+:\d+/g),
     );
     process.exitCode = 1;
   } finally {

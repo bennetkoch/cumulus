@@ -119,7 +119,15 @@ export function unpack(bytes, origin, key) {
 export async function recover(db, bytes, origin, owner, key) {
   check(typeof owner === "string" && uuid.test(owner));
   const row = unpack(bytes, origin, key).rows.find((r) => r.owner_id === owner);
-  check(row);
+  return await releaseRow(db, origin, owner, row);
+}
+
+// Both readers authenticate the archive first. This common final step is
+// the only point that authorizes a rescue against the CURRENT database.
+async function releaseRow(db, origin, owner, row) {
+  base(origin);
+  validate(row);
+  check(row.owner_id === owner);
   return await transaction(db, async () => {
     // Deleted accounts, removed workspaces and re-created workspaces stay gone.
     const result = await db.query(
@@ -149,14 +157,18 @@ export async function recover(db, bytes, origin, owner, key) {
   });
 }
 
+async function fileInfo(fd, max) {
+  const info = await fd.stat();
+  check(
+    info.isFile() && (info.mode & 0o077) === 0 && info.size <= max &&
+      info.uid === process.getuid() && info.nlink === 1,
+  );
+  return info;
+}
 async function read(path, max) {
   const fd = await open(path, F.O_RDONLY | F.O_NOFOLLOW | F.O_NONBLOCK);
   try {
-    const info = await fd.stat();
-    check(
-      info.isFile() && (info.mode & 0o077) === 0 && info.size <= max &&
-        info.uid === process.getuid() && info.nlink === 1,
-    );
+    const info = await fileInfo(fd, max);
     const buffer = Buffer.alloc(info.size + 1);
     const { bytesRead } = await fd.read(buffer);
     check(bytesRead === info.size);
@@ -165,15 +177,18 @@ async function read(path, max) {
     await fd.close();
   }
 }
-async function save(file, bytes) {
+async function createFile(file) {
   const dir = await realpath(dirname(resolve(file)));
   const repo = await realpath(fileURLToPath(new URL("../", import.meta.url)));
   check(dir !== repo && !dir.startsWith(repo + "/"));
-  const fd = await open(
+  return await open(
     file,
     F.O_WRONLY | F.O_CREAT | F.O_EXCL | F.O_NOFOLLOW,
     0o600,
   );
+}
+async function save(file, bytes) {
+  const fd = await createFile(file);
   try {
     await fd.writeFile(bytes);
     await fd.sync();
@@ -181,6 +196,9 @@ async function save(file, bytes) {
     await fd.close();
   }
 }
+// Internal helpers shared with the bounded-memory operator CLI.
+export { base, check, createFile, fileInfo, read, releaseRow, save, transaction, validate };
+
 async function main() {
   process.umask(0o077);
   const { values: v, positionals: args } = parseArgs({
