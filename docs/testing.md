@@ -112,6 +112,8 @@ The [Linux job](../.github/workflows/checks.yml) runs the three platform-indepen
 
 ## 3. Apple clients
 
+The Apple job runs [the MCP contract check](../tests/integration/mcp.mjs) on its built Mac executable in sample mode. It compares all eight tool schemas, the public server version, both text and structured results, the example habit calculation and the 2025-11-25 and 2026-07-28 dialects. It also checks rejection of malformed calls and stream resynchronization after an oversized message. Separate Swift tests cover personal grants, expiry and revocation.
+
 ```sh
 cd app
 swift test -j 3

@@ -63,6 +63,6 @@ jobs:
       - run: CUMULUS_INTEROP=1 swift test --package-path app -j 3
       - run: app/scripts/build-mac.sh
       - run: app/scripts/check-phone.sh
-      - name: Run all sample MCP calls
-        run: '"$(cat app/.build/product-path)/Contents/MacOS/Kontur" --mcp < api/demo.ndjson > "$RUNNER_TEMP/results.ndjson"'
+      - name: Verify the shipped MCP catalog and examples against the Mac binary
+        run: node tests/integration/mcp.mjs "$(cat app/.build/product-path)/Contents/MacOS/Kontur"
       - run: git diff --exit-code
