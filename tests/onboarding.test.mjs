@@ -161,3 +161,31 @@ test("reject incomplete Storage and roll back if the resulting grants change", a
     await db.close();
   }
 });
+
+test("one prepared statement keeps the same transaction and rolls back on drift", async () => {
+  const sql = rendered["operator/cli-install.sql"];
+  const body = install.split("\nbegin;\n")[1].split("\ncommit;\n")[0];
+  assert(sql.includes("do $cumulus_bootstrap$\nbegin\n" + body + "\nend;\n$cumulus_bootstrap$;"));
+  assert(!/^commit;/im.test(sql));
+  const db = await blank();
+  try {
+    assert.equal(await status(db, hosted), empty);
+    await db.exec("insert into storage.buckets values ('occupied')");
+    await assert.rejects(db.query(sql));
+    await untouched(db);
+    await db.exec("delete from storage.buckets");
+    const wrong = sql.replace(
+      "do $inspect$",
+      "grant select on public.cumulus_workspaces to anon;\ndo $inspect$",
+    );
+    assert.notEqual(wrong, sql);
+    await assert.rejects(db.query(wrong));
+    await untouched(db);
+    await db.query(sql);
+    assert.equal(await status(db, hosted), ready);
+    await assert.rejects(db.query(sql));
+    assert.equal(await status(db, hosted), ready);
+  } finally {
+    await db.close();
+  }
+});

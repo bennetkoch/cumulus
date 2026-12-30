@@ -10,6 +10,7 @@ import { join, resolve } from "node:path";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const migration = join(root, "setup", "install.sql");
 const checkFile = join(root, "operator", "self-check.sql");
+const hostedInstall = join(root, "operator", "cli-install.sql");
 const hostedCheck = join(root, "setup", "check.sql");
 const known = new Set([
   "CUMULUS_READY_V1",
@@ -39,6 +40,10 @@ const msg = {
   settings: t(
     "Use --check with a trusted HTTPS origin, a publishable key and a new .json file in a writable folder.",
     "Nutze --check mit einer vertrauten HTTPS-Adresse, einem öffentlichen Schlüssel und einer neuen .json-Datei in einem beschreibbaren Ordner.",
+  ),
+  uncertain: t(
+    "Installation could not be confirmed. Run npm run verify:cloud for this same project and connection method before trying again.",
+    "Die Installation ließ sich nicht bestätigen. Prüfe dasselbe Projekt mit npm run verify:cloud und derselben Verbindung, bevor du es erneut versuchst.",
   ),
   separate: t(
     "Use a dedicated Supabase project with its own users. No changes were made.",
@@ -90,6 +95,35 @@ export function connection(env) {
   };
 }
 
+// The CLI can emit a row array or a warning envelope. Neither an empty
+// result nor a second conflicting status can authorize a schema change.
+const limit = 128 * 1024;
+export function parseStatus(text) {
+  if (typeof text !== "string" || Buffer.byteLength(text) > limit) stop(msg.failed);
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    stop(msg.failed);
+  }
+  if (!raw || typeof raw !== "object" || raw.error != null ||
+      raw._tag === "Error" || raw.success === false) stop(msg.failed);
+  const fields = ["rows", "data", "result", "cumulus_check"].filter((key) =>
+    Object.hasOwn(raw, key)
+  );
+  if (fields.length > 1) stop(msg.failed);
+  const rows = fields.length === 1 && fields[0] !== "cumulus_check"
+    ? raw[fields[0]]
+    : raw;
+  if (Array.isArray(rows) && rows.length !== 1) stop(msg.failed);
+  const row = Array.isArray(rows) ? rows[0] : rows;
+  if (!row || typeof row !== "object" || Object.keys(row).length !== 1 ||
+      !Object.hasOwn(row, "cumulus_check") || !known.has(row.cumulus_check)) {
+    stop(msg.failed);
+  }
+  return row.cumulus_check;
+}
+
 async function cli(ref, file, change) {
   const args = [
     "db",
@@ -108,28 +142,22 @@ async function cli(ref, file, change) {
       stdio: ["ignore", "pipe", "pipe"],
       timeout: 90000,
     });
-    let out = "", tooBig = false;
+    const chunks = [];
+    let bytes = 0;
     c.stdout.on("data", (chunk) => {
-      if (out.length < 128 * 1024) out += chunk;
-      else tooBig = true;
+      bytes += chunk.length;
+      if (bytes <= limit) chunks.push(chunk);
     });
     c.stderr.resume();
     c.once("error", () => reject(new Error(msg.cli)));
     c.once("close", (code) => {
-      if (code !== 0 || tooBig) {
+      if (code !== 0 || bytes > limit) {
         return reject(new Error(msg.failed + " " + msg.cli));
       }
       if (change) return resolve(undefined);
       try {
-        const raw = JSON.parse(out);
-        const rows = Array.isArray(raw)
-          ? raw
-          : raw?.rows ?? raw?.data ?? raw?.result;
-        const status = Array.isArray(rows)
-          ? rows[0]?.cumulus_check
-          : rows?.cumulus_check ?? raw?.cumulus_check;
-        if (!known.has(status)) throw new Error();
-        resolve(status);
+        const text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+        resolve(parseStatus(text));
       } catch {
         reject(new Error(msg.failed));
       }
@@ -168,9 +196,14 @@ export async function install(api, confirm, checkOnly = false) {
   }
   if (status !== "CUMULUS_EMPTY" || checkOnly) stop(msg.notReady);
   if (!(await confirm())) return "cancelled";
-  await api.apply();
-  if ((await api.check()) !== "CUMULUS_READY_V1") stop(msg.notReady);
-  return "installed";
+  try {
+    await api.apply();
+    if ((await api.check()) !== "CUMULUS_READY_V1") stop(msg.notReady);
+    return "installed";
+  } catch {
+    // Even a transport error can follow a commit. Never replay a write here.
+    stop(msg.uncertain);
+  }
 }
 export async function testPublic(url, key) {
   const u = new URL(url);
@@ -276,7 +309,7 @@ async function main() {
     );
     api = cfg ? await direct(cfg) : {
       check: () => cli(ref, hostedCheck, false),
-      apply: () => cli(ref, migration, true),
+      apply: () => cli(ref, hostedInstall, true),
       end: async () => {},
     };
     const result = await install(api, async () => {

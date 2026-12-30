@@ -18,6 +18,7 @@ Apple platforms supply SwiftUI, CryptoKit, LocalAuthentication, StoreKit, system
 The repository pins package versions and integrity metadata. Package managers install code under each upstream license. The lockfiles list the resolved trees. Do not copy node_modules, local caches, frameworks or signing material into a release.
 
 - [Root Node packages](package-lock.json) include node-postgres (MIT) and PGlite (Apache-2.0). Tests run against an embedded database or separately installed PostgreSQL, Supabase Auth and PostgREST.
+- The [Linux integration test](tests/integration/linux.sh) fetches the official [Supabase CLI](https://github.com/supabase/cli) 3.8.0 (MIT) from npm. It verifies the archive and executable before use. The Cumulus source and app archives contain no copy of that binary.
 - [MCP SDK](app/sdk/package-lock.json) and [verification tooling](app/scripts/package-lock.json) use Model Context Protocol packages, including the SDK under MIT. The Swift runtime implements its local interface separately.
 - [Managed functions](supabase/functions/deno.lock) import Apple's App Store Server Library and node-postgres. The verifier fetches the public Apple roots at runtime and verifies pinned fingerprints. Apple service access is governed by Apple's terms.
 - [Owner service](app/Service/) imports postgres.js, unpdf and PostalMime separately. Its [development lockfile](app/Service/package-lock.json) includes PDF.js and PGlite. Live provider integrations may require a separate authorized agreement.

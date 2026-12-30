@@ -63,6 +63,8 @@ const move = process.argv.find((x) => x.startsWith("--move="))?.slice(7);
 const phone = move === "phone";
 const closeOnPhone = process.argv.includes("--close-on-phone");
 if (closeOnPhone) assert(phone && mode === "self_hosted" && !sandbox);
+const cli = process.argv.includes("--setup-cli");
+if (cli) assert(mode === "self_hosted" && process.argv.length === 4);
 const restore = process.argv.includes("--rehearse-restore");
 if (restore) {
   assert(!native && !tls && !move);
@@ -416,6 +418,9 @@ async function run() {
       )).rows[0].store_environment,
       sandbox ? "Sandbox" : "Production",
     );
+  } else if (cli) {
+    const { setupCLI } = await import("./cli.mjs");
+    await setupCLI(c, source, db);
   } else {
     await setupLab("--apply");
   }

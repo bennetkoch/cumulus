@@ -38,6 +38,8 @@ Enter only the project reference when asked. Check the target before confirming.
 
 Run `npm run verify:cloud` at any time for a read-only check. Set `CUMULUS_PUBLISHABLE_KEY` in your process environment to also test the anonymous status RPC with a modern publishable key. You can do the equivalent public test in the app. Do not use `db reset`, the legacy migrations under app/ or the managed renderer.
 
+The CLI uses a [single atomic statement](../operator/cli-install.sql) generated from the same installation body as the dashboard file. It checks readiness again in a separate read. If you lose a response, run `npm run verify:cloud` for the same project before attempting a new installation. For a direct database connection, use the same `--pg` option as before. Keep conflicting, incomplete or unrecognized results on hold.
+
 ### Already operating a Supabase stack?
 
 Use Postgres 15+ with compatible Auth, session tables, Auth helpers, PostgREST, the standard roles and an HTTPS gateway. Plain PostgreSQL alone is insufficient. Set `PGHOST`, `PGUSER`, `PGDATABASE`, and if necessary `PGPORT` in your trusted terminal. Use your credential manager or a protected libpq password file and set `PGSSLROOTCERT` for a private CA. Never put passwords in a command, screenshot or issue. The direct installer verifies the server's TLS certificate off loopback. Run `npm run setup -- --pg`, then `npm run verify:cloud -- --pg`. For the optional HTTP check also set `CUMULUS_PUBLIC_URL` to your exact HTTPS origin and `CUMULUS_PUBLISHABLE_KEY`.

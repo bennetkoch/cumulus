@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { connection, install, saveSetup, setupFile, target, testPublic } from "../scripts/setup.mjs";
+import { connection, install, parseStatus, saveSetup, setupFile, target, testPublic } from "../scripts/setup.mjs";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -106,4 +106,37 @@ test("export waits for a successful public check and refuses overwrite", async (
   await assert.rejects(saveSetup(file, url, key + "x"));
   assert.equal(await readFile(file, "utf8"), setupFile(url, key));
   assert.equal(requests, 3);
+});
+
+test("CLI 3.8 JSON arrays, warning envelopes and unambiguous status", () => {
+  const row = { cumulus_check: "CUMULUS_EMPTY" };
+  const existing = { cumulus_check: "CUMULUS_READY_V1" };
+  for (const output of [
+    [row], row, { rows: [row], boundary: "test", warning: "untrusted data" },
+    { result: [row] }, { data: row },
+  ]) assert.equal(parseStatus(JSON.stringify(output)), row.cumulus_check);
+  for (const invalid of [
+    null, [], {}, [row, existing], [row, row], { error: "failed", rows: [row] },
+    { success: false, result: [row] }, { rows: [row], data: [existing] },
+    { rows: [row], cumulus_check: existing.cumulus_check },
+    [{ ...row, other: 2 }], [{ cumulus_check: "CUMULUS_EMPTY " }],
+    { boundary: "test", warning: "CUMULUS_EMPTY" },
+  ]) assert.throws(() => parseStatus(JSON.stringify(invalid)));
+  assert.throws(() => parseStatus("{"));
+  assert.throws(() => parseStatus(JSON.stringify({ rows: [row], warning: "ä".repeat(65536) })));
+});
+
+test("a lost response never causes an automatic second write", async () => {
+  let installed = false, writes = 0;
+  const api = {
+    check: () => Promise.resolve(installed ? "CUMULUS_READY_V1" : "CUMULUS_EMPTY"),
+    apply: () => {
+      installed = true;
+      writes++;
+      return Promise.reject(new Error("synthetic transport loss"));
+    },
+  };
+  await assert.rejects(install(api, () => true), /verify:cloud/);
+  assert.equal(await install(api, () => false, true), "already");
+  assert.equal(writes, 1);
 });

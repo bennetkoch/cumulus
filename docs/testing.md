@@ -45,6 +45,12 @@ node tests/browser/setup.cjs webkit
 
 Set CUMULUS_SETUP_CAPTURES to an empty output directory outside the repository for screenshots. The browser checks are optional on headless build hosts. The [Postgres tests](../tests/onboarding.test.mjs) run with `npm test` and include rollback, rechecks, stale project selection, reused projects and partial SQL selection. For changes to the installer, rerun both browser checks and the real Auth lab below.
 
+### Supabase CLI transport
+
+The optional Linux x86-64 [CLI lab](../tests/integration/cli.mjs) uses the pinned official 3.8.0 binary on a disposable loopback database. The Linux job verifies the package digest and the lab verifies the executable digest. For a manual run, point `CUMULUS_TEST_CLI` at the extracted Linux binary and use the integration prerequisites below. There is no hosted project login, and the test fails before using an unrecognized executable.
+
+The harness intercepts the tool invocation from the real installer, asserts all arguments and replaces the fictional reference with a local database URL before executing Supabase. It switches between user JSON and the agent warning envelope. It checks refusal with an existing Storage bucket, read-only checks, noninteractive cancellation, one installation and safe reuse. It then runs the existing Auth and REST suite on the same host. This tests the prepared-query path. The hosted Management API transport and a real dashboard session need a separate approved project.
+
 ### Offline journal
 
 Use the same Playwright installation to test the [standalone reader](../tests/browser/journal.cjs) directly from a local file.
@@ -77,6 +83,7 @@ npm run test:phone -- --close-on-phone
 | `test:integration` | Real setup CLI via `--pg`, public status and repeat install. Independent users on self-hosted and managed schemas, synthetic owner compatibility, row and column boundaries, session invalidation, revisions, backup recovery and deletion. |
 | `test:dedicated` | Clean, distinct Production-mode and Sandbox-mode test installations. Uses synthetic local entitlements. Tests duplicate refunds, same-time and older updates, a newer reversal and the next revocation in signed-event order. |
 | `test:reconcile` | [Sandbox recovery](../operator/apple/README.md) on loopback with two owners. Mocked Apple events, real TLS, all-or-nothing rollback, duplicate renewal, stale replay and readback. |
+| `test:setup-cli` | Pinned Linux Supabase CLI, fresh local database, synthetic Storage, both JSON modes and one verified installation. |
 | `test:writer` | Local TLS database, dedicated billing role, Deno verifier wiring and the gateway. No real Apple receipt or charge. |
 | `test:restore` | With fictional users on self-hosted and managed Sandbox installations, stop all database clients, copy a closed PostgreSQL cluster and simulate a later logout, account deletion and managed refund. Restore to a new directory with Auth and REST offline. Reconcile those events before reconnecting, reject stale access and refresh tokens, and recover the other user's original document with a new email login. |
 | `test:native` | macOS with Swift 6. Starts a disposable self-hosted backend, then runs the Swift device and transfer suites against it. Exercises two clients, lost writes, recovery keys and the Node-to-Swift rescue format. |
