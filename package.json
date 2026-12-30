@@ -13,6 +13,7 @@
     "setup": "node scripts/setup.mjs",
     "verify:cloud": "node scripts/setup.mjs --check",
     "pricing": "node scripts/cost.mjs",
+    "hosting": "node scripts/hosting.mjs",
     "test:edge": "cd supabase/functions && deno test --frozen --allow-env=USER,USERNAME,NODE_PG_FORCE_NATIVE _shared ../../operator/apple/reconcile_test.ts ../../operator/apple/delivery_test.ts",
     "test:store-fixtures": "bash tests/integration/store-public.sh",
     "test:native": "node tests/integration/local.mjs self_hosted --native",
