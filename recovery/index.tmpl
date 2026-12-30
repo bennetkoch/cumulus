@@ -79,10 +79,26 @@
         <div><dt data-copy="accounts"></dt><dd id="accounts"></dd></div>
         <div><dt data-copy="entries"></dt><dd id="entries"></dd></div>
       </dl>
-      <label class="risk"><input id="consent" type="checkbox" autocomplete="off" disabled><span data-copy="consent"></span></label>
+      <fieldset id="scope" disabled>
+        <legend data-copy="scope"></legend>
+        <div class="formats">
+          <label><input id="one" type="radio" name="format" value="one" autocomplete="off"><span data-copy="single"></span></label>
+          <label><input id="full" type="radio" name="format" value="full" autocomplete="off"><span data-copy="full"></span></label>
+        </div>
+      </fieldset>
+      <p class="hint" id="noRows" data-copy="noRows" hidden></p>
+      <div id="pick" hidden>
+        <div class="account-row">
+          <label for="account" data-copy="account"></label>
+          <button type="button" class="quiet" id="reveal" aria-pressed="false" aria-controls="account"></button>
+        </div>
+        <select id="account" autocomplete="off" aria-describedby="journalNote" disabled></select>
+        <p id="journalNote" class="hint" data-copy="journalNote"></p>
+      </div>
+      <label class="risk" id="risk" hidden><input id="consent" type="checkbox" autocomplete="off" disabled><span id="warning"></span></label>
       <button class="primary" id="save" type="button" disabled>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3v12M6.5 9.5 12 15l5.5-5.5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
-        <span data-copy="save"></span>
+        <span id="saveLabel"></span>
       </button>
     </div>
     <button id="reset" type="button" class="quiet" hidden></button>

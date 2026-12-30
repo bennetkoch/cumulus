@@ -31,6 +31,8 @@ Open the JSON in the [downloaded reader](../journal/), or run `node journal/read
 
 The optional [offline backup reader](../recovery/README.md) can return a complete workspace JSON file from a version 1 personal backup and its matching backup key. A single rescue file from the host instead needs the sync recovery key you held for that revision. This file may be older than the current workspace. The reader cannot check for newer edits or write anything back. Build or verify it locally first. Never enter keys into a hosted page. The exported JSON is unencrypted. To move between devices, prefer importing the encrypted backup directly into Cumulus.
 
+If you need to analyse a single account without handing a second tool the whole workspace, choose **One account** in the reader, check the currency and row count and explicitly approve **Cumulus-Journal.json**. A saved view can limit the account list. Unsupported merchant rules require the native app. A journal contains financial details even though it omits names. Keep the encrypted original and the corresponding key separately.
+
 ## Move from one host to another
 
 1. Finish sync and compare revisions. Export or save any offline edits on every device first. Stop automatic sync on devices you aren't moving yet.

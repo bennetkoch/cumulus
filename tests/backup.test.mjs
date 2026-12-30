@@ -64,7 +64,10 @@ test("the interop child keeps the synthetic test confined to its pipes", () => {
   const packet = Buffer.concat([Buffer.from(code), bytes]);
   const run = (input, ...args) =>
     spawnSync(process.execPath, [cmd, ...args], { input, timeout: 8000 });
-  for (const bad of [run(packet), run(Buffer.alloc(2), "--synthetic-interoperability")]) {
+  for (const bad of [
+    run(packet), run(Buffer.alloc(2), "--synthetic-interoperability"), run(packet, "--synthetic-journal"),
+    run(packet, "--synthetic-interoperability", "file"), run(packet, "--unavailable"),
+  ]) {
     assert(bad.status !== 0 && !bad.stdout.length && !bad.stderr.length);
   }
   const ok = run(packet, "--synthetic-interoperability");

@@ -24,7 +24,16 @@ const text = {
     readyLead: "Check the counts before saving. This preview closes when you switch tabs.",
     accounts: "Accounts", entries: "Entries",
     consent: "I understand that anyone with the JSON file can read its contents, including names, amounts and notes.",
-    save: "Save readable JSON",
+    scope: "What do you want to save?",
+    single: "One account", full: "Full workspace",
+    account: "Account", select: "Choose an account",
+    reveal: "Show names", mask: "Hide names", row: "entry", rows: "entries",
+    noRows: "No account in this view is available for a journal. Only the complete workspace can be saved here.",
+    journalNote: "The journal leaves out account and merchant names, IDs, notes and plans. You can open it in Cumulus Journal.",
+    journalConsent: "I understand that anyone with this file can read dates, amounts and categories for the selected account.",
+    journal: "This account needs the Cumulus app to apply its rules. No file was saved.",
+    save: "Save workspace JSON", saveJournal: "Save journal JSON", chooseFormat: "Save JSON",
+    savedJournal: "Look for Cumulus-Journal.json. It contains one account. Keep the original encrypted backup to restore your workspace.",
     reset: "Choose another file", lock: "Close without saving", cancel: "Cancel",
     savedTitle: "Check your downloads.",
     savedLead: "Look for Cumulus.json. Keep it private and keep your original backup until you’ve checked the copy.",
@@ -36,7 +45,7 @@ const text = {
     q2: "Where do I find my key?",
     a2: "For a personal backup, use the key you saved when you exported that file. For a rescue file, use your original sync recovery key. An email sign-in code can’t open either file. If you can still open the app, make a new backup and save its key separately.",
     q3: "What happens to my data?",
-    a3: "The file opens in this tab. The summary shows only counts. Saving makes a separate, unencrypted copy of the complete workspace, including your plan. Pick a private destination outside shared folders. Browser extensions, your clipboard, downloads and device backups are outside this tool’s control. Use a trusted device.",
+    a3: "The file opens in this tab. You see counts first. Account names are hidden until you ask. Both downloads are unencrypted. Only the full workspace includes your plan. Pick a private destination outside shared folders. Browser extensions, your clipboard, downloads and device backups are outside this tool’s control. Use a trusted device.",
     key: "Enter all 48 characters, starting with CMK1-.",
     pair: "This backup could not be opened. Check that the key belongs to this file and the file is intact.",
     file: "Choose a complete personal backup or a single encrypted rescue file for your workspace.",
@@ -69,7 +78,16 @@ const text = {
     readyLead: "Prüfe die Anzahl vor dem Speichern. Beim Tabwechsel schließt sich die Vorschau.",
     accounts: "Konten", entries: "Buchungen",
     consent: "Mir ist klar, dass jeder mit der JSON-Datei alle Inhalte lesen kann, auch Namen, Beträge und Notizen.",
-    save: "Lesbare JSON-Datei sichern",
+    scope: "Was möchtest du sichern?",
+    single: "Ein Konto", full: "Alles",
+    account: "Konto", select: "Konto auswählen",
+    reveal: "Namen anzeigen", mask: "Namen ausblenden", row: "Buchung", rows: "Buchungen",
+    noRows: "In dieser Ansicht ist kein Konto für ein Journal verfügbar. Hier kannst du nur den gesamten Arbeitsbereich sichern.",
+    journalNote: "Das Journal enthält keine Konto- oder Händlernamen, Kennungen, Notizen oder Pläne. Du kannst es in Cumulus Journal öffnen.",
+    journalConsent: "Mir ist klar, dass jeder mit der Datei Datum, Beträge und Kategorien des gewählten Kontos lesen kann.",
+    journal: "Öffne dieses Konto in Cumulus, damit alle Regeln korrekt angewendet werden. Es wurde nichts gespeichert.",
+    save: "Gesamten Arbeitsbereich sichern", saveJournal: "Journal als JSON sichern", chooseFormat: "JSON sichern",
+    savedJournal: "Suche nach Cumulus-Journal.json. Das Journal enthält ein Konto. Behalte das verschlüsselte Backup für die Wiederherstellung.",
     reset: "Andere Datei auswählen", lock: "Ohne Speichern schließen", cancel: "Abbrechen",
     savedTitle: "Schau in die Downloads.",
     savedLead: "Suche nach Cumulus.json und schütze die Datei vor fremdem Zugriff. Behalte das Original, bis du die Kopie geprüft hast.",
@@ -81,7 +99,7 @@ const text = {
     q2: "Wo finde ich meinen Schlüssel?",
     a2: "Bei einem persönlichen Backup brauchst du den Schlüssel, den du beim Export gesichert hast. Bei einer Rettungsdatei brauchst du deinen ursprünglichen Schlüssel für die Synchronisierung. Ein Anmeldecode öffnet keine der beiden Dateien. Wenn sich die App noch öffnen lässt, erstelle ein neues Backup und sichere den Schlüssel separat.",
     q3: "Was passiert mit meinen Daten?",
-    a3: "Die Datei öffnet sich in diesem Tab. Die Vorschau zeigt nur die Anzahl der Konten und Buchungen. Beim Speichern entsteht eine unverschlüsselte Kopie des gesamten Arbeitsbereichs inklusive deiner Planung. Wähle einen geschützten Speicherort außerhalb geteilter Ordner. Das Werkzeug hat keinen Einfluss auf Browser-Erweiterungen, Zwischenablage, Downloads oder Gerätesicherungen. Nutze ein vertrauenswürdiges Gerät.",
+    a3: "Die Datei öffnet sich in diesem Tab. Zuerst siehst du nur die Anzahl der Konten und Buchungen. Kontonamen kannst du einblenden. Beide Downloads sind unverschlüsselt. Nur der gesamte Arbeitsbereich enthält deine Planung. Wähle einen geschützten Speicherort außerhalb geteilter Ordner. Das Werkzeug hat keinen Einfluss auf Browser-Erweiterungen, Zwischenablage, Downloads oder Gerätesicherungen. Nutze ein vertrauenswürdiges Gerät.",
     key: "Gib alle 48 Zeichen ein. Der Schlüssel beginnt mit CMK1-.",
     pair: "Öffnen fehlgeschlagen. Prüfe, ob der Schlüssel zu genau diesem Backup gehört und die Datei vollständig ist.",
     file: "Wähle ein vollständiges persönliches Backup oder eine verschlüsselte Rettungsdatei für deinen Arbeitsbereich.",
@@ -98,6 +116,8 @@ const local = location.protocol === "file:" && !location.search && !location.has
 const keyInput = by("key");
 const agree = by("consent");
 const fileInput = by("source");
+const accountSelect = by("account"), single = by("one"), full = by("full");
+let revealing = false, journalSaved = false;
 let lang = "en", view = local ? "choose" : "unavailable", notice = "";
 let fileBytes = null, result = null, variant = null, serial = 0;
 
@@ -108,12 +128,52 @@ function clearData() {
   result?.bytes.fill(0);
   result = null;
   variant = null;
+  revealing = journalSaved = false;
+  single.checked = full.checked = false;
+  accountSelect.replaceChildren();
   fileInput.value = "";
   keyInput.value = "";
   agree.checked = false;
   by("accounts").textContent = "";
   by("entries").textContent = "";
   by("surface").classList.remove("target");
+}
+
+function selection() {
+  if (!result || view !== "ready") return "";
+  if (full.checked && !single.checked) return "full";
+  if (single.checked && !single.disabled && !full.checked && accountSelect.value !== "") return "one";
+  return "";
+}
+
+function formats(copy, ready) {
+  let accounts = [];
+  if (ready) {
+    try { accounts = journalAccounts(result.bytes, revealing); } catch { /* full export only */ }
+  }
+  by("scope").disabled = !ready;
+  single.disabled = !ready || !accounts.length;
+  const one = single.checked && !single.disabled;
+  by("noRows").hidden = !ready || !!accounts.length;
+  by("pick").hidden = accountSelect.disabled = !one;
+  by("reveal").textContent = revealing ? copy.mask : copy.reveal;
+  by("reveal").setAttribute("aria-pressed", String(revealing));
+  const position = accountSelect.value;
+  accountSelect.replaceChildren();
+  if (one) {
+    accountSelect.add(new Option(copy.select, ""));
+    accounts.forEach((card, i) => {
+      const prefix = copy.account + " " + (i + 1);
+      const name = card.label ? prefix + " · " + card.label : prefix;
+      const count = card.entries + " " + (card.entries === 1 ? copy.row : copy.rows);
+      accountSelect.add(new Option(name + " · " + card.currency + " · " + count, String(i)));
+    });
+    accountSelect.value = position;
+  }
+  by("risk").hidden = agree.disabled = !selection();
+  by("warning").textContent = one ? copy.journalConsent : copy.consent;
+  by("saveLabel").textContent = one ? copy.saveJournal : full.checked ? copy.save : copy.chooseFormat;
+  by("save").disabled = !selection() || !agree.checked;
 }
 
 function render() {
@@ -139,8 +199,8 @@ function render() {
   by("choose").disabled = fileInput.disabled = !choosing;
   keyInput.disabled = by("unlock").disabled = view !== "unlock";
   keyInput.setAttribute("aria-invalid", String(notice === "key" || notice === "pair"));
-  agree.disabled = !ready;
-  by("save").disabled = !ready || !agree.checked;
+  formats(copy, ready);
+  if (view === "saved" && journalSaved) by("lead").textContent = copy.savedJournal;
   by("reset").hidden = choosing || !local;
   by("reset").textContent = ready ? copy.lock : view === "unlock" ? copy.reset : copy.cancel;
   by("privacy").textContent = local ? copy.privacy : "";
@@ -218,28 +278,44 @@ async function unlock() {
 }
 
 function save() {
-  if (!local || view !== "ready" || !result || !agree.checked || document.hidden) return;
-  let url;
+  const kind = selection();
+  if (!local || !kind || !agree.checked || document.hidden) return;
+  let url, subset;
+  if (kind === "one") {
+    try {
+      subset = singleAccountJournal(result.bytes, Number(accountSelect.value), new Date().toISOString().slice(0, 10));
+    } catch {
+      agree.checked = false;
+      show("ready", "journal", false);
+      return;
+    }
+  }
   try {
-    url = URL.createObjectURL(new Blob([result.bytes], { type: "application/json" }));
+    url = URL.createObjectURL(new Blob([subset || result.bytes], { type: "application/json" }));
     const anchor = document.createElement("a");
-    anchor.download = "Cumulus.json";
+    anchor.download = subset ? "Cumulus-Journal.json" : "Cumulus.json";
     anchor.href = url;
     anchor.rel = "noopener noreferrer";
     document.body.append(anchor);
     try { anchor.click(); } finally { anchor.remove(); }
     clearData();
+    journalSaved = kind === "one";
     show("saved");
   } catch {
     agree.checked = false;
     show("ready", "download");
   } finally {
+    subset?.fill(0);
     if (url) setTimeout(() => URL.revokeObjectURL(url), 1200);
   }
 }
 
 document.querySelectorAll("[data-lang]").forEach((button) => {
-  button.addEventListener("click", () => { lang = button.dataset.lang; render(); });
+  button.addEventListener("click", () => {
+    if (lang !== button.dataset.lang) agree.checked = false;
+    lang = button.dataset.lang;
+    render();
+  });
 });
 if (local) {
   const browsing = () => view === "choose" || view === "saved";
@@ -258,8 +334,22 @@ if (local) {
       keyInput.setAttribute("aria-invalid", "false");
     }
   });
+  for (const field of [single, full, accountSelect]) {
+    field.addEventListener("change", () => {
+      agree.checked = false;
+      notice = "";
+      if (field !== accountSelect) revealing = false;
+      render();
+    });
+  }
+  by("reveal").addEventListener("click", () => {
+    if (!result || !single.checked || single.disabled) return;
+    revealing = !revealing;
+    agree.checked = false;
+    render();
+  });
   agree.addEventListener("change", () => {
-    by("save").disabled = !agree.checked || !result;
+    by("save").disabled = !agree.checked || !selection();
   });
   by("save").addEventListener("click", save);
   by("reset").addEventListener("click", () => reset());

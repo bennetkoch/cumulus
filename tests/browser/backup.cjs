@@ -23,6 +23,7 @@ const report = {
 };
 
 async function run() {
+  const { parseJournal } = await import("../../journal/journal.mjs");
   const { synthetic, syntheticRescue, workspace } = await import("../fixtures/backup.mjs");
   const browser = await ({ chromium, webkit })[engine].launch({
     headless: true, executablePath: process.env.CUMULUS_BROWSER_BINARY || undefined,
@@ -58,7 +59,7 @@ async function run() {
           assert(await page.evaluate(async () => {
             await document.fonts.ready;
             return document.documentElement.scrollWidth <= innerWidth + 1 &&
-              [...document.querySelectorAll("button, input, summary, dd")].every((el) => {
+              [...document.querySelectorAll("button, input, select, summary, dd")].every((el) => {
                 if (!el.getClientRects().length) return true;
                 const r = el.getBoundingClientRect();
                 return r.left >= -1 && r.right <= innerWidth + 1 &&
@@ -145,6 +146,16 @@ async function run() {
       assert(!await page.evaluate(() => /Example <tag>|Fictional|Rücklage|Synthetic only/.test(document.body.innerText)));
       assert(!await page.evaluate((s) => document.documentElement.outerHTML.includes(s), fake.code));
       await layout("ready");
+      assert(await $("#consent").isDisabled());
+      assert(!await $("#one").isChecked() && !await $("#full").isChecked());
+      await $("#full").check();
+      await $("#consent").check();
+      assert(await $("#save").isEnabled());
+      await $("#one").check();
+      assert(!await $("#consent").isChecked() && await $("#save").isDisabled());
+      assert.equal(await $("#account").inputValue(), "");
+      assert(!/Fictional/.test(await $("#account").textContent()));
+      await $("#account").selectOption("0");
       await $("#consent").check();
       await $("#reset").click();
       await state("choose");
@@ -174,6 +185,8 @@ async function run() {
       await $("#key").fill(fake.code);
       await $("#unlock").click();
       await state("ready");
+      await $("#full").check();
+      await layout("full");
       await $("#consent").check();
       await $("#consent").uncheck();
       assert(await $("#save").isDisabled());
@@ -251,6 +264,7 @@ async function run() {
       await privacy();
       await layout("historical");
       assert.equal(downloads, 1);
+      await $("#full").check();
       await $("#consent").check();
       const rescueDownload = page.waitForEvent("download");
       await $("#save").click();
@@ -267,6 +281,88 @@ async function run() {
       assert.equal(await $("label[for=key]").innerText(), lang === "en" ? "Backup key" : "Backup-Schlüssel");
       await $("#reset").click();
       await state("choose");
+      // Journal export is a new, explicit decision. Opening a backup or
+      // changing the selected account must never authorize a download.
+      const doc = workspace(3, 5);
+      const accounts = doc.notebook.portfolio.accounts;
+      accounts[0].label = "Fictional <span> 1";
+      accounts[1].book.rows[2].amount = -3525;
+      accounts[1].label = "Fictional unshared";
+      accounts[2].book.rows = [];
+      const record = lang === "en" ? synthetic(doc) : syntheticRescue(doc);
+      await choose(record.bytes);
+      await state("unlock");
+      await open(record.code);
+      await state("ready");
+      assert(await $("#save").isDisabled());
+      await $("#one").focus();
+      await $("#one").press("Space");
+      assert(await $("#one").isChecked());
+      assert(await $("#consent").isDisabled());
+      assert.equal(await $("#account option").count(), 3);
+      assert(!await page.evaluate(() => document.body.textContent.includes("Fictional")));
+      await $("#reveal").click();
+      assert(/Fictional <span> 1/.test(await $("#account").textContent()));
+      assert.equal(await $("#account span").count(), 0);
+      await $("#account").selectOption("0");
+      await $("#consent").check();
+      await $("#reveal").click();
+      assert.equal(await $("#account").inputValue(), "0");
+      assert(!await $("#consent").isChecked());
+      assert(!await page.evaluate(() => document.body.textContent.includes("Fictional")));
+      await $("#consent").check();
+      await $("#account").selectOption("1");
+      assert(await $("#save").isDisabled() && !await $("#consent").isChecked());
+      assert.equal(downloads, 2);
+      await layout("journal");
+      await $("#consent").check();
+      assert(await $("#save").isEnabled());
+      const accountDownload = page.waitForEvent("download");
+      await $("#save").click();
+      const journal = await accountDownload;
+      assert.equal(journal.suggestedFilename(), "Cumulus-Journal.json");
+      assert(!await journal.failure());
+      const bytes = fs.readFileSync(await journal.path());
+      const payload = parseJournal(bytes);
+      assert.equal(payload.rows.length, 5);
+      assert.equal(payload.rows[2].amount_minor, -3525);
+      assert(payload.rows.every((r) => r.currency === "USD" && r.account === "account_1"));
+      for (const name of ["Fictional", "Example", "<tag>", "Rücklage", "EUR", accounts[1].id]) {
+        assert(!bytes.includes(name));
+      }
+      bytes.fill(0);
+      await journal.delete();
+      report.downloads++;
+      await state("saved");
+      assert.match(await $("#lead").textContent(), /Cumulus-Journal.json/);
+      assert.equal(await $("#account option").count(), 0);
+      assert.equal(downloads, 3);
+
+      const tricky = workspace(1, 2);
+      tricky.notebook.portfolio.accounts[0].groups.test = "other";
+      tricky.notebook.portfolio.accounts[0].book.rows[0].merchant = "例示";
+      const other = synthetic(tricky);
+      await choose(other.bytes);
+      await state("unlock");
+      await open(other.code);
+      await state("ready");
+      await $("#one").check();
+      await $("#account").selectOption("0");
+      await $("#consent").check();
+      await $("#save").click();
+      await $("#message:not(:empty)").waitFor();
+      assert(await $("#save").isDisabled() && !await $("#consent").isChecked());
+      assert.equal(downloads, 3);
+      await $("#reveal").click();
+      await page.evaluate(() => {
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+        delete document.hidden;
+      });
+      await state("choose");
+      assert(!await page.evaluate(() => document.body.textContent.includes("Fictional")));
+      assert.equal(await $("#account option").count(), 0);
+      report.rejected.push("unsupported active rule");
       assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
       await page.goto(mock);
       await state("unavailable");

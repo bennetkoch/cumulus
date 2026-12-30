@@ -23,8 +23,15 @@ const css = swap(read("screen.css"), {
   FIGURES: asset("cumulus-figures.woff2", "font/woff2"),
   SKY: asset("horizon.webp", "image/webp"),
 });
+const journal = read("journal.mjs").replace(
+  /^import \{ parseJournal, CURRENCIES \} from "\.\.\/journal\/journal\.mjs";$/m,
+  () => read("../journal/journal.mjs"),
+).replace(/^export /gm, "");
+if (/^import /m.test(journal) || !journal.includes("function parseJournal(")) {
+  throw Error("Check offline journal bundle");
+}
 const js = '"use strict";\n{\n' + read("open.mjs").replace(/^export /gm, "") +
-  "\n" + read("screen.js") + "\n}\n";
+  "\n" + journal + "\n" + read("screen.js") + "\n}\n";
 if (/<\/style/i.test(css) || /<\/script/i.test(js)) throw Error("Check inline source");
 
 const output = swap(read("index.tmpl"), {
