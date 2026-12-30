@@ -1,6 +1,6 @@
-// Companion to BackupProbe.swift. Read only the one ephemeral fixture
+// Companion to BackupProbe.swift. Read only one ephemeral fixture
 // from the parent test pipe. No path, URL, terminal or debug output.
-import { openPersonalBackup } from "../../recovery/open.mjs";
+import { openPortableBackup } from "../../recovery/open.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 
 if (
@@ -12,7 +12,7 @@ const packet = readFileSync(0);
 let opened;
 try {
   if (packet.length < 85 || packet.length > 32768) throw Error();
-  opened = await openPersonalBackup(packet.subarray(48), packet.subarray(0, 48).toString("ascii"));
+  opened = await openPortableBackup(packet.subarray(48), packet.subarray(0, 48).toString("ascii"));
   if (opened.counts.accounts !== 1 || opened.counts.entries !== 2) throw Error();
   writeFileSync(1, opened.bytes);
 } catch {

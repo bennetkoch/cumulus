@@ -61,7 +61,7 @@
     <p class="lead" id="lead">Open this file locally in an up-to-date browser with JavaScript and Web Crypto enabled.</p>
     <noscript lang="de">Öffne diese Datei lokal in einem aktuellen Browser mit JavaScript und Web Crypto.</noscript>
     <div id="chooser" hidden>
-      <input id="source" type="file" accept=".cumulus,application/octet-stream" hidden disabled>
+      <input id="source" type="file" accept=".cumulus,.rescue,.cmrescue,application/octet-stream" hidden disabled>
       <button class="primary" id="choose" type="button" disabled>
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 9V6c0-1 .9-2 2-2h4l2.5 2.5H19c1.1 0 2 1 2 2V10M3 10h18c.9 0 1.4.7 1.2 1.5l-1.6 7c-.2 1-1 1.5-2 1.5h-13c-1.2 0-2-.7-2.2-1.8l-1.3-6.7C2 10.7 2.3 10 3 10Z"/></svg>
         <span data-copy="choose"></span>
@@ -70,7 +70,7 @@
     </div>
     <div id="entry" hidden>
       <label for="key" data-copy="keyLabel"></label>
-      <input id="key" disabled type="password" maxlength="128" dir="ltr" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-describedby="hint message" placeholder="CMK1-…" enterkeyhint="done">
+      <input id="key" disabled type="password" maxlength="128" dir="ltr" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-describedby="lead hint message" placeholder="CMK1-…" enterkeyhint="done">
       <p class="hint" id="hint" data-copy="hint"></p>
       <button type="button" class="primary" id="unlock" disabled><span data-copy="unlock"></span><span aria-hidden="true">→</span></button>
     </div>

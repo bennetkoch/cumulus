@@ -1,5 +1,5 @@
 // Synthetic only. Node's high-level cipher API writes the documented
-// CUMULUS1 frame. Native CryptoKit coverage runs in the separate Mac probe.
+// CUMULUS1 and CMRESC01 frames. Native CryptoKit coverage runs in the separate Mac probe.
 import { createCipheriv, randomBytes, randomUUID } from "node:crypto";
 
 export function workspace(count = 2, rows = 2) {
@@ -29,17 +29,31 @@ export function workspace(count = 2, rows = 2) {
 }
 
 export function synthetic(document = workspace()) {
+  const tag = Buffer.from("CUMULUS1");
+  return seal(document, tag, tag);
+}
+
+export function syntheticRescue(document = workspace(), origin = "https://sync.example.invalid", revision = "3") {
+  const id = () => randomUUID().toUpperCase();
+  const context = ["CM1", origin, id(), id(), revision, id()];
+  const tag = Buffer.from(context.join("\n"));
+  const prefix = Buffer.alloc(12);
+  prefix.write("CMRESC01", "ascii");
+  prefix.writeUInt32BE(tag.length, 8);
+  return { ...seal(document, Buffer.concat([prefix, tag]), tag), context };
+}
+
+function seal(document, envelope, tag) {
   const key = randomBytes(32);
   try {
     const code = "CMK1-" + key.toString("base64url");
     const payload = Buffer.isBuffer(document)
       ? document : Buffer.from(JSON.stringify(document, null, 2) + "\n");
-    const tag = Buffer.from("CUMULUS1");
     const nonce = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", key, nonce, { authTagLength: 16 });
     cipher.setAAD(tag);
     const bytes = Buffer.concat([
-      tag, nonce, cipher.update(payload), cipher.final(), cipher.getAuthTag(),
+      envelope, nonce, cipher.update(payload), cipher.final(), cipher.getAuthTag(),
     ]);
     return { bytes, code, payload };
   } finally {

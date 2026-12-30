@@ -1,17 +1,21 @@
 // The only allowed inputs are a file explicitly selected here and its
-// matching personal backup key. There is no sync, storage or remote path.
+// matching user-held key. There is no sync, storage or remote path.
 const text = {
   en: {
     title: "Open a backup · Cumulus",
     chooseTitle: "Open your backup.",
     chooseLead: "Get a readable copy of your Cumulus data on this device. No app or sign-in required.",
     choose: "Choose backup",
-    drop: "or drop a .cumulus file here",
+    drop: "or drop an encrypted backup or rescue file here",
     readingTitle: "Checking your file…",
     readingLead: "The original stays unchanged.",
     unlockTitle: "Enter your backup key.",
     unlockLead: "Use the key you saved when you created this particular backup.",
     keyLabel: "Backup key",
+    rescueTitle: "Open a server copy.",
+    rescueLead: "Use the sync recovery key for this workspace. Keep it private, even from your host.",
+    rescueLabel: "Sync recovery key",
+    earlier: "This copy may be older than your current data. Check the counts before saving. Switching tabs closes the preview.",
     hint: "48 characters, starting with CMK1-. Never share this key.",
     unlock: "Open backup",
     waitingTitle: "Opening your backup…",
@@ -28,15 +32,15 @@ const text = {
     unavailableTitle: "Open the file locally.",
     unavailableLead: "Open the downloaded HTML file directly in an up-to-date browser. This tool cannot unlock backups on a website or inside a preview.",
     q1: "Which file do I need?",
-    a1: "Choose the encrypted .cumulus backup you saved on a Mac or iPhone. On iPhone, use Data → Export and backup. On Mac, use Devices and sync → Data → Backup & export. A setup file, a statement or an operator rescue file won’t work here.",
+    a1: "Choose your encrypted .cumulus export from the Mac or iPhone app, or a rescue file for your own workspace from your host. A full server snapshot, statement or setup file won’t work here.",
     q2: "Where do I find my key?",
-    a2: "Look where you stored the key for this export, such as a password manager. It’s different from your sync recovery key and sign-in code. If your workspace still opens in the app, you can create another backup and save its new key. This tool cannot recover a lost key.",
+    a2: "For a personal backup, use the key you saved when you exported that file. For a rescue file, use your original sync recovery key. An email sign-in code can’t open either file. If you can still open the app, make a new backup and save its key separately.",
     q3: "What happens to my data?",
     a3: "The file opens in this tab. The summary shows only counts. Saving makes a separate, unencrypted copy of the complete workspace, including your plan. Pick a private destination outside shared folders. Browser extensions, your clipboard, downloads and device backups are outside this tool’s control. Use a trusted device.",
-    key: "Check the format. Enter the complete backup key, including CMK1-.",
+    key: "Enter all 48 characters, starting with CMK1-.",
     pair: "This backup could not be opened. Check that the key belongs to this file and the file is intact.",
-    file: "Choose one complete Cumulus backup in .cumulus format, up to 6,000,036 bytes.",
-    rescue: "This is an operator rescue file. Open it in Cumulus with the corresponding sync recovery key.",
+    file: "Choose a complete personal backup or a single encrypted rescue file for your workspace.",
+    rescue: "Choose an encrypted rescue file for a single workspace.",
     document: "The contents do not match a supported personal workspace. Keep the original and try the app that created it.",
     download: "The browser couldn’t start a download. Check its local file permissions and try again.",
     closed: "Preview cleared. Reopen the backup to continue.",
@@ -47,12 +51,16 @@ const text = {
     chooseTitle: "Dein Backup öffnen.",
     chooseLead: "Speichere deine Cumulus-Daten als lesbare Datei auf diesem Gerät. Ohne App und ohne Anmeldung.",
     choose: "Backup auswählen",
-    drop: "oder eine .cumulus-Datei hier ablegen",
+    drop: "oder Backup oder Rettungsdatei hier ablegen",
     readingTitle: "Datei wird geprüft …",
     readingLead: "Das Original bleibt unverändert.",
     unlockTitle: "Backup-Schlüssel eingeben.",
     unlockLead: "Verwende den Schlüssel, den du beim Erstellen dieses Backups gesichert hast.",
     keyLabel: "Backup-Schlüssel",
+    rescueTitle: "Serverkopie öffnen.",
+    rescueLead: "Nutze den ursprünglichen Schlüssel für die Synchronisierung. Gib ihn auch deinem Anbieter nicht weiter.",
+    rescueLabel: "Wiederherstellungsschlüssel",
+    earlier: "Diese Kopie kann älter als dein aktueller Stand sein. Prüfe die Anzahl vor dem Speichern. Ein Tabwechsel schließt die Vorschau.",
     hint: "48 Zeichen, beginnend mit CMK1-. Gib den Schlüssel nie weiter.",
     unlock: "Backup öffnen",
     waitingTitle: "Backup wird geöffnet …",
@@ -69,15 +77,15 @@ const text = {
     unavailableTitle: "Datei lokal öffnen.",
     unavailableLead: "Öffne die heruntergeladene HTML-Datei direkt in einem aktuellen Browser. Auf Webseiten und in Vorschaufenstern bleibt dein Backup gesperrt.",
     q1: "Welche Datei brauche ich?",
-    a1: "Wähle das verschlüsselte Backup mit der Endung .cumulus. Du erstellst es in der App auf dem iPhone oder Mac unter Daten im Bereich für Backup und Export. Ein Kontoauszug, eine Einrichtungsdatei oder eine Rettungsdatei vom Server lässt sich hier nicht öffnen.",
+    a1: "Wähle dein verschlüsseltes .cumulus-Backup vom Mac oder iPhone oder die Rettungsdatei deines Anbieters für deinen Arbeitsbereich. Auszüge, Einrichtungsdateien und vollständige Serversicherungen lassen sich hier nicht öffnen.",
     q2: "Wo finde ich meinen Schlüssel?",
-    a2: "Sieh dort nach, wo du den Schlüssel für diesen Export gesichert hast, etwa im Passwortmanager. Der Wiederherstellungsschlüssel für die Synchronisierung und der Anmeldecode sind andere Schlüssel. Wenn sich der Arbeitsbereich in der App noch öffnen lässt, kannst du ein neues Backup erstellen. Ein verlorener Schlüssel lässt sich hier nicht wiederherstellen.",
+    a2: "Bei einem persönlichen Backup brauchst du den Schlüssel, den du beim Export gesichert hast. Bei einer Rettungsdatei brauchst du deinen ursprünglichen Schlüssel für die Synchronisierung. Ein Anmeldecode öffnet keine der beiden Dateien. Wenn sich die App noch öffnen lässt, erstelle ein neues Backup und sichere den Schlüssel separat.",
     q3: "Was passiert mit meinen Daten?",
     a3: "Die Datei öffnet sich in diesem Tab. Die Vorschau zeigt nur die Anzahl der Konten und Buchungen. Beim Speichern entsteht eine unverschlüsselte Kopie des gesamten Arbeitsbereichs inklusive deiner Planung. Wähle einen geschützten Speicherort außerhalb geteilter Ordner. Das Werkzeug hat keinen Einfluss auf Browser-Erweiterungen, Zwischenablage, Downloads oder Gerätesicherungen. Nutze ein vertrauenswürdiges Gerät.",
-    key: "Prüfe das Format und gib den vollständigen Backup-Schlüssel mit CMK1- am Anfang ein.",
+    key: "Gib alle 48 Zeichen ein. Der Schlüssel beginnt mit CMK1-.",
     pair: "Öffnen fehlgeschlagen. Prüfe, ob der Schlüssel zu genau diesem Backup gehört und die Datei vollständig ist.",
-    file: "Wähle ein vollständiges Cumulus-Backup mit der Endung .cumulus und höchstens 6.000.036 Byte.",
-    rescue: "Das ist eine Rettungsdatei vom Server. Öffne sie in Cumulus mit dem passenden Wiederherstellungsschlüssel für die Synchronisierung.",
+    file: "Wähle ein vollständiges persönliches Backup oder eine verschlüsselte Rettungsdatei für deinen Arbeitsbereich.",
+    rescue: "Wähle eine verschlüsselte Rettungsdatei für einen einzelnen Arbeitsbereich.",
     document: "Der Inhalt passt zu keinem unterstützten Arbeitsbereich. Behalte das Original und versuche es mit der App, die das Backup erstellt hat.",
     download: "Der Download konnte nicht starten. Prüfe die Berechtigungen für lokale Dateien und versuche es erneut.",
     closed: "Vorschau geschlossen. Öffne das Backup bei Bedarf erneut.",
@@ -91,7 +99,7 @@ const keyInput = by("key");
 const agree = by("consent");
 const fileInput = by("source");
 let lang = "en", view = local ? "choose" : "unavailable", notice = "";
-let fileBytes = null, result = null, serial = 0;
+let fileBytes = null, result = null, variant = null, serial = 0;
 
 function clearData() {
   serial++;
@@ -99,6 +107,7 @@ function clearData() {
   fileBytes = null;
   result?.bytes.fill(0);
   result = null;
+  variant = null;
   fileInput.value = "";
   keyInput.value = "";
   agree.checked = false;
@@ -119,8 +128,11 @@ function render() {
   });
   const choosing = local && (view === "choose" || view === "saved");
   const ready = view === "ready" && result !== null;
-  by("title").textContent = copy[view + "Title"];
-  by("lead").textContent = copy[view + "Lead"];
+  const restoring = variant === "rescue";
+  const stage = restoring && view === "unlock" ? "rescue" : view;
+  if (restoring) document.querySelector('[data-copy="keyLabel"]').textContent = copy.rescueLabel;
+  by("title").textContent = copy[stage + "Title"];
+  by("lead").textContent = restoring && ready ? copy.earlier : copy[stage + "Lead"];
   by("chooser").hidden = !choosing;
   by("entry").hidden = view !== "unlock";
   by("review").hidden = !ready;
@@ -162,14 +174,14 @@ async function chooseFile(files) {
   const file = files[0];
   if (files.length !== 1) return reset("one");
   clearData();
-  if (!file || file.size <= 36 || file.size > maxBackupBytes + 768) return reset("file");
+  if (!file || file.size <= 36 || file.size > maxPortableBytes) return reset("file");
   const token = serial;
   show("reading");
   let bytes;
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
     if (serial !== token) return;
-    inspectBackup(bytes);
+    variant = inspectPortableBackup(bytes);
     fileBytes = bytes;
     show("unlock");
   } catch (e) {
@@ -182,7 +194,7 @@ async function chooseFile(files) {
 async function unlock() {
   if (!local || view !== "unlock" || !fileBytes || document.hidden) return;
   const token = ++serial;
-  const opening = openPersonalBackup(fileBytes, keyInput.value);
+  const opening = openPortableBackup(fileBytes, keyInput.value);
   keyInput.value = "";
   show("waiting");
   try {

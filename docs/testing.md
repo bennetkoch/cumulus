@@ -28,7 +28,7 @@ After the Node install, `python3 tests/portable/check.py` builds an isolated tes
 
 ### Independent backup reader
 
-Build the [standalone reader](../recovery/README.md) locally. The Node suite covers the authenticated file format, version and size limits and errors. The two browser runs compare the downloaded bytes with synthetic input and reject a simulated hosted page. The separate [macOS probe](../tests/integration/BackupProbe.swift) checks an actual CryptoKit export and a native re-import. Keep these results distinct when qualifying a release.
+Build the [standalone reader](../recovery/README.md) locally. The Node suite covers both authenticated file formats, key selection, version and size limits and invalid headers. The two browser runs compare the downloaded bytes with synthetic input and reject a simulated hosted page. The separate [macOS probe](../tests/integration/BackupProbe.swift) checks an actual CryptoKit export, a synthetic single-workspace recovery through the host code and native re-imports. Run the Node install above first. Keep these results distinct when qualifying a release.
 
 ### Dedicated host check
 

@@ -23,7 +23,7 @@ const report = {
 };
 
 async function run() {
-  const { synthetic, workspace } = await import("../fixtures/backup.mjs");
+  const { synthetic, syntheticRescue, workspace } = await import("../fixtures/backup.mjs");
   const browser = await ({ chromium, webkit })[engine].launch({
     headless: true, executablePath: process.env.CUMULUS_BROWSER_BINARY || undefined,
   });
@@ -87,11 +87,11 @@ async function run() {
         }
       };
       const fake = synthetic(workspace(2, 4));
-      const choose = async (bytes) => {
+      const choose = async (bytes, extension = "cumulus") => {
         const f = page.waitForEvent("filechooser");
         await $("#choose").click();
         await (await f).setFiles({
-          name: "Synthetic only.cumulus", mimeType: "application/octet-stream", buffer: bytes,
+          name: "Synthetic only." + extension, mimeType: "application/octet-stream", buffer: bytes,
         });
       };
       const open = async (key) => {
@@ -211,6 +211,62 @@ async function run() {
         await $("#reset").click();
         assert.equal(downloads, 1);
       }
+      // A server rescue is a separate, historical file. Its origin and
+      // account IDs are never shown. The output is unmodified clear JSON.
+      const copy = syntheticRescue(workspace(1, 3));
+      await choose(Buffer.alloc(1024, "CMSNAP01"), "rescue");
+      await $("#message:not(:empty)").waitFor();
+      assert(await $("#key").isDisabled());
+      assert.equal(await $("#source").inputValue(), "");
+      report.rejected.push("full host snapshot");
+      await choose(copy.bytes, "rescue");
+      await state("unlock");
+      for (const locale of ["de", "en", lang]) {
+        await $("[data-lang=" + locale + "]").click();
+        assert.equal(await $("label[for=key]").innerText(),
+          locale === "en" ? "Sync recovery key" : "Wiederherstellungsschlüssel");
+        assert.match(await $("#lead").innerText(), locale === "en" ? /host/ : /Anbieter/);
+      }
+      const privacy = async () => {
+        assert(!await page.evaluate((secrets) => secrets.some((s) =>
+          document.documentElement.outerHTML.includes(s)),
+        [copy.code, ...copy.context.filter((_, n) => [1, 2, 3, 5].includes(n)),
+          "Synthetic only.", "Example <tag>", "Rücklage", "Fictional 1"]));
+      };
+      await privacy();
+      await layout("server");
+      await open(fake.code);
+      await $("#key[aria-invalid=true]").waitFor();
+      assert.equal(await $("#key").inputValue(), "");
+      assert(await $("#save").isDisabled());
+      report.rejected.push("personal key with server copy");
+      await open(copy.code);
+      await state("ready");
+      assert.match(await $("#lead").innerText(), lang === "en" ? /older/ : /älter/);
+      assert.equal(await $("#accounts").textContent(), "1");
+      assert.equal(await $("#entries").textContent(), "3");
+      assert.equal(await $("#source").inputValue(), "");
+      assert.equal(await $("#key").inputValue(), "");
+      assert(!await $("#consent").isChecked() && await $("#save").isDisabled());
+      await privacy();
+      await layout("historical");
+      assert.equal(downloads, 1);
+      await $("#consent").check();
+      const rescueDownload = page.waitForEvent("download");
+      await $("#save").click();
+      const out = await rescueDownload;
+      assert.equal(out.suggestedFilename(), "Cumulus.json");
+      assert(!await out.failure());
+      assert(fs.readFileSync(await out.path()).equals(copy.payload), "Rescue bytes differ");
+      await out.delete();
+      report.downloads++;
+      await state("saved");
+      assert.equal(downloads, 2);
+      await choose(fake.bytes);
+      await state("unlock");
+      assert.equal(await $("label[for=key]").innerText(), lang === "en" ? "Backup key" : "Backup-Schlüssel");
+      await $("#reset").click();
+      await state("choose");
       assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
       await page.goto(mock);
       await state("unavailable");

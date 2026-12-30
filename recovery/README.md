@@ -2,13 +2,20 @@
 
 [Deutsch](#deutsch) · [Swift format](../app/Sources/KonturCore/CumulusDocument.swift) · [Other export types](../docs/portability.md)
 
-A personal backup and the key you saved with that export are enough to retrieve the original JSON document on a computer. No subscription, account, installed Cumulus app or live server is required. This tool cannot recover a lost key. It never writes to the original backup or a workspace.
+You can retrieve the original workspace JSON from two kinds of encrypted files on a computer.
+
+| Choose one file | Enter only on your own device |
+| --- | --- |
+| Personal backup you made in Cumulus | Backup key you saved for that export |
+| Single rescue file from your host | Sync recovery key for that workspace at the time of the snapshot |
+
+A rescue file can be older than your latest edits. The tool cannot check for a newer revision or verify the person who sent the file. Verify its source independently. Never send keys to an operator or support. No subscription, account, installed Cumulus app or live server is required. This tool cannot recover a lost key. It never writes to the original backup or a workspace.
 
 ## Use a copy you trust
 
 1. Build the tool from a reviewed checkout using Node 24, or independently verify the SHA-256 digest of a trusted copy. A checksum delivered next to a file only helps detect accidental damage. Never enter a key in a website, cloud preview, support request, chat or untrusted copy.
 2. On a private computer open the downloaded **Cumulus-Backup.html** in a current desktop browser. You can disconnect from the internet. This tool deliberately disables file and key entry in a web page or embedded preview. Some environments restrict local files. Keep those protections in place and use the native app if needed.
-3. Select the personal **.cumulus** backup and enter the backup key generated for this specific export. Each new export has its own key. A sync recovery key or email code cannot substitute for it. Changing tabs closes an open preview.
+3. Choose your **.cumulus** backup or a single encrypted rescue file. The file format determines which key to use. Check the prompt and the table above. A sign-in code cannot open a file. Changing tabs closes an open preview.
 4. Review the counts. To finish without a download, choose **Close without saving**. If you need the exact original bytes, acknowledge that **Cumulus.json** contains sensitive plaintext. Pick a private destination, avoid a shared or synced Downloads folder and check your browser's download list. Retain the encrypted original and its separate key.
 
 **The output requires care.** It contains the entire workspace, including names, amounts, notes, identifiers and plans. It does not contain a transferable subscription or bank consent. A browser, extension, password manager, clipboard history or device backup can retain material. The page clears its inputs and byte arrays, but JavaScript cannot guarantee erasure of memory, downloaded files or OS caches. Never share private data in an issue.
@@ -28,26 +35,33 @@ The first command refuses to overwrite a file. Build into a fresh path. Keep the
 ```sh
 node tests/browser/backup.cjs chromium Cumulus-Backup.html
 node tests/browser/backup.cjs webkit Cumulus-Backup.html
-# Additional round trip on macOS with Xcode and Node
+# Additional round trips on macOS with Xcode and Node
+npm ci --ignore-scripts --no-fund --no-audit
 bash tests/integration/backup-mac.sh
 ```
 
-The browser tests check file selection, drag and drop, keyboard input, German and English, rejected files and keys, counts up to 24 accounts and 12,000 entries, consent, clear-on-hide, byte equality of the download, storage and network use, and a simulated hosted page with disabled inputs. The Mac probe creates a temporary fictional export with the project's CryptoKit implementation, passes it through the same reader core, then calls the native JSON importer. No user file is accepted by the probe.
+The browser tests check the correct key prompt for each format, file selection, drag and drop, keyboard input, German and English, rejected files and keys, counts up to 24 accounts and 12,000 entries, consent, clear-on-hide, byte equality of the download, storage and network use, and a simulated hosted page with disabled inputs. The Mac probe creates two temporary fictional exports with CryptoKit. For the rescue round trip, the operator code receives a single synthetic encrypted row from Swift. The probe verifies the extracted file with both native and Web Crypto readers and checks the exact JSON with the native importer. No user file is accepted by the probe.
 
 ## Document contract
 
-[open.mjs](open.mjs) accepts a version 1 personal export only. The first eight bytes are the ASCII header `CUMULUS1`. The remaining bytes are CryptoKit's standard AES-GCM combined representation with a 12-byte nonce and 16-byte authentication tag. The header is authenticated as additional data. The matching key is a random 32-byte value, encoded as `CMK1-` followed by unpadded Base64URL. Only the authenticated document is considered. The reader checks the version, bounds and fields needed to count accounts and entries. It never interprets user text as HTML and returns the original bytes with no reserialization. Full import rules remain in `CumulusDocument.validated()`. Always test a restore before discarding the original.
+[open.mjs](open.mjs) keeps the personal-only entry point and provides a separate portable reader. A personal export begins with the ASCII header `CUMULUS1`. The remaining bytes are CryptoKit's standard AES-GCM combined representation with a 12-byte nonce and 16-byte authentication tag. The header is authenticated as additional data.
 
-The browser artifact uses the built-in Web Crypto API. Script and style hashes are derived at build time. There is no network or tracking library, remote asset, service worker, remote file picker or key storage. A modified copy could remove these safeguards, so verify its provenance. Don't host an input form for backup keys. The reader excludes local device vaults, operator snapshots, rescue files, sync rows, journal files and setup files.
+A [single rescue file](../operator/snapshot.mjs) starts with `CMRESC01`, then an unsigned 32-bit big-endian byte count, a context of 1–640 bytes and the combined AES-GCM payload. The six context lines are CM1, HTTPS origin, owner UUID, workspace UUID, decimal revision and edit UUID. UUIDs are uppercase. The original context bytes are authenticated as additional data. Treat that unencrypted header as private. It is never displayed or used to make a connection. A history file can be valid even when newer edits exist. A key holder can still open their own offline copy after a server account closes.
+
+In each case the matching key is a random 32-byte value, encoded as `CMK1-` followed by unpadded Base64URL. Only the authenticated document is considered. The reader checks the version, bounds and fields needed to count accounts and entries. It never interprets user text as HTML and returns the original bytes with no reserialization. Full import rules remain in `CumulusDocument.validated()`. Always test a restore before discarding the original.
+
+The browser artifact uses the built-in Web Crypto API. Script and style hashes are derived at build time. There is no network or tracking library, remote asset, service worker, remote file picker or key storage. A modified copy could remove these safeguards, so verify its provenance. Don't host an input form for backup keys. The reader excludes local device vaults, full host snapshots, raw sync rows, journal files and setup files.
 
 ## Deutsch
 
-Mit der lokal gespeicherten **Cumulus-Backup.html** kannst du ein persönliches Backup unabhängig von der App als JSON-Datei öffnen. Die verschlüsselte Originaldatei bleibt unverändert.
+Mit der lokal gespeicherten **Cumulus-Backup.html** kannst du ein persönliches Backup oder eine einzelne Rettungsdatei unabhängig von der App als JSON-Datei öffnen. Die verschlüsselte Originaldatei bleibt unverändert.
 
 1. Nutze eine vertrauenswürdige, lokal geprüfte Kopie auf deinem eigenen Rechner. Öffne sie direkt im Browser. Das funktioniert auch ohne Internet. In Webseiten und Vorschaufenstern bleibt die Eingabe gesperrt. Schalte keine Schutzfunktion des Browsers ab.
-2. Wähle **DE**, dann **Backup auswählen**. Wähle die Datei mit der Endung **.cumulus** und gib den Backup-Schlüssel für genau diesen Export ein. Verwechsle ihn nicht mit dem Anmeldecode oder dem Wiederherstellungsschlüssel für die Synchronisierung. Sende keinen Schlüssel an Support, Chat oder eine Webseite.
+2. Wähle **DE**, dann **Backup auswählen**. Für ein persönliches **.cumulus**-Backup brauchst du den Backup-Schlüssel für genau diesen Export. Für die Rettungsdatei deines Anbieters brauchst du den ursprünglichen Wiederherstellungsschlüssel für die Synchronisierung. Ein Anmeldecode öffnet keine der beiden Dateien. Sende keinen Schlüssel an Support, Chat oder eine Webseite.
 3. Vergleiche die Zahl der Konten und Buchungen. **Ohne Speichern schließen** beendet die Vorschau. Auch ein Tabwechsel schließt sie. Ein verlorener Schlüssel lässt sich hier nicht ersetzen.
 4. Nur wenn du eine lesbare Kopie benötigst, bestätige den Hinweis und speichere die Datei an einem geschützten Ort. **Cumulus.json** enthält den gesamten Arbeitsbereich im Klartext einschließlich Namen, Beträgen, Notizen und Planung. Prüfe den Download. Meide gemeinsam genutzte Ordner und automatische Cloud-Sicherungen. Browser, Erweiterungen, Passwortmanager und Zwischenablage können Kopien behalten.
 5. Hebe das verschlüsselte Backup und den getrennt aufbewahrten Schlüssel auf. Prüfe eine Wiederherstellung in der App, bevor du ein Original entfernst. Für einen Transfer zu einem anderen Server kannst du das verschlüsselte Backup direkt in Cumulus importieren. Dazu ist der lesbare Export nicht erforderlich.
+
+Eine Serverkopie kann älter als dein aktueller Stand sein. Die Datei enthält im Kopf die Serveradresse und technische Kennungen im Klartext. Prüfe die Herkunft, bewahre die Datei privat auf und gib sie auch nach der Kontolöschung nicht weiter. Sie lässt sich mit dem passenden Schlüssel weiterhin offline öffnen. Das Werkzeug ruft keinen Server auf und überschreibt keine neueren Änderungen.
 
 Die Befehle oben erzeugen eine neue HTML-Datei und vergleichen sie mit dem geprüften Quellstand. Ein Prüfsummenvergleich mit einer Datei aus demselben Paket allein belegt nur die Unversehrtheit beim Kopieren. Der Aufbau der Sicherungsdateien ist im Abschnitt „Document contract“ dokumentiert.

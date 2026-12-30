@@ -1,8 +1,9 @@
-// Read an authenticated personal export made by RecoveryKey.archive().
+// Open an authenticated personal export or a single encrypted rescue file.
 // No access to files, databases, remote endpoints, storage or UI here.
 // Return the exact authenticated JSON. Never reserialize financial values.
 export const maxBackupBytes = 6_000_036;
 const maxClearBytes = maxBackupBytes - 36;
+export const maxPortableBytes = maxClearBytes + 768;
 const header = new TextEncoder().encode("CUMULUS1");
 const rescue = new TextEncoder().encode("CMRESC01");
 const begins = (bytes, prefix) => prefix.every((v, i) => bytes[i] === v);
@@ -83,8 +84,54 @@ function summary(bytes) {
   return Object.freeze({ accounts: list.length, entries });
 }
 
+// Read the envelope without presenting unverified metadata. CMRESC01 is
+// the single workspace file extracted by operator/snapshot.mjs, never a
+// full-host snapshot. Use the original header verbatim as associated data.
+function rescueParts(input) {
+  const fail = () => { throw new BackupError("file"); };
+  if (input.length < 41 || input.length > maxPortableBytes) fail();
+  const length = new DataView(input.buffer, input.byteOffset, input.byteLength).getUint32(8);
+  const end = 12 + length;
+  if (length < 1 || length > 640 || input.length <= end + 28 ||
+      input.length > end + 28 + maxClearBytes) fail();
+  const aad = input.subarray(12, end);
+  if (!aad.every((n) => n === 10 || (n >= 33 && n < 127))) fail();
+  const parts = new TextDecoder().decode(aad).split("\n");
+  const [, origin, owner, workspace, revision, edit] = parts;
+  if (parts.length !== 6 || parts[0] !== "CM1" || origin.length >= 320 ||
+      !/^https:\/\/[a-z0-9][a-z0-9.-]*\.[a-z0-9-]+(:[1-9][0-9]{0,4})?$/.test(origin) ||
+      ![owner, workspace, edit].every((v) => uuid(v) && v === v.toUpperCase()) ||
+      !/^[1-9][0-9]{0,15}$/.test(revision) || !Number.isSafeInteger(Number(revision))) fail();
+  let normalized;
+  try { normalized = new URL(origin); } catch { fail(); }
+  if (normalized.hostname.includes("..") ||
+      ![normalized.origin, normalized.origin + ":443"].includes(origin)) fail();
+  return { aad, sealed: input.subarray(end) };
+}
+
+export function inspectPortableBackup(bytes) {
+  if (bytes instanceof Uint8Array && begins(bytes, rescue)) {
+    rescueParts(bytes);
+    return "rescue";
+  }
+  inspectBackup(bytes);
+  return "personal";
+}
+
+export async function openPortableBackup(input, code) {
+  if (input instanceof Uint8Array && begins(input, rescue)) {
+    const { aad, sealed } = rescueParts(input);
+    return unlockVerified(aad, sealed, code);
+  }
+  return openPersonalBackup(input, code);
+}
+
 export async function openPersonalBackup(input, code) {
   inspectBackup(input);
+  return unlockVerified(header, input.subarray(8), code);
+}
+
+async function unlockVerified(aad, sealed, code) {
   const bytes = takeKey(code);
   let plaintext;
   try {
@@ -92,9 +139,9 @@ export async function openPersonalBackup(input, code) {
       const key = await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["decrypt"]);
       bytes.fill(0);
       plaintext = new Uint8Array(await crypto.subtle.decrypt({
-        name: "AES-GCM", iv: input.subarray(8, 20),
-        additionalData: header, tagLength: 128,
-      }, key, input.subarray(20)));
+        name: "AES-GCM", iv: sealed.subarray(0, 12),
+        additionalData: aad, tagLength: 128,
+      }, key, sealed.subarray(12)));
     } catch {
       throw new BackupError("pair");
     }

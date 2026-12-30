@@ -106,6 +106,8 @@ node operator/snapshot.mjs extract --origin "$ORIGIN" --file "$SNAPSHOT" --key-f
 
 The CLI writes one still-encrypted rescue file and never overwrites the database. It checks that the live account still owns the same workspace at the same or a later revision. It refuses deleted or replaced workspaces. Deliver through an authenticated private channel. The user supplies their original key on their own device. Never ask for it. Record completion and remove temporary recovery files under the retention policy.
 
+When an active owner requests a copy, explain that a single rescue file is an older encrypted revision. Hand it off only after verifying the recipient independently. Its header reveals the service origin and technical identifiers. Keep the delivery private. Owners can use the native app or a trusted [offline reader](../recovery/README.md) with the sync recovery key for that workspace. Offer instructions separately. Do not send an executable reader and request a key by email. Never send the full host backup or host key. Once delivered, an offline file cannot be recalled by deleting the account.
+
 ## Scaling and rollback
 
 Measure database and index bytes, WAL, egress and syncs per user. Whole-document sync can reach bandwidth limits long before Auth limits. For example, 30 users exchanging two 1 MB downloads per day each consume roughly 1.8 GB of egress in 30 days, excluding retries, writes returning a representation and other traffic. Set alerts at 50%, 70% and 85% of relevant quotas. Review [costs](pricing.md) and backup requirements before authorizing any paid plan.
