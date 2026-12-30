@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{JS_HASH}}'; style-src 'sha256-{{CSS_HASH}}'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'">
+  <meta name="color-scheme" content="light">
+  <title>Open a backup · Cumulus</title>
+  <link rel="icon" href="{{MARK}}">
+  <style>{{CSS}}</style>
+</head>
+<body data-view="unavailable">
+<header>
+  <div class="brand"><img src="{{MARK}}" width="48" height="48" alt="">Cumulus</div>
+  <div class="language" role="group" aria-label="Language / Sprache">
+    <button lang="en" aria-label="English" data-lang="en" aria-pressed="true">EN</button>
+    <button lang="de" aria-label="Deutsch" data-lang="de" aria-pressed="false">DE</button>
+  </div>
+</header>
+<main>
+  <div id="surface">
+    <div id="illustration" aria-hidden="true">
+      <svg viewBox="0 0 260 195" width="260" height="195" fill="none">
+        <defs>
+          <linearGradient id="rear" x1="20" y1="8" x2="221" y2="151" gradientUnits="userSpaceOnUse"><stop stop-color="#f8fcff"/><stop offset=".36" stop-color="#83c0fc"/><stop offset="1" stop-color="#458bed"/></linearGradient>
+          <linearGradient id="sheet" x1="34" y1="30" x2="201" y2="146" gradientUnits="userSpaceOnUse"><stop stop-color="white"/><stop offset="1" stop-color="#d7eaff"/></linearGradient>
+          <linearGradient id="glass" x1="106" y1="53" x2="137" y2="177" gradientUnits="userSpaceOnUse"><stop stop-color="#f8ffff" stop-opacity=".85"/><stop offset=".23" stop-color="#d9f3ff" stop-opacity=".84"/><stop offset=".64" stop-color="#8ec3ff" stop-opacity=".94"/><stop offset="1" stop-color="#6097f1"/></linearGradient>
+          <linearGradient id="shine" x1="97" y1="65" x2="117" y2="168" gradientUnits="userSpaceOnUse"><stop stop-color="white"/><stop offset=".68" stop-color="white" stop-opacity=".51"/><stop offset="1" stop-color="#4473c2"/></linearGradient>
+          <linearGradient id="disc" x1="196" y1="122" x2="232" y2="179" gradientUnits="userSpaceOnUse"><stop stop-color="white"/><stop offset=".5" stop-color="#eff6ff"/><stop offset=".87" stop-color="#d3e6f9"/><stop offset="1" stop-color="#c1d9f6"/></linearGradient>
+          <linearGradient id="ink" x1="207" y1="144" x2="226" y2="173" gradientUnits="userSpaceOnUse"><stop stop-color="#1552cd"/><stop offset="1" stop-color="#458aff"/></linearGradient>
+          <filter id="soft" x="-60%" y="-100%" width="220%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
+          <filter id="lift" x="-45%" y="-45%" width="190%" height="200%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#184583" flood-opacity=".28"/></filter>
+        </defs>
+        <ellipse cx="130" cy="170" rx="90" ry="9" filter="url(#soft)" fill="#30639c" opacity=".25"/>
+        <g transform="rotate(-5 128 104)">
+          <path d="M30 43c0-11 7-18 18-18h43c11 0 15 13 27 13h94q17 0 17 17v87q0 18-19 18H48q-18 0-18-18z" stroke="#fff" stroke-width="1.7" fill="url(#rear)"/>
+          <path d="M37 61h184v68H37z" fill="#4297f7" opacity=".45"/>
+          <g transform="rotate(8 125 73)" filter="url(#lift)">
+            <rect x="50" y="34" width="158" height="106" rx="10" stroke="#fff" fill="url(#sheet)"/>
+            <path d="M65 47h38m-38 8h69" stroke-linecap="round" stroke-width="3.3" stroke="#b8d2f2"/>
+          </g>
+          <g transform="rotate(-2 130 60)" filter="url(#lift)">
+            <rect x="42" y="52" width="174" height="98" rx="11" fill="url(#sheet)" stroke="white" stroke-width="2"/>
+          </g>
+          <path d="M26 84q-2-17 16-17h174q19 0 17 17l-7 63q-2 17-19 17H52q-17 0-19-17z" stroke="url(#shine)" stroke-width="2" fill="url(#glass)"/>
+          <path d="M29 81q0-12 13-12h173" stroke="#fff" stroke-opacity=".95" stroke-linecap="round" stroke-width="2"/>
+          <path d="M38 138q0 22 17 22h143" stroke="#d3f0ff" stroke-opacity=".58" stroke-width="1.45" stroke-linecap="round"/>
+          <image href="{{CLOUD}}" x="83" y="69" width="94" height="91" filter="url(#lift)"/>
+        </g>
+        <circle cx="211" cy="148" r="29" fill="url(#disc)" stroke="white" stroke-width="1.7" filter="url(#lift)"/>
+        <g class="locked">
+          <path d="M204 147v-5a7 7 0 1 1 14 0v5" stroke="#164eae" stroke-width="3.9"/>
+          <rect x="199.5" y="144" width="23" height="17.5" rx="5.2" fill="url(#ink)"/>
+          <circle cx="211" cy="151.6" r="2.2" fill="white"/><path d="M211 152v3" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+        <path class="done" d="m199 148 8 8 16-17" stroke="url(#ink)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h1 id="title" tabindex="-1">Open your backup.</h1>
+    <p class="lead" id="lead">Open this file locally in an up-to-date browser with JavaScript and Web Crypto enabled.</p>
+    <noscript lang="de">Öffne diese Datei lokal in einem aktuellen Browser mit JavaScript und Web Crypto.</noscript>
+    <div id="chooser" hidden>
+      <input id="source" type="file" accept=".cumulus,application/octet-stream" hidden disabled>
+      <button class="primary" id="choose" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 9V6c0-1 .9-2 2-2h4l2.5 2.5H19c1.1 0 2 1 2 2V10M3 10h18c.9 0 1.4.7 1.2 1.5l-1.6 7c-.2 1-1 1.5-2 1.5h-13c-1.2 0-2-.7-2.2-1.8l-1.3-6.7C2 10.7 2.3 10 3 10Z"/></svg>
+        <span data-copy="choose"></span>
+      </button>
+      <p class="hint" data-copy="drop"></p>
+    </div>
+    <div id="entry" hidden>
+      <label for="key" data-copy="keyLabel"></label>
+      <input id="key" disabled type="password" maxlength="128" dir="ltr" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-describedby="hint message" placeholder="CMK1-…" enterkeyhint="done">
+      <p class="hint" id="hint" data-copy="hint"></p>
+      <button type="button" class="primary" id="unlock" disabled><span data-copy="unlock"></span><span aria-hidden="true">→</span></button>
+    </div>
+    <div id="review" hidden>
+      <dl>
+        <div><dt data-copy="accounts"></dt><dd id="accounts"></dd></div>
+        <div><dt data-copy="entries"></dt><dd id="entries"></dd></div>
+      </dl>
+      <label class="risk"><input id="consent" type="checkbox" autocomplete="off" disabled><span data-copy="consent"></span></label>
+      <button class="primary" id="save" type="button" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3v12M6.5 9.5 12 15l5.5-5.5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+        <span data-copy="save"></span>
+      </button>
+    </div>
+    <button id="reset" type="button" class="quiet" hidden></button>
+    <div id="message" role="alert" aria-atomic="true"></div>
+  </div>
+  <div id="assistance">
+    <details><summary data-copy="q1"></summary><p data-copy="a1"></p></details>
+    <details><summary data-copy="q2"></summary><p data-copy="a2"></p></details>
+    <details><summary data-copy="q3"></summary><p data-copy="a3"></p></details>
+  </div>
+</main>
+<footer>
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="m12 3 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6l8-3Zm-3.5 9 2.3 2.3 4.5-4.5"/></svg>
+  <span id="privacy"></span>
+</footer>
+<template id="licenses">{{LICENSE}}</template>
+<script>{{JS}}</script>
+</body>
+</html>

@@ -78,3 +78,6 @@ Cumulus-Setup*.json
 
 # Reviewed deterministic API example
 !/api/demo.ndjson
+
+# Build locally. Never publish a hosted backup key form.
+/Cumulus-Backup.html

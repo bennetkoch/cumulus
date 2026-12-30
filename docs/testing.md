@@ -22,6 +22,10 @@ python3 scripts/check-docs.py
 
 These cover catalog consistency, self-hosted and managed policies in local Postgres WASM, installer behavior, pricing, mocked receipt and gateway boundaries, journal parsing, export adapters, generated files and links. npm and Deno need the package registry on first use. The tests don't authenticate to a production tenant.
 
+### Independent backup reader
+
+Build the [standalone reader](../recovery/README.md) locally. The Node suite covers the authenticated file format, version and size limits and errors. The two browser runs compare the downloaded bytes with synthetic input and reject a simulated hosted page. The separate [macOS probe](../tests/integration/BackupProbe.swift) checks an actual CryptoKit export and a native re-import. Keep these results distinct when qualifying a release.
+
 ### Dedicated host check
 
 The [policy suite](../tests/policies.test.mjs) runs the [catalog review](operations.md#dedicated-host-check) for both modes in a local Postgres WASM fixture. It changes one condition at a time inside a rolled-back transaction. Cases cover policies, role inheritance, grants to a third party, additional relations, missing foreign keys, publications, triggers and Storage. It checks the expected reason for every hold and a clean result after rollback. It also checks the operator command for invalid input and redaction.

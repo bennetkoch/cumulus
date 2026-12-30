@@ -27,6 +27,10 @@ In version 0.6.1 and later, use **Devices and sync → Data → Backup & export*
 
 Open the JSON in the [downloaded reader](../journal/), or run `node journal/read.mjs Cumulus-Journal.json` on a computer. The account is called `account_1` inside this file only. The reader needs dates, amounts, currency, categories, transaction types and settlement status. It receives no login, key, plan, notes, merchant names or persistent identifiers. Even one amount or date may be identifying. Use the complete backup for a restore.
 
+## Open a personal backup without the app
+
+The optional [offline backup reader](../recovery/README.md) can return a complete workspace JSON file from a version 1 personal backup and the matching backup key. Build or verify it locally first. Never enter keys into a hosted page. The exported JSON is unencrypted. To move between devices, prefer importing the encrypted backup directly into Cumulus.
+
 ## Move from one host to another
 
 1. Finish sync and compare revisions. Export or save any offline edits on every device first. Stop automatic sync on devices you aren't moving yet.
