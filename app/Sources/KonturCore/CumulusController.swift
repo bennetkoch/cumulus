@@ -312,13 +312,14 @@ extension CumulusIssue {
     public func sync(inspectOnly: Bool = false) async {
         await doWork { id in
             let (api, session) = try await authenticated(id)
-            let rights = try await api.status(session)
+            let prior = state.cursor
+            let (rights, observation) = try await api.observe(session, after: prior)
             try check(id)
+            guard state.cursor == prior else { throw CumulusIssue.stale }
             access = rights
-            let row = try await api.read(session)
-            try check(id)
-            remoteVersion = row?.revision
-            let action = try state.action(remote: row)
+            remoteVersion = observation.cursor?.revision
+            let action = try state.action(remote: observation.cursor)
+            let row = observation.document
             switch action {
             case .waitingForKey: step = .unlockCopy
             case .confirmUpload: step = rights.write ? (state.recovery == nil ? .connected : .saveKey) : .purchase

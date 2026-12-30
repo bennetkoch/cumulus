@@ -310,13 +310,66 @@ public struct CumulusAPI: Sendable {
         return filter(session) + "&workspace_id=eq." + prior.workspace.uuidString
             + "&revision=eq.\(prior.revision)&edit_id=eq." + prior.edit.uuidString
     }
-    public func read(_ current: SyncSession) async throws -> SealedWorkspace? {
-        _ = try await status(current)
+    /// A matching revision is never a substitute for an actual document on
+    /// first use, recovery, conflict handling or acknowledgement of a write.
+    enum Observation: Sendable {
+        case unchanged(SyncCursor)
+        case snapshot(SealedWorkspace?)
+
+        var cursor: SyncCursor? {
+            switch self {
+            case .unchanged(let known): return known
+            case .snapshot(let row): return row?.cursor
+            }
+        }
+        var document: SealedWorkspace? {
+            if case .snapshot(let row) = self { return row }
+            return nil
+        }
+    }
+
+    static func sameVersion(_ bytes: Data, as prior: SyncCursor) throws -> Bool {
+        struct Metadata: Decodable {
+            let owner_id, workspace_id, edit_id: UUID
+            let revision: Int
+        }
+        guard bytes.count <= 2048,
+            let rows = try? JSONDecoder().decode([Metadata].self, from: bytes), rows.count <= 1
+        else { throw CumulusIssue.invalid }
+        guard let row = rows.first else { return false }
+        guard row.owner_id == prior.owner else { throw CumulusIssue.account }
+        guard (1...9_007_199_254_740_991).contains(row.revision) else { throw CumulusIssue.invalid }
+        return row.workspace_id == prior.workspace && row.revision == prior.revision && row.edit_id == prior.edit
+    }
+
+    private func unchanged(_ current: SyncSession, since prior: SyncCursor) async throws -> Bool {
+        guard current.owner == prior.owner else { throw CumulusIssue.account }
+        let route = table + filter(current) + "&select=owner_id,workspace_id,revision,edit_id"
+        do {
+            let result = try await call(route, session: current, limit: 2048)
+            return try Self.sameVersion(result.data, as: prior)
+        } catch CumulusIssue.incompatible where endpoint.mode == .managed {
+            // Previous managed gateways return 404 for this exact projection.
+            // Fall back to the original owner-filtered read. Never retry auth errors.
+            return false
+        }
+    }
+
+    func observe(_ current: SyncSession, after prior: SyncCursor?) async throws -> (CumulusAccess, Observation) {
+        let rights = try await status(current)
+        if let prior, try await unchanged(current, since: prior) {
+            return (rights, .unchanged(prior))
+        }
         let result = try await call(table + filter(current), session: current, limit: 8_400_000)
         guard let rows = try? JSONDecoder().decode([SealedWorkspace].self, from: result.data),
             rows.count <= 1, rows.allSatisfy({ $0.owner_id == current.owner })
         else { throw CumulusIssue.account }
-        return rows.first
+        return (rights, .snapshot(rows.first))
+    }
+
+    public func read(_ current: SyncSession) async throws -> SealedWorkspace? {
+        let (_, observation) = try await observe(current, after: nil)
+        return observation.document
     }
     public func write(
         _ data: CumulusDocument, key: RecoveryKey, session: SyncSession,

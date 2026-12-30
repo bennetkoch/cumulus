@@ -115,6 +115,25 @@ try {
             w.value.length === (person.id === target.id ? 1 : 0),
         );
         if (person.id === target.id) assert(w.value[0].owner_id === person.id);
+        const meta = await request(
+          "/rest/v1/cumulus_workspaces?owner_id=eq." + target.id +
+            "&select=owner_id,workspace_id,revision,edit_id",
+          "GET",
+          undefined,
+          person.token,
+        );
+        assert.equal(meta.status, 200);
+        assert.deepEqual(
+          meta.value,
+          w.value.map(
+            (
+              { owner_id, workspace_id, revision, edit_id }: Record<
+                string,
+                unknown
+              >,
+            ) => ({ owner_id, workspace_id, revision, edit_id }),
+          ),
+        );
       }
     }
     const wrong = await request(

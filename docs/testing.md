@@ -75,7 +75,9 @@ During verification, Deno has no network permission. An isolated verifier for Ap
 
 ## 2. Real local database, Auth, REST and email
 
-Use a non-root account on a Unix-like host. Put PostgreSQL `initdb` and `postgres`, Supabase Auth as `gotrue`, PostgREST as `postgrest` and OpenSSL on PATH. Provide the vendor libraries required by the binaries. Versions exercised on Apple silicon include PostgreSQL 17, Supabase Auth 2.201.0 and PostgREST 18.0. Deno and its cached dependencies are needed for the writer path. Allocate free loopback ports 56286–56290. Run these commands **one at a time**.
+Use a non-root account on a Unix-like host. Put PostgreSQL `initdb` and `postgres`, Supabase Auth as `gotrue`, PostgREST as `postgrest` and OpenSSL on PATH. Provide the vendor libraries required by the binaries. Versions exercised on Apple silicon include PostgreSQL 17, Supabase Auth 2.201.0 and PostgREST 18.0. Deno and its cached dependencies are needed for the writer path. The ordinary self-hosted run of `npm run test:integration` compares the UTF-8 response sizes of a full read and a version projection with a one-MiB synthetic Base64 payload. It checks both directions of tenant isolation and the winning version after competing edits. These are uncompressed JSON body sizes. The measurement excludes headers, TLS, status calls and actual provider billing.
+
+Allocate free loopback ports 56286–56290. Run these commands **one at a time**.
 
 ```sh
 npm run test:integration
@@ -91,7 +93,7 @@ npm run test:phone -- --close-on-phone
 
 | Command | Verifies |
 | --- | --- |
-| `test:integration` | Real setup CLI via `--pg`, public status and repeat install. Independent users on self-hosted and managed schemas, synthetic owner compatibility, row and column boundaries, session invalidation, revisions, backup recovery and deletion. |
+| `test:integration` | Real setup CLI via `--pg`, public status and repeat install. Version-only reads, independent users on self-hosted and managed schemas, synthetic owner compatibility, row and column boundaries, session invalidation, revisions, backup recovery and deletion. |
 | `test:dedicated` | Clean, distinct Production-mode and Sandbox-mode test installations. Uses synthetic local entitlements. Tests duplicate refunds, same-time and older updates, a newer reversal and the next revocation in signed-event order. |
 | `test:reconcile` | [Sandbox recovery](../operator/apple/README.md) on loopback with two owners. Mocked Apple events, real TLS, all-or-nothing rollback, duplicate renewal, stale replay and readback. |
 | `test:setup-cli` | Pinned Linux Supabase CLI, fresh local database, synthetic Storage, both JSON modes and one verified installation. |

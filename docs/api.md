@@ -37,9 +37,12 @@ The resource is `/rest/v1/cumulus_workspaces`. Use `Prefer: return=representatio
 | Method | Query | Body |
 | --- | --- | --- |
 | GET | `?owner_id=eq.<owner>` | None. Expect zero or one row. |
+| GET | `?owner_id=eq.<owner>&select=owner_id,workspace_id,revision,edit_id` | Optional version check after a verified read or write. Zero or one row. |
 | POST | None | `workspace_id`, a fresh `edit_id`, and `sealed`. The database sets owner and revision 1. |
 | PATCH | `?owner_id=eq.<owner>&workspace_id=eq.<workspace>&revision=eq.<prior>&edit_id=eq.<old-edit>` | `revision` incremented by one, a new `edit_id` and new `sealed`. |
 | DELETE | Same prior-state query plus `&select=owner_id,edit_id` | None. Verify the returned owner and edit. |
+
+**Source revision after v0.6.1.** Refresh session rights first. Only skip the full read if all four fields equal the last locally acknowledged version for this account and endpoint. Limit the version response to 2,048 bytes. An empty result or changed version requires a full read and normal deletion, conflict and authentication checks. A version match alone can never accept a new write. The managed gateway supports just this fixed projection. An older gateway can return HTTP 404 for the projection, in which case the client falls back to one full GET. Abort on access errors, a foreign owner, malformed data or rate limiting.
 
 A CM1 value is `CM1.` followed by standard padded Base64 of CryptoKit's combined AES-GCM representation. Use a random 32-byte key, a fresh nonce per seal and the validated JSON document. The six associated-data fields are joined with LF, encoded as UTF-8, without a trailing LF.
 

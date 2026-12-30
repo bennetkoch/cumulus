@@ -14,6 +14,7 @@ type Route =
   | "user"
   | "logout"
   | "read"
+  | "metadata"
   | "insert"
   | "update"
   | "delete";
@@ -23,6 +24,10 @@ const owner = "\\?owner_id=eq\\." + identifier;
 const edit = owner + "&workspace_id=eq\\." + identifier +
   "&revision=eq\\.[1-9][0-9]{0,15}&edit_id=eq\\." + identifier;
 const lookup = new RegExp("^" + owner + "$", "i");
+const projection = new RegExp(
+  "^" + owner + "&select=owner_id,workspace_id,revision,edit_id$",
+  "i",
+);
 const update = new RegExp("^" + edit + "$", "i");
 const remove = new RegExp("^" + edit + "&select=owner_id,edit_id$", "i");
 const jwt = /^Bearer [a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/;
@@ -48,6 +53,7 @@ function route(req: Request, path: string, query: string): Route | undefined {
   if (action) return action;
   if (path !== "/rest/v1/cumulus_workspaces") return;
   if (req.method === "GET" && lookup.test(query)) return "read";
+  if (req.method === "GET" && projection.test(query)) return "metadata";
   if (req.method === "PATCH" && update.test(query)) return "update";
   if (req.method === "DELETE" && remove.test(query)) return "delete";
 }
@@ -82,7 +88,7 @@ async function limited(obj: Request | Response, max: number) {
   return data;
 }
 async function payload(req: Request, action: Route, open: boolean) {
-  if (["read", "delete", "logout", "user"].includes(action)) {
+  if (["read", "metadata", "delete", "logout", "user"].includes(action)) {
     guard(!req.body || (await limited(req, 0)).length === 0);
     return undefined;
   }
@@ -155,6 +161,29 @@ async function payload(req: Request, action: Route, open: boolean) {
       throw new BadInput();
   }
   return JSON.stringify(v);
+}
+
+// The conditional read has no caller-supplied field list. Never return the
+// encrypted body or future additional columns through this metadata route.
+function metadata(bytes: Uint8Array, query: string): Response {
+  const values = JSON.parse(
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+  );
+  if (!Array.isArray(values) || values.length > 1) return answer(503);
+  if (!values.length) return Response.json([], { headers: common });
+  const item = values[0];
+  const target = new URLSearchParams(query).get("owner_id");
+  if (
+    !item || typeof item.owner_id !== "string" || !uuid.test(item.owner_id) ||
+    target?.toLowerCase() !== "eq." + item.owner_id.toLowerCase() ||
+    typeof item.workspace_id !== "string" || !uuid.test(item.workspace_id) ||
+    !Number.isSafeInteger(item.revision) || item.revision < 1 ||
+    typeof item.edit_id !== "string" || !uuid.test(item.edit_id)
+  ) return answer(503);
+  const { owner_id, workspace_id, revision, edit_id } = item;
+  return Response.json([{ owner_id, workspace_id, revision, edit_id }], {
+    headers: common,
+  });
 }
 
 // Both RPCs return the same v1 contract. Only relay the fields used by the
@@ -284,8 +313,13 @@ export function gateway(read: Settings, transport: typeof fetch = fetch) {
       }
       const data = await limited(
         response,
-        ["read", "insert", "update"].includes(action) ? 8400000 : 65536,
+        ["read", "insert", "update"].includes(action)
+          ? 8400000
+          : action === "metadata"
+          ? 2048
+          : 65536,
       );
+      if (action === "metadata") return metadata(data, u.search);
       if (action === "status" || action === "enroll") {
         return membership(data, action, active, auth !== null);
       }

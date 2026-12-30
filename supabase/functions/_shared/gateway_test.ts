@@ -292,3 +292,66 @@ Deno.test("anonymous and unregistered responses cannot carry billing data", asyn
   assert.equal(result.status, 503);
   assert.deepEqual(await result.json(), { ok: false });
 });
+
+Deno.test("version reads expose exactly four fields on one authenticated route", async () => {
+  const path = "/rest/v1/cumulus_workspaces?owner_id=eq." + user;
+  const selection = path + "&select=owner_id,workspace_id,revision,edit_id";
+  const version = {
+    owner_id: user,
+    workspace_id: workspace,
+    revision: 7,
+    edit_id: edit,
+  };
+  let hits = 0;
+  let rows: unknown = [{
+    ...version,
+    sealed: "not selected",
+    extra: "not selected",
+  }];
+  const handler = gateway((k) => settings[k], (url, init) => {
+    ++hits;
+    assert.equal(url, settings.SUPABASE_URL + selection);
+    assert.equal(init?.method, "GET");
+    assert.equal(init?.body, undefined);
+    assert.equal(new Headers(init?.headers).get("authorization"), auth);
+    return Promise.resolve(Response.json(rows));
+  });
+  const result = await handler(req(selection, undefined, "GET"));
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(await result.json(), [version]);
+  rows = [];
+  assert.deepEqual(
+    await (await handler(req(selection, undefined, "GET"))).json(),
+    [],
+  );
+  assert.equal(hits, 2);
+  for (
+    const request of [
+      req(selection, undefined, "GET", null),
+      req(selection, {}, "POST"),
+      req(path + "&select=sealed", undefined, "GET"),
+      req(selection + "&limit=2", undefined, "GET"),
+      req(selection + ",sealed", undefined, "GET"),
+      req(path + "&select=revision", undefined, "GET"),
+    ]
+  ) assert([401, 404].includes((await handler(request)).status));
+  assert.equal(hits, 2);
+  for (
+    const invalid of [
+      version,
+      [null],
+      [version, version],
+      [{ ...version, owner_id: crypto.randomUUID() }],
+      [{ ...version, workspace_id: null }],
+      [{ ...version, revision: 0 }],
+      [{ ...version, revision: Number.MAX_SAFE_INTEGER + 1 }],
+      [{ ...version, edit_id: "bad" }],
+    ]
+  ) {
+    rows = invalid;
+    const failure = await handler(req(selection, undefined, "GET"));
+    assert.equal(failure.status, 503);
+    assert.deepEqual(await failure.json(), { ok: false });
+  }
+});

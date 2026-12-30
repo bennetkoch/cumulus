@@ -48,23 +48,23 @@ struct DeviceWorkspace: Codable, Sendable {
         return self
     }
     enum Action: Equatable { case waitingForKey, confirmUpload, pull, push, acknowledge, current, conflict }
-    func action(remote: SealedWorkspace?) throws -> Action {
+    func action(remote: SyncCursor?) throws -> Action {
         guard let session else { throw CumulusIssue.disconnected }
         if let row = remote {
-            guard row.owner_id == session.owner else { throw CumulusIssue.account }
+            guard row.owner == session.owner else { throw CumulusIssue.account }
             if let old = cursor {
-                guard old.workspace == row.workspace_id, row.revision >= old.revision else {
+                guard old.workspace == row.workspace, row.revision >= old.revision else {
                     throw CumulusIssue.stale
                 }
                 if old.revision == row.revision {
-                    guard old == row.cursor else { throw CumulusIssue.stale }
+                    guard old == row else { throw CumulusIssue.stale }
                     return pending == nil ? .current : .push
                 }
             }
             // An interrupted request may have committed already. Acknowledgment
             // requires an exact match of the authenticated edit and generation.
-            if row.workspace_id == workspace, row.revision == (cursor?.revision ?? 0) + 1,
-                row.edit_id == pending, recovery != nil
+            if row.workspace == workspace, row.revision == (cursor?.revision ?? 0) + 1,
+                row.edit == pending, recovery != nil
             {
                 return .acknowledge
             }

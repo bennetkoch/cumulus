@@ -578,7 +578,7 @@ export async function request(
   try {
     body = JSON.parse(text);
   } catch {}
-  return { status: r.status, body };
+  return { status: r.status, body, bytes: Buffer.byteLength(text, "utf8") };
 }
 export async function login(email = "test-" + randomUUID() + "@example.com") {
   const mail = "private/testmail.txt",
@@ -1035,6 +1035,9 @@ async function runChecks(checkOwner, inspect) {
         "B entitlement",
       );
     } else ok(!await event(bill), "no billing on self-host");
+    // Only the ordinary self-hosted run needs a one-MiB opaque payload.
+    // The Swift lab separately exercises genuine encryption and decryption.
+    const measure = mode === "self_hosted" && process.argv.length === 3;
     const ar = first(), br = first();
     ok(
       denied(await row(a.token, "POST", "", { ...ar, owner_id: b.id })),
@@ -1048,6 +1051,7 @@ async function runChecks(checkOwner, inspect) {
       denied(await row(a.token, "POST", "", { ...ar, sealed: "cleartext" })),
       "bad envelope",
     );
+    if (measure) ar.sealed = "CM1." + randomBytes(768 * 1024).toString("base64");
     const ins = await row(a.token, "POST", "", ar),
       insB = await row(b.token, "POST", "", br);
     ok(
@@ -1056,6 +1060,29 @@ async function runChecks(checkOwner, inspect) {
       "A insert " + ins.status + "/" + ins.body?.code,
     );
     ok(insB.status === 201 && insB.body[0].owner_id === b.id, "B insert");
+    const metadata = (auth, owner) => row(
+      auth.token,
+      "GET",
+      "?owner_id=eq." + owner.id + "&select=owner_id,workspace_id,revision,edit_id",
+    );
+    if (measure) {
+      const version = await metadata(a, a);
+      const full = await row(a.token, "GET", "?owner_id=eq." + a.id);
+      ok(full.status === 200 && full.body[0]?.sealed === ar.sealed, "full read");
+      ok(version.status === 200 && version.body.length === 1, "version read");
+      assert.deepEqual(version.body[0], {
+        owner_id: a.id, workspace_id: ar.workspace_id, revision: 1, edit_id: ar.edit_id,
+      });
+      ok(
+        version.bytes <= 2048 && full.bytes > 1024 * 1024 && version.bytes * 1000 < full.bytes,
+        "bounded projection",
+      );
+      for (const [user, other] of [[a, b], [b, a]]) {
+        const denied = await metadata(user, other);
+        ok(denied.status === 200 && denied.body.length === 0, "no foreign metadata");
+      }
+      console.log("PASS sync JSON body bytes, full", full.bytes, "version", version.bytes);
+    }
     if (checkOwner) await checkOwner(c, request, ok, [a, b]);
     ok(
       (await read(a)).length === 1 && (await read(a))[0].sealed === ar.sealed,
@@ -1118,6 +1145,16 @@ async function runChecks(checkOwner, inspect) {
       "revision skips denied",
     );
     ok((await read(b))[0].revision === 1, "B remains at 1");
+    if (measure) {
+      const selected = await metadata(a, a);
+      const winner = both.flatMap((x) => x.body)[0];
+      ok(
+        selected.status === 200 && selected.body.length === 1 &&
+          selected.body[0].revision === 2 && selected.body[0].edit_id === winner.edit_id,
+        "projection reflects winning edit",
+      );
+      ok((await metadata(b, b)).body[0].edit_id === br.edit_id, "B version unchanged");
+    }
     if (tls) await runGateway("workspace", a, b);
     const host = "https://sync.example.invalid", key = randomBytes(32);
     const snap = await capture(c, host, key);
