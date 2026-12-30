@@ -157,6 +157,51 @@ async function payload(req: Request, action: Route, open: boolean) {
   return JSON.stringify(v);
 }
 
+// Both RPCs return the same v1 contract. Only relay the fields used by the
+// native apps. The anonymous status must never carry an owner's entitlement.
+function membership(
+  bytes: Uint8Array,
+  action: "enroll" | "status",
+  active: boolean,
+  signedIn: boolean,
+): Response {
+  const data = JSON.parse(
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+  );
+  if (
+    data?.version !== 1 || data.mode !== "managed" ||
+    typeof data.registered !== "boolean" ||
+    typeof data.write !== "boolean" ||
+    typeof data.account_deletion !== "boolean" ||
+    typeof data.new_accounts !== "boolean"
+  ) return answer(503);
+  if (data.registered) {
+    if (
+      !signedIn || typeof data.store_token !== "string" ||
+      !uuid.test(data.store_token) ||
+      !(data.paid_until === null ||
+        (typeof data.paid_until === "string" && data.paid_until.length <= 64 &&
+          Number.isFinite(Date.parse(data.paid_until))))
+    ) return answer(503);
+  } else {
+    if (
+      data.write || data.account_deletion || data.store_token !== null ||
+      data.paid_until !== null
+    ) return answer(503);
+    if (action === "enroll") return answer(403);
+  }
+  return Response.json({
+    version: 1,
+    mode: "managed",
+    registered: data.registered,
+    write: data.write,
+    new_accounts: active && data.new_accounts,
+    account_deletion: data.account_deletion,
+    store_token: data.store_token,
+    paid_until: data.paid_until,
+  }, { headers: common });
+}
+
 export function gateway(read: Settings, transport: typeof fetch = fetch) {
   const upstream = read("SUPABASE_URL");
   const token = read("CUMULUS_PUBLIC_KEY");
@@ -211,7 +256,12 @@ export function gateway(read: Settings, transport: typeof fetch = fetch) {
         headers.set("Prefer", "return=representation");
       }
       const body = await payload(req, action, active);
-      const response = await transport(upstream + u.pathname + u.search, {
+      // Native clients call enroll on every sign-in. During a pause look
+      // up current membership only. Never forward a registration write.
+      const resource = action === "enroll" && !active
+        ? "/rest/v1/rpc/cumulus_status"
+        : u.pathname + u.search;
+      const response = await transport(upstream + resource, {
         method: req.method,
         headers,
         body,
@@ -236,13 +286,8 @@ export function gateway(read: Settings, transport: typeof fetch = fetch) {
         response,
         ["read", "insert", "update"].includes(action) ? 8400000 : 65536,
       );
-      if (action === "status") {
-        const status = JSON.parse(new TextDecoder().decode(data));
-        if (status?.mode !== "managed" || status.version !== 1) {
-          return answer(503);
-        }
-        status.new_accounts = active && status.new_accounts === true;
-        return Response.json(status, { headers: common });
+      if (action === "status" || action === "enroll") {
+        return membership(data, action, active, auth !== null);
       }
       return new Response(data, {
         status: response.status,

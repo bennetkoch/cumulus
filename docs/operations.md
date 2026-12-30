@@ -53,6 +53,10 @@ A matching catalog cannot establish that the database is empty, the writer secre
 
 With Deno 2 and the frozen lockfile, prefetch dependencies from `supabase/functions` with `deno cache --frozen managed.ts`. Run `deno run --cached-only --frozen` with narrowly scoped environment and network permissions followed by `managed.ts`. Permit the loopback listener, upstream, database, official Apple root and certificate-status hosts. Include only the required driver settings. Use an unprivileged service account with no production service-role key or filesystem write privileges. Test your egress rules in Sandbox. The [integration lab](../tests/integration/) provides the loopback example.
 
+**Pause new registrations.** Remove `CUMULUS_SIGNUP` from the gateway configuration or set it to `closed` and restart each replica. Confirm that anonymous status returns `new_accounts: false`. During a pause, the gateway sends email requests with `create_user: false`. For an authenticated enrollment request it only looks up current membership. Existing members can sign in again. A verified identity without membership receives HTTP 403 and cannot start a workspace through this route. Read, export and account closure for existing members remain available with their usual checks.
+
+Check the Auth signup policy and the database enrollment flag separately. Pausing the gateway alone does not disable direct access to an upstream host, revoke sessions or cancel a purchase. During an incident isolate ingress first, close registration at all three layers and review in-flight changes. Reopen the gateway last, only after an authorized operational review.
+
 The gateway validates methods, paths, query shapes and headers. It does not turn a public key into an authorization secret. Protect the upstream even when the gateway is unreachable. Direct requests to the upstream must independently pass authentication and row policies. Set Auth registration restrictions there as well. Personal document encryption is bound to the **external origin**. Use a stable origin or plan a user-assisted export and migration.
 
 ### Billing boundary

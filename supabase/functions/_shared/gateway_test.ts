@@ -31,6 +31,17 @@ function req(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
+const anonymous = {
+  mode: "managed",
+  version: 1,
+  new_accounts: true,
+  registered: false,
+  write: false,
+  store_token: null,
+  paid_until: null,
+  account_deletion: false,
+};
+
 Deno.test("managed gateway pins the host, identity channels and admission switch", async () => {
   const app = gateway((k) => settings[k], (u, i) => {
     assert.equal(i?.redirect, "error");
@@ -47,7 +58,7 @@ Deno.test("managed gateway pins the host, identity channels and admission switch
     }
     assert.equal(u, settings.SUPABASE_URL + "/rest/v1/rpc/cumulus_status");
     return Promise.resolve(
-      Response.json({ mode: "managed", version: 1, new_accounts: true }, {
+      Response.json(anonymous, {
         headers: { "set-cookie": "ignored=1" },
       }),
     );
@@ -162,4 +173,122 @@ Deno.test("only the exact owner-filtered write reaches PostgREST", async () => {
   assert.equal(n, 1);
   assert.equal(r.status, 403);
   assert.deepEqual(await r.json(), { ok: false });
+});
+
+const enrolled = {
+  ...anonymous,
+  registered: true,
+  write: true,
+  account_deletion: true,
+  store_token: crypto.randomUUID(),
+  paid_until: "2026-10-12T12:15:05.832514+00:00",
+};
+const statusRoute = "/rest/v1/rpc/cumulus_status";
+const enrollRoute = "/rest/v1/rpc/cumulus_enroll";
+
+Deno.test("a registration pause permits repeat login using only a membership read", async () => {
+  for (const flag of [undefined, "", "closed", "true", "ENABLED"]) {
+    const calls: string[] = [];
+    const row = { ...enrolled };
+    const handler = gateway(
+      (k) => k === "CUMULUS_SIGNUP" ? flag : settings[k],
+      (u, init) => {
+        calls.push(String(u));
+        assert.equal(new Headers(init?.headers).get("authorization"), auth);
+        assert.equal(init?.body, "{}");
+        return Promise.resolve(Response.json({ ...row, debug: "ignored" }));
+      },
+    );
+    for (const path of [statusRoute, enrollRoute]) {
+      const result = await handler(req(path, {}));
+      assert.equal(result.status, 200);
+      assert.equal(result.headers.get("cache-control"), "private, no-store");
+      assert.deepEqual(await result.json(), {
+        ...enrolled,
+        new_accounts: false,
+      });
+    }
+    const waiting = gateway(
+      (k) => k === "CUMULUS_SIGNUP" ? flag : settings[k],
+      (u) => {
+        calls.push(String(u));
+        return Promise.resolve(Response.json(anonymous));
+      },
+    );
+    const rejected = await waiting(req(enrollRoute, {}));
+    assert.equal(rejected.status, 403);
+    assert.deepEqual(await rejected.json(), { ok: false });
+    assert.deepEqual(calls, Array(3).fill(settings.SUPABASE_URL + statusRoute));
+  }
+});
+
+Deno.test("only explicit enablement forwards enrollment, without inventing write rights", async () => {
+  const calls: string[] = [];
+  const handler = gateway(
+    (k) => k === "CUMULUS_SIGNUP" ? "enabled" : settings[k],
+    (url, init) => {
+      calls.push(String(url));
+      assert.equal(new Headers(init?.headers).get("authorization"), auth);
+      assert.equal(init?.body, "{}");
+      return Promise.resolve(Response.json({
+        ...enrolled,
+        write: false,
+        paid_until: null,
+        new_accounts: false,
+      }));
+    },
+  );
+  for (
+    const bad of [
+      req(enrollRoute, {}, "POST", null),
+      req(enrollRoute, { owner: user }),
+    ]
+  ) {
+    assert([400, 401].includes((await handler(bad)).status));
+  }
+  const response = await handler(req(enrollRoute, {}));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ...enrolled,
+    write: false,
+    paid_until: null,
+    new_accounts: false,
+  });
+  assert.deepEqual(calls, [settings.SUPABASE_URL + enrollRoute]);
+});
+
+Deno.test("anonymous and unregistered responses cannot carry billing data", async () => {
+  for (
+    const r of [
+      { ...anonymous, write: true },
+      { ...anonymous, registered: "no" },
+      { ...anonymous, account_deletion: true },
+      { ...anonymous, new_accounts: undefined },
+      { ...anonymous, store_token: enrolled.store_token },
+      { ...anonymous, paid_until: enrolled.paid_until },
+      { ...anonymous, mode: "self_hosted" },
+      { ...anonymous, version: 2 },
+      { ...enrolled, store_token: null },
+      { ...enrolled, store_token: "bad" },
+      { ...enrolled, paid_until: {} },
+      { ...enrolled, paid_until: "tomorrow" },
+    ]
+  ) {
+    const handler = gateway(
+      (k) => settings[k],
+      () => Promise.resolve(Response.json(r)),
+    );
+    for (const path of [statusRoute, enrollRoute]) {
+      const response = await handler(req(path, {}));
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), { ok: false });
+    }
+  }
+  const handler = gateway(
+    (k) => settings[k],
+    () => Promise.resolve(Response.json(enrolled)),
+  );
+  const result = await handler(req(statusRoute, {}, "POST", null));
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { ok: false });
 });

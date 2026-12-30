@@ -837,6 +837,44 @@ async function runChecks(checkOwner, inspect) {
   const denied = (r) => [400, 401, 403, 404].includes(r.status);
   const noRows = (r) => denied(r) || (r.status === 200 && r.body.length === 0);
   const read = async (a) => (await row(a.token)).body;
+  async function runGateway(phase, a, b) {
+    const child = spawn("deno", [
+      "run",
+      "--config=./deno.json",
+      "--frozen",
+      "--cached-only",
+      "--allow-env=USER,USERNAME,NODE_PG_FORCE_NATIVE",
+      "--allow-net=127.0.0.1",
+      "../../tests/integration/gateway.ts",
+    ], {
+      timeout: 24000,
+      cwd: path.join(source, "supabase/functions"),
+      env: {
+        HOME: process.env.HOME,
+        PATH: process.env.PATH,
+        ...process.env.DENO_DIR ? { DENO_DIR: process.env.DENO_DIR } : {},
+      },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    const done = once(child, "close");
+    let output = "";
+    child.stdout.on("data", (bytes) => {
+      output += bytes.toString();
+    });
+    child.stderr.resume();
+    child.stdin.end(
+      JSON.stringify({
+        phase,
+        publicKey: lab.publishable,
+        people: [a, b].map(({ id, token }) => ({ id, token })),
+      }),
+    );
+    ok(
+      (await done)[0] === 0 &&
+        output.trim() === "Managed gateway isolation verified",
+      "real Deno gateway " + phase,
+    );
+  }
   const ack = async (a) => rpc("enroll", a.token);
   try {
     const dir = (await exec("show data_directory")).rows[0].data_directory;
@@ -865,7 +903,19 @@ async function runChecks(checkOwner, inspect) {
         "update cumulus_private.installation set accepting_members=true",
       );
     }
-    const ra = await ack(a), rb = await ack(b);
+    const ra = await ack(a);
+    if (tls) {
+      // The database allows registration here. The paused gateway must
+      // still recognize A without creating a membership for B.
+      await runGateway("paused", a, b);
+      const waiting = await rpc("status", b.token);
+      ok(
+        waiting.status === 200 && waiting.body.registered === false &&
+          waiting.body.store_token === null && waiting.body.new_accounts === true,
+        "gateway pause kept the pending identity outside the membership table",
+      );
+    }
+    const rb = await ack(b);
     if (managed) {
       await exec(
         "update cumulus_private.installation set accepting_members=false",
@@ -1068,43 +1118,7 @@ async function runChecks(checkOwner, inspect) {
       "revision skips denied",
     );
     ok((await read(b))[0].revision === 1, "B remains at 1");
-    if (tls) {
-      const child = spawn("deno", [
-        "run",
-        "--config=./deno.json",
-        "--frozen",
-        "--cached-only",
-        "--allow-env=USER,USERNAME,NODE_PG_FORCE_NATIVE",
-        "--allow-net=127.0.0.1",
-        "../../tests/integration/gateway.ts",
-      ], {
-        timeout: 24000,
-        cwd: path.join(source, "supabase/functions"),
-        env: {
-          HOME: process.env.HOME,
-          PATH: process.env.PATH,
-          ...process.env.DENO_DIR ? { DENO_DIR: process.env.DENO_DIR } : {},
-        },
-        stdio: ["pipe", "pipe", "pipe"],
-      });
-      const done = once(child, "close");
-      let output = "";
-      child.stdout.on("data", (bytes) => {
-        output += bytes.toString();
-      });
-      child.stderr.resume();
-      child.stdin.end(
-        JSON.stringify({
-          publicKey: lab.publishable,
-          people: [a, b].map(({ id, token }) => ({ id, token })),
-        }),
-      );
-      ok(
-        (await done)[0] === 0 &&
-          output.trim() === "Managed gateway isolation verified",
-        "real Deno gateway",
-      );
-    }
+    if (tls) await runGateway("workspace", a, b);
     const host = "https://sync.example.invalid", key = randomBytes(32);
     const snap = await capture(c, host, key);
     const stored = unpack(snap, host, key);
