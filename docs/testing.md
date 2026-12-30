@@ -22,6 +22,12 @@ python3 scripts/check-docs.py
 
 These cover catalog consistency, self-hosted and managed policies in local Postgres WASM, installer behavior, pricing, mocked receipt and gateway boundaries, journal parsing, export adapters, generated files and links. npm and Deno need the package registry on first use. The tests don't authenticate to a production tenant.
 
+### Dedicated host check
+
+The [policy suite](../tests/policies.test.mjs) runs the [catalog review](operations.md#dedicated-host-check) for both modes in a local Postgres WASM fixture. It changes one condition at a time inside a rolled-back transaction. Cases cover policies, role inheritance, grants to a third party, additional relations, missing foreign keys, publications, triggers and Storage. It checks the expected reason for every hold and a clean result after rollback. It also checks the operator command for invalid input and redaction.
+
+The real loopback lab runs the SQL directly in a read-only transaction and independently exercises the command as a child process before starting the API. A dedicated self-hosted, managed or Sandbox fixture must match. A managed fixture with a separate synthetic owner application must return `HOLD` even if that installation passes its own structural checks. The host command never applies the installer.
+
 ### Self-hosting guide
 
 The [browser test](../tests/browser/setup.cjs) serves a fixed set of static files on a random loopback port. It visits the English and German guides, exercises both setup paths and tests the fallback for browsers without clipboard access. It verifies that a mismatched installer stays blocked. The test clipboard exists only in memory. No SQL runs in the browser.

@@ -9,7 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 export async function rehearse({
   connect, retry, spawnLab, workers, stopping, login, request, rpc, row,
-  a, b, bill, managed, inspect, ok, change, otherStore,
+  a, b, bill, managed, inspect, ok, change, otherStore, reviewRecovered,
 }) {
   const root = process.cwd();
   const original = path.join(root, "work/postgres/pgdata");
@@ -191,6 +191,9 @@ export async function rehearse({
     await q("commit");
     ok((await q(inspect)).rows[0].cumulus_check ===
       (managed ? "CUMULUS_MANAGED" : "CUMULUS_READY_V1"), "restored schema and grants");
+    // The operator check must still match once deletions and revocations
+    // are replayed and before the fixture reopens Auth and REST on loopback.
+    await reviewRecovered();
     await expose();
     for (const person of [a, b]) {
       const stale = await row(person.token);

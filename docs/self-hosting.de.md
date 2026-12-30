@@ -32,6 +32,8 @@ Gib nur die Projektreferenz ein. Prüfe das angezeigte Ziel. Erst nach deiner Be
 
 **Für eigene Server** brauchst du PostgreSQL ab Version 15, kompatibles Supabase Auth mit Sitzungen, die üblichen Rollen und Hilfsfunktionen, PostgREST und einen HTTPS-Zugang. Setze `PGHOST`, `PGUSER` und `PGDATABASE` lokal, bei Bedarf `PGPORT` und `PGSSLROOTCERT`. Verwende eine geschützte Passwortdatei. Nutze `npm run setup -- --de --pg` und anschließend `npm run verify:cloud -- --de --pg`. Veröffentliche weder `cumulus_private` noch die Admin-Oberfläche oder den Datenbankport. [Details auf Englisch](self-hosting.md)
 
+Für einen eigenen neuen Server kannst du zusätzlich die [Datenbankstruktur prüfen](operations.md#dedicated-host-check). Prüfe zuerst das Ziel, dann führe `node operator/check-host.mjs --pg --self-hosted` aus. Die Prüfung liest nur den Systemkatalog. Bei `HOLD` bleibt der Server isoliert, bis du die gemeldeten Ursachen geklärt hast. Ein Treffer allein ersetzt keinen Wiederherstellungstest.
+
 ## 3. Anmeldecodes einrichten
 
 Aktiviere unter Authentication die Anmeldung und Bestätigung per E-Mail. Erlaube die Registrierung nur für die gewünschte Zielgruppe. Schalte anonyme Zugänge und ungenutzte Anmeldeverfahren ab. Kopiere die [zweisprachige Vorlage](../supabase/templates/code.html) in **Confirm signup** und **Magic link**. Der Platzhalter `{{ .Token }}` liefert den sechs- bis zehnstelligen Code.

@@ -2,6 +2,10 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { review } from "../operator/review.mjs";
+import { validate } from "../operator/check-host.mjs";
 import { randomBytes, randomUUID } from "node:crypto";
 
 const source = await readFile(
@@ -269,3 +273,126 @@ for (const mode of ["self_hosted", "managed"]) {
     },
   );
 }
+
+test("dedicated review emits a single catalog query and never accepts credentials", () => {
+  const renderer = fileURLToPath(new URL("../operator/review.mjs", import.meta.url));
+  const run = (...args) => spawnSync(process.execPath, [renderer, ...args], { encoding: "utf8" });
+  assert.throws(() => review("shared"));
+  for (const flags of [[], ["--unknown"], ["--managed", "--self-hosted"], ["--managed", "invalid-url"]]) {
+    const { status, stdout, stderr } = run(...flags);
+    assert.equal(status, 2);
+    assert.equal(stdout, "");
+    assert(!stderr.includes("invalid-url"));
+  }
+  for (const [mode, flag] of [["self_hosted", "--self-hosted"], ["managed", "--managed"]]) {
+    const { status, stdout } = run(flag);
+    assert.equal(status, 0);
+    assert.equal(stdout, review(mode));
+    const query = stdout.replace(/^\s*--[^\n]*$/gm, "");
+    assert.match(query, /^\s*with\s[^;]+;\s*$/i);
+    assert.doesNotMatch(query, /\b(from|join)\s+(public|cumulus_private|auth|storage|vault|pf_internal)\./i);
+  }
+});
+
+for (const mode of ["self_hosted", "managed"]) {
+  test(mode + " dedicated assessment holds unexpected catalog states without returning object names", async () => {
+    const db = await setup(mode);
+    const sql = review(mode);
+    const clean = { decision: "CATALOG_MATCH", findings: [] };
+    const check = async (fixture = "", query = sql) => {
+      await db.exec("begin");
+      try {
+        if (fixture) await db.exec(fixture);
+        await db.exec("set transaction read only; set local search_path=pg_catalog,pg_temp");
+        const { rows } = await db.query(query);
+        assert.equal(rows.length, 1);
+        assert.deepEqual(Object.keys(rows[0]), ["decision", "findings"]);
+        assert(!JSON.stringify(rows).includes("sentinel"));
+        return validate(rows);
+      } finally {
+        await db.exec("rollback");
+      }
+    };
+    try {
+      assert.deepEqual((await db.query(sql)).rows[0], {
+        decision: "HOLD", findings: ["catalog_path", "read_only"],
+      });
+      assert.deepEqual(await check(), clean);
+      const opposite = review(mode === "managed" ? "self_hosted" : "managed");
+      assert.deepEqual(await check("", opposite), { decision: "HOLD", findings: ["baseline"] });
+      const storage = "create schema storage;create table storage.objects(id uuid);";
+      const other = "create role sentinel nologin;";
+      const fixtures = [
+        ["baseline", "alter policy read_own on " + table + " using(true)"],
+        ["owner_service", "create schema pf_internal"],
+        ["other_schema", "create schema sentinel"],
+        ["other_relation", "create table public.sentinel(id uuid)"],
+        ["other_relation", "create view public.sentinel as select 1 as value"],
+        ["other_relation", "create materialized view public.sentinel as select 1 as value"],
+        ["other_relation", "create sequence cumulus_private.sentinel"],
+        ["other_routine", "create function public.sentinel() returns int language sql security definer as $$select 1$$"],
+        ["routine_settings", "alter function public.cumulus_status() immutable"],
+        ["routine_settings", "alter function cumulus_private.close_account(uuid) strict"],
+        ["ownership", other + "alter function public.cumulus_status() owner to sentinel"],
+        ["columns_or_key", "alter table cumulus_private.members add column sentinel text"],
+        ["columns_or_key", "alter table cumulus_private.installation drop constraint installation_pkey"],
+        ["delete_cascade", "alter table cumulus_private.entitlements drop constraint entitlements_store_token_fkey"],
+        ["delete_cascade", "alter table " + table + " drop constraint cumulus_workspaces_owner_id_fkey"],
+        ["delete_cascade", "alter table cumulus_private.members drop constraint members_owner_id_fkey"],
+        ["table_shape", "alter table cumulus_private.entitlements force row level security"],
+        ["rewrite_or_trigger", "create trigger sentinel before update on auth.users for each row execute function cumulus_private.step_revision()"],
+        ["rewrite_or_trigger", "create rule sentinel as on delete to cumulus_private.members do instead nothing"],
+        ["publication", "create publication sentinel for table " + table],
+        ["publication", "create publication sentinel for tables in schema cumulus_private"],
+        ["publication", "create publication sentinel for all tables"],
+        ["storage_policy", storage + "create policy sentinel on storage.objects for select using(true)"],
+        ["storage_access", storage + "grant select(id) on storage.objects to anon"],
+        ["auth_access", "grant truncate on auth.sessions to anon"],
+        ["client_role", "grant pg_read_all_data to authenticated"],
+        ["client_role", "alter role anon login"],
+        ["role_membership", other + "grant authenticated to sentinel"],
+        ["delegation", other + "grant select(sealed) on " + table + " to sentinel"],
+        ["delegation", other + "grant execute on function cumulus_private.identity(boolean) to sentinel"],
+        ["delegation", "grant delete on " + table + " to authenticated with grant option"],
+        ...(mode === "managed" ? [
+          ["writer_lock", "alter role cumulus_receipt_writer login"],
+          ["writer_lock", other + "grant cumulus_receipt_writer to sentinel"],
+          ["auth_access", "grant select(status) on auth.mfa_factors to cumulus_receipt_writer"],
+        ] : []),
+      ];
+      for (const [category, fixture] of fixtures) {
+        const { decision, findings } = await check(fixture);
+        assert.equal(decision, "HOLD", fixture);
+        assert(findings.includes(category), category + ": " + fixture);
+      }
+      assert.deepEqual(await check(), clean);
+    } finally {
+      await db.close();
+    }
+  });
+}
+
+test("operator command fails closed on invalid targets, unexpected flags or malformed results", () => {
+  const cli = fileURLToPath(new URL("../operator/check-host.mjs", import.meta.url));
+  for (const [status, ...args] of [
+    [2, "--managed"], [2, "--pg"], [2, "--pg", "--shared"],
+    [2, "--pg", "--managed", "--apply"], [2, "--pg", "--self-hosted", "sentinel"],
+    [4, "--pg", "--self-hosted"],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      env: {
+        PGHOST: "sentinel.invalid", PGUSER: "sentinel", PGDATABASE: "sentinel",
+        PGSSLMODE: "disable",
+      }, encoding: "utf8",
+    });
+    assert.equal(result.status, status);
+    assert.equal(result.stdout, "");
+    assert(!result.stderr.includes("sentinel"));
+  }
+  const row = { decision: "CATALOG_MATCH", findings: [] };
+  for (const input of [
+    [], [null], [row, row], [{ ...row, sentinel: true }], [{ decision: "HOLD", findings: [] }],
+    [{ ...row, findings: ["baseline"] }], [{ decision: "HOLD", findings: ["sentinel"] }],
+    [{ decision: "HOLD", findings: ["baseline", "baseline"] }], [{ ...row, findings: null }],
+  ]) assert.throws(() => validate(input));
+});

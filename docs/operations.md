@@ -11,6 +11,33 @@ Use distinct projects for development, Apple Sandbox and production. Isolate Aut
 3. Have the operator apply the reviewed transaction atomically to the intended empty project. Verify `CUMULUS_MANAGED`, matching store environment, no unexpected grants, no active members, `accepting_members=false` and a `NOLOGIN` receipt writer. Keep signups closed. Store the audited SQL hash and post-checks in a separate, access-controlled change record.
 4. Use a separate authenticated admin path for operations. Disable request and response body logging at every layer. Do not expose the private schema. Don't log codes, email addresses, authorization headers, receipts, owner IDs, query strings or sealed documents. Use aggregate metrics and short, documented retention. Configure rate limits, HTTPS, verified SMTP and abuse protection.
 
+### Dedicated host check
+
+Run this check on a new installation while admissions are still closed and the managed receipt writer is still locked. Run it again on a disconnected restore before reconnecting clients. Never point it at someone else's project or a private ledger. If you have an existing installation with a deliberately enabled writer, expect a hold. Review that state separately. The check never locks or changes a role.
+
+The [offline renderer](../operator/review.mjs) needs only Node. It takes one mode, reads the [review template](../operator/review.sql) and the versioned routine and policy manifest, and prints one catalog query. It never connects. Inspect the query before running the [operator command](../operator/check-host.mjs).
+
+```sh
+node operator/review.mjs --managed
+# For a free instance use --self-hosted instead of --managed in both commands.
+node operator/check-host.mjs --pg --managed
+```
+
+For the second command install the pinned dependencies with `npm ci --ignore-scripts`. Verify the host against the intended project. Use a fresh direct database connection with read access to the catalogs. Configure `PGHOST`, `PGUSER`, `PGDATABASE`, optionally `PGPORT`, a protected libpq password file and, for private trust roots, `PGSSLROOTCERT`. Remote connections require certificate and hostname verification. Reserve loopback for a disposable local lab. No project URL, publishable key, service-role key or connection string belongs in the command. Do not pipe database errors or credentials to a public job log.
+
+The command uses a read-only, repeatable-read transaction and a restricted search path. It reads no account, workspace, purchase, file or bucket rows. A result like `{"decision":"HOLD","findings":["delete_cascade"]}` means an expected account-deletion relationship is missing or disabled. The report returns fixed categories. Never fix a hold by blindly dropping an object, relaxing an access rule or deleting user data.
+
+| Exit | Meaning | Next action |
+| --- | --- | --- |
+| 0 | `CATALOG_MATCH` | Record the result with the exact source revision and proceed with the remaining operator checks. |
+| 2 | Invalid arguments | Check `--help`. No connection was requested. |
+| 3 | `HOLD` | Keep enrollment and the writer closed. Review the categories on an isolated copy. |
+| 4 or any other failure | Incomplete check | Keep the host isolated. Check TLS, server version, release and catalog visibility. |
+
+The dedicated check is deliberately stricter than the installation fingerprint. It checks matching mode, policies, routine bodies, ownership, direct grants, client roles, table layout, user-to-document deletion cascades, custom triggers, protected publications and Storage policies. It also holds an owner-compatibility installation that passes its own structural check. Extra user schemas, unrelated application objects and even benign custom grants can require review. The SQL assumes trusted platform catalogs and Auth helpers. It allows known platform namespaces and extension-owned public objects. Review those separately.
+
+A matching catalog cannot establish that the database is empty, the writer secret has never been issued, the store environment is correct or enrollment is closed. Review those facts using approved administrative evidence. Also review current and default privileges, provider-managed routines and extensions, role memberships, exposed REST and GraphQL schemas, public Storage buckets, Realtime channel settings, external jobs, webhooks, mail, rate limits, retention and restore results. Rehearse two-owner access and deletion on disposable data before enabling any service. See [Supabase API access](https://supabase.com/docs/guides/api/securing-your-api) and [Realtime authorization](https://supabase.com/docs/guides/realtime/authorization).
+
 ### Optional managed gateway
 
 [managed.ts](../supabase/functions/managed.ts) listens on loopback port 8743. Terminate TLS at a reverse proxy. Reject large headers, unexpected hosts, oversized requests and long-lived uploads. Set a finite request limit that accommodates a valid 8.4 MB JSON payload. Disable caching. Do not route any other API surface through the gateway.

@@ -44,6 +44,8 @@ Use Postgres 15+ with compatible Auth, session tables, Auth helpers, PostgREST, 
 
 Expose only the intended public API schema. Never expose `cumulus_private`, the database port, the dashboard or a service-role key. The clients use a modern publishable key, or a legacy anon JWT on self-hosted servers. They require a bare HTTPS origin without a subpath or a redirect. Configure limits for a JSON request and response of up to about 8.4 MB each.
 
+For a new server you administer, the optional [dedicated host check](operations.md#dedicated-host-check) inspects the catalog in a read-only transaction. Use `node operator/check-host.mjs --pg --self-hosted` after confirming the database target. If you get `HOLD`, keep the server isolated and review the reported categories before use.
+
 ## 3. Enable email codes
 
 In **Authentication**, enable email sign-in, confirmation and new accounts for the intended users. Disable anonymous access and unrelated providers. Put [this bilingual template](../supabase/templates/code.html) in both **Confirm signup** and **Magic link**. Keep `{{ .Token }}`. Cumulus accepts a 6–10 digit email code. Don't use a sign-in URL as the only option.

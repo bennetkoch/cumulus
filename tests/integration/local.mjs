@@ -1,4 +1,5 @@
 import pg from "pg";
+import { review } from "../../operator/review.mjs";
 import { managed as managedInstall } from "../../operator/render.mjs";
 import { runWriter, tlsSettings } from "./database-tls.mjs";
 import { capture, recover, unpack } from "../../operator/snapshot.mjs";
@@ -418,6 +419,23 @@ async function run() {
     (await c.query(inspect)).rows[0].cumulus_check,
     mode === "managed" ? "CUMULUS_MANAGED" : "CUMULUS_READY_V1",
   );
+  // A structurally valid owner-compatibility installation is never a
+  // dedicated host. Check the same report used by an operator before signup.
+  await c.query("begin read only; set local search_path=pg_catalog,pg_temp");
+  try {
+    const { rows } = await c.query(review(mode));
+    assert.equal(rows.length, 1);
+    if (checkOwner) {
+      assert.equal(rows[0].decision, "HOLD");
+      assert(rows[0].findings.includes("owner_service"));
+    } else {
+      assert.deepEqual(rows[0], { decision: "CATALOG_MATCH", findings: [] });
+    }
+    console.log("Catalog gate:", checkOwner ? "owner fixture held" : "dedicated fixture matched");
+  } finally {
+    await c.query("rollback");
+  }
+  await dedicatedLab(Boolean(checkOwner));
   await c.end();
   spawnLab("postgrest", tools.postgrest, [], {
     DYLD_LIBRARY_PATH: dirs,
@@ -446,8 +464,10 @@ async function run() {
 }
 // Launch the same public installer that a self-hosting user runs. Never
 // inherit a linked project, remote credentials or the shell's PG settings.
-async function setupLab(option) {
-  const env = {
+function labEnvironment() {
+  assert.equal(db.host, "127.0.0.1");
+  assert.equal(db.port, 56287);
+  return {
     HOME: root + "/work",
     PATH: process.env.PATH,
     PGHOST: db.host,
@@ -456,8 +476,29 @@ async function setupLab(option) {
     PGUSER: db.user,
     PGPASSWORD: db.password,
   };
-  assert.equal(db.host, "127.0.0.1");
-  assert.equal(db.port, 56287);
+}
+
+async function dedicatedLab(owner) {
+  const result = spawnSync(process.execPath, [
+    path.join(source, "operator/check-host.mjs"), "--pg",
+    mode === "managed" ? "--managed" : "--self-hosted",
+  ], {
+    env: labEnvironment(), cwd: source, timeout: 50000, encoding: "utf8",
+  });
+  assert.equal(result.status, owner ? 3 : 0);
+  assert.equal(result.stderr, "");
+  const report = JSON.parse(result.stdout);
+  if (owner) {
+    assert.equal(report.decision, "HOLD");
+    assert(report.findings.includes("owner_service"));
+  } else {
+    assert.deepEqual(report, { decision: "CATALOG_MATCH", findings: [] });
+  }
+  console.log("Read-only operator CLI:", report.decision);
+}
+
+async function setupLab(option) {
+  const env = labEnvironment();
   if (option === "--check") {
     env.CUMULUS_PUBLIC_URL = origin;
     env.CUMULUS_PUBLISHABLE_KEY = lab.publishable;
@@ -1093,6 +1134,7 @@ async function runChecks(checkOwner, inspect) {
       await rehearse({
         connect: client, retry, spawnLab, workers, stopping, login, request,
         rpc, row, a, b, bill, managed, inspect, ok, change,
+        reviewRecovered: () => dedicatedLab(false),
         otherStore: rb.body.store_token,
       });
       console.log("PASS cold restore", mode, count, "real Auth + REST checks");
