@@ -72,5 +72,9 @@ node_modules/
 *.local
 *.local.*
 
+# Device setup files contain the owner's self-hosted project address.
+Cumulus Setup*.json
+Cumulus-Setup*.json
+
 # Reviewed deterministic API example
 !/api/demo.ndjson

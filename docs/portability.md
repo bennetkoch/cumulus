@@ -9,10 +9,23 @@ A safe migration starts while the original still works. Move one device first. L
 | Encrypted personal backup | Moving a whole personal document, including the plan, to a new device or host | New **backup key** generated for this export |
 | Workspace JSON | Inspecting or restoring the supported document format | None. Protect it as sensitive plaintext. |
 | Spreadsheet CSV | Independent review or transfer of rows | None. It is not a complete workspace backup. |
+| Personal journal JSON | Check one account in the offline reader, on either platform | None. The file omits merchant and account names. |
 | Journal JSON from the desktop journal | Offline reader and other tools using [the journal format](../journal/schema.json) | None. Distinct from personal workspace JSON. |
 | Operator rescue file | Reopening one encrypted historical revision from a host snapshot | Original **sync recovery key** |
 
 Neither the export nor the sync payload contains a transferable Apple subscription, Auth session or direct bank authorization. Store original statement files separately. Keep keys in a password manager or an independent protected location. Anyone with the encrypted file and matching key can open it. The email sign-in code cannot replace a lost key.
+
+## Bring an existing Mac report into a personal workspace
+
+On the Mac, open the report in the original window and choose **Devices and sync → Data → Review transfer**. This action is available only with an open source document. **Copy and replace** replaces the destination document, so first export an encrypted backup of any work there. A changed destination or an expired owner report requires another review.
+
+The owner-report transfer copies accounts and entries, including names. It leaves the original report, bank connections, sign-in permissions, attachments and agent grants in their own system. Importing an ordinary Mac notebook also includes its saved plans. The copy on this Mac is independent. Check the accounts and totals before using **Sync now** or turning automatic sync back on. Copying a report does not enroll anyone in the original service.
+
+## Check a single account without a server
+
+In version 0.6.1 and later, use **Devices and sync → Data → Backup & export** on Mac or **Data → Export and backup** on iPhone. Choose **Journal**, explicitly select one account with entries and check the number of rows and the currency. Only confirm the plaintext export in a private location.
+
+Open the JSON in the [downloaded reader](../journal/), or run `node journal/read.mjs Cumulus-Journal.json` on a computer. The account is called `account_1` inside this file only. The reader needs dates, amounts, currency, categories, transaction types and settlement status. It receives no login, key, plan, notes, merchant names or persistent identifiers. Even one amount or date may be identifying. Use the complete backup for a restore.
 
 ## Move from one host to another
 

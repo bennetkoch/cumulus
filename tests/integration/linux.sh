@@ -38,3 +38,4 @@ export PATH="$tools:$PATH"
 npm run test:integration
 npm run test:dedicated
 npm run test:writer
+npm run test:restore

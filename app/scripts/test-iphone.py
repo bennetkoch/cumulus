@@ -7,6 +7,8 @@ resets, or deletes any existing device. This is not an Apple Sandbox test.
 import argparse
 import json
 import os
+import platform
+import plistlib
 from pathlib import Path
 import re
 import subprocess
@@ -16,7 +18,8 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-"
 DEVICE = "com.apple.CoreSimulator.SimDeviceType.iPhone-"
-SUITES = {"store": ("CumulusStoreTests", 2), "ui": ("CumulusUITests", 4)}
+SUITES = {"store": ("CumulusStoreTests", 2), "ui": ("CumulusUITests", 4),
+          "sync": ("CumulusUITests/PhoneSync", 1)}
 
 
 def select_template(inventory, sdk, store=True):
@@ -75,6 +78,11 @@ def check():
         except ValueError:
             continue
         raise AssertionError("Invalid result accepted")
+    ax = "failed to initialize for UI testing. Timed out waiting for AX loaded notification"
+    assert runtime_not_ready(ax)
+    for prefix in ["Test Case 'example' started.", "Test Suite 'UI'", "PhoneLab stage fixture", "Executed 1 test"]:
+        assert not runtime_not_ready(prefix + ax)
+    assert not runtime_not_ready("Timed out waiting for element")
     print("Simulator selection and XCTest report checks passed.")
 
 
@@ -86,28 +94,119 @@ def run(*args, timeout=720):
     subprocess.run(args, cwd=ROOT, check=True, timeout=timeout)
 
 
+def build_tests(derived, target, phone_lab):
+    """Compile the package, host and XCTest targets for one Simulator architecture.
+
+    Some runners expose arm64 and Rosetta for the same device UUID. Build
+    once against the generic simulator, without coupling SwiftPM to a booted
+    device. Select a fresh runtime only when executing the generated plan.
+    """
+    cpu = platform.machine()
+    if cpu not in ("arm64", "x86_64"):
+        raise SystemExit("Use an Intel or Apple silicon Mac with Xcode installed.")
+    flags = ["SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG CUMULUS_PHONE_LAB"] if phone_lab else []
+    run("xcodebuild", "-quiet", "-project", "Phone/KonturPhone.xcodeproj",
+        "-scheme", "KonturPhone", "-configuration", "Debug",
+        "-disableAutomaticPackageResolution", "-skipPackageUpdates",
+        "-destination", "generic/platform=iOS Simulator",
+        "-jobs", "2", "ARCHS=" + cpu, "ONLY_ACTIVE_ARCH=YES",
+        "-parallel-testing-enabled", "NO", "-derivedDataPath", str(derived),
+        *flags, "-only-testing:" + target, "build-for-testing", timeout=1100)
+
+
+def runtime_not_ready(output):
+    """Retry only a failed AX bootstrap. A started test always counts."""
+    return ("failed to initialize for ui testing" in output.lower()
+            and "timed out waiting for ax loaded" in output.lower()
+            and not re.search(r"Test (?:Case|Suite) |PhoneLab stage |Executed \d+ tests?", output))
+
+
+def warm_up(derived, device):
+    # The first UIKit launch can substantially outlast bootstatus on a
+    # freshly created device. Bring up the sample first, without a test ticket.
+    app = derived / "Build/Products/Debug-iphonesimulator/KonturPhone.app"
+    identifier = "com.bennetkoch.cumulus"
+    if plistlib.loads((app / "Info.plist").read_bytes())["CFBundleIdentifier"] != identifier:
+        raise SystemExit("Unexpected test host.")
+    run("xcrun", "simctl", "install", device, str(app), timeout=240)
+    launch = dict(os.environ, SIMCTL_CHILD_CUMULUS_UI_FIXTURE=str(uuid.uuid4()),
+                  SIMCTL_CHILD_CUMULUS_CAPTURE="sync", SIMCTL_CHILD_KONTUR_PREVIEW_LANGUAGE="en")
+    subprocess.run(["xcrun", "simctl", "launch", device, identifier],
+                   cwd=ROOT, env=launch, timeout=180, check=True, stdout=subprocess.DEVNULL)
+    run("xcrun", "simctl", "ui", device, "appearance", "light", timeout=90)
+    run("xcrun", "simctl", "terminate", device, identifier, timeout=90)
+
+
+def test_plan(derived, device, target, result, ticket):
+    products = derived / "Build" / "Products"
+    plans = list(products.glob("KonturPhone_iphonesimulator*.xctestrun"))
+    if len(plans) != 1:
+        raise SystemExit("Expected one fresh iPhone test plan.")
+
+    def execute(plan):
+        args = ["xcodebuild", "-xctestrun", str(plan),
+                "-destination", "platform=iOS Simulator,id=" + device,
+                "-parallel-testing-enabled", "NO", "-maximum-concurrent-test-simulator-destinations", "1",
+                "-resultBundlePath", str(result), "-only-testing:" + target, "test-without-building"]
+        for attempt in range(2):
+            proc = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  encoding="utf-8", errors="replace", timeout=900)
+            if ticket:
+                # A local recovery key may be present in UI input traces.
+                # Print only event names, error classes and source locations.
+                print("\n".join(re.findall(
+                    r"PhoneLab stage [a-z]+|PhoneLab field \d+ -?\d+ \d+|\w+\.swift:\d+|"
+                    r"keyboard focus|not hittable|Failed to tap|Failed to type|Lost connection|"
+                    r"timed out|Missing field|Field covered|Disabled control|overlapping elements",
+                    proc.stdout, re.IGNORECASE)), flush=True)
+            else:
+                print(proc.stdout, flush=True)
+            if not proc.returncode:
+                return
+            if attempt or not target.startswith("CumulusUITests") or not runtime_not_ready(proc.stdout):
+                proc.check_returncode()
+            print("Accessibility service did not initialize. No test ran. Retrying once.", flush=True)
+            if result.exists():
+                result.rename(result.with_name("startup.xcresult"))
+
+    if not ticket:
+        return execute(plans[0])
+
+    # The temporary capability belongs only to the loopback XCTest runner.
+    original = plistlib.loads(plans[0].read_bytes())
+    bundle = original["CumulusUITests"]
+    if not bundle["IsUITestBundle"] or bundle["BlueprintName"] != "CumulusUITests":
+        raise SystemExit("Unexpected test bundle.")
+    bundle["EnvironmentVariables"]["CUMULUS_PHONE_TICKET"] = ticket
+    with tempfile.NamedTemporaryFile(suffix=".xctestrun", dir=products) as plan:
+        plistlib.dump(original, plan)
+        plan.flush()
+        execute(plan.name)
+
+
 def exercise(suite):
     target, minimum = SUITES[suite]
+    ticket = None
+    if suite == "sync":
+        if not re.fullmatch(r"[a-f0-9]{64}", os.environ.get("TEST_RUNNER_CUMULUS_PHONE_TICKET", "")):
+            raise SystemExit("For the opt-in sync test use npm run test:phone.")
+        ticket = os.environ.pop("TEST_RUNNER_CUMULUS_PHONE_TICKET")
     sdk = tuple(map(int, get("xcrun", "--sdk", "iphonesimulator", "--show-sdk-version").split(".")[:2]))
     templates = json.loads(get("xcrun", "simctl", "list", "devices", "available", "-j"))
     runtime, kind = select_template(templates, sdk, suite == "store")
     print(get("xcodebuild", "-version"), "•", runtime, "•", kind, "•", target, flush=True)
-    label = "Cumulus-" + uuid.uuid4().hex[:12]
-    created = get("xcrun", "simctl", "create", label, kind, runtime)
-    device = str(uuid.UUID(created)).upper()
     with tempfile.TemporaryDirectory(prefix="cumulus-iphone-") as tmp:
+        derived = Path(tmp) / "DerivedData"
+        build_tests(derived, target, ticket is not None)
+        label = "Cumulus-" + uuid.uuid4().hex[:12]
+        created = get("xcrun", "simctl", "create", label, kind, runtime)
+        device = str(uuid.UUID(created)).upper()
         try:
-            run("xcrun", "simctl", "bootstatus", device, "-b", timeout=200)
+            run("xcrun", "simctl", "bootstatus", device, "-b", timeout=420)
+            if target.startswith("CumulusUITests"):
+                warm_up(derived, device)
             result = Path(tmp) / "results.xcresult"
-            run("xcodebuild", "-quiet", "-project", "Phone/KonturPhone.xcodeproj",
-                "-scheme", "KonturPhone", "-configuration", "Debug",
-                "-disableAutomaticPackageResolution", "-skipPackageUpdates",
-                "-destination", "platform=iOS Simulator,id=" + device,
-                "-jobs", "3", "-parallel-testing-enabled", "NO",
-                "-maximum-concurrent-test-simulator-destinations", "1",
-                "-derivedDataPath", str(Path(tmp) / "DerivedData"),
-                "-resultBundlePath", str(result), "-only-testing:" + target, "test",
-                timeout=1100)
+            test_plan(derived, device, target, result, ticket)
             report = json.loads(get("xcrun", "xcresulttool", "get", "test-results", "summary",
                                     "--path", str(result)))
             count = verify_summary(report, minimum)

@@ -67,9 +67,98 @@ import XCTest
         try Data(key.code.utf8).write(to: folder.appendingPathComponent("output.key"), options: .withoutOverwriting)
     }
 
+    // The sample report is checked into this repository. Use its own
+    // timestamp, so a test never needs a live owner service or a consent.
+    private func localReport() throws -> CumulusDocument {
+        let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("examples/workspace.json")
+        let bytes = try Data(contentsOf: path)
+        let raw = try XCTUnwrap(JSONDecoder().decode(SharedAPI.Response.self, from: bytes).report)
+        let report = try SharedReport(raw, now: XCTUnwrap(SharedReport.timestamp(raw.generated)))
+        let copy = try CumulusDocument.importing(report)
+        let accounts = copy.notebook.portfolio.accounts
+        XCTAssertEqual(accounts.count, report.body.accounts.count)
+        XCTAssertEqual(copy.notebook.portfolio.count, report.body.entries.count)
+        XCTAssertGreaterThan(accounts.count, 1)
+        XCTAssertGreaterThan(report.body.entries.count, 0)
+        for (original, imported) in zip(report.body.accounts, accounts) {
+            let entries = report.body.entries.filter { $0.account == original.id }
+            XCTAssertEqual(imported.book.currency, original.currency)
+            XCTAssertEqual(imported.book.rows.map(\.amount).sorted(), entries.map(\.amount).sorted())
+            XCTAssertEqual(imported.book.rows.map(\.date).sorted(), entries.map(\.date).sorted())
+            XCTAssertTrue(Set(imported.book.rows.map(\.id)).isDisjoint(with: entries.map(\.id)))
+        }
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: copy.exportJSON()) as? [String: Any])
+        XCTAssertEqual(Set(object.keys), ["format", "notebook", "note", "updated"])
+        XCTAssertEqual(try Data(contentsOf: path), bytes)
+        return copy
+    }
+
+    func testOwnerCopyIsLocalAndRejectsAnOutdatedConfirmation() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let device = client(folder)
+        await device.prepare()
+        let proposed = try localReport()
+        var existing = try CumulusDocument.empty()
+        existing.note = "Saved while reviewing a transfer"
+        guard await device.replace(with: existing) else { throw device.issue ?? CumulusIssue.invalid }
+        let rejected = await device.acceptLocalCopy(proposed, expected: nil)
+        XCTAssertFalse(rejected)
+        XCTAssertEqual(device.issue, .stale)
+        try assertSame(device.document, existing)
+        let version = try XCTUnwrap(device.version)
+        guard await device.acceptLocalCopy(proposed, expected: version) else {
+            throw device.issue ?? CumulusIssue.invalid
+        }
+        XCTAssertFalse(device.connected)
+        XCTAssertFalse(device.automatic)
+        XCTAssertNil(device.revision)
+        XCTAssertNil(device.endpoint)
+        try assertSame(device.document, proposed)
+    }
+
+    // Exercise the Mac transfer action while a real lab session is active.
+    // The previously synced document must be unchanged on the second client
+    // until the user separately requests an upload.
+    private func checkLocalTransfer(
+        _ first: CumulusController, _ second: CumulusController, original: CumulusDocument
+    ) async throws -> CumulusDocument {
+        let copy = try localReport()
+        await first.setAutomatic(true)
+        XCTAssertTrue(first.automatic)
+        let version = try XCTUnwrap(first.version)
+        guard await first.acceptLocalCopy(copy, expected: version) else {
+            throw first.issue ?? CumulusIssue.invalid
+        }
+        XCTAssertFalse(first.automatic)
+        XCTAssertTrue(first.dirty)
+        try assertSame(first.document, copy)
+        await first.foreground()
+        // Allow the ordinary two-second debounce window to pass.
+        try await Task.sleep(for: .milliseconds(2300))
+        await second.sync()
+        XCTAssertNil(second.issue)
+        XCTAssertEqual(first.revision, 1)
+        XCTAssertEqual(second.revision, 1)
+        try assertSame(second.document, original)
+        await first.sync()
+        XCTAssertNil(first.issue)
+        XCTAssertEqual(first.revision, 2)
+        XCTAssertFalse(first.dirty)
+        await second.sync()
+        XCTAssertNil(second.issue)
+        XCTAssertEqual(second.revision, 2)
+        try assertSame(second.document, copy)
+        return copy
+    }
+
     func testPortableWorkspace() async throws {
         let env = ProcessInfo.processInfo.environment
-        guard let phase = env["CUMULUS_MOVE_PHASE"], ["origin", "free", "active", "revoked", "return"].contains(phase),
+        guard let phase = env["CUMULUS_MOVE_PHASE"],
+            ["origin", "free", "active", "revoked", "return", "desktop", "receive"].contains(phase),
             let mailPath = env["CUMULUS_LAB_MAIL"], let address = env["CUMULUS_MOVE_ADDRESS"],
             address.range(of: #"^test-[0-9a-f-]{36}@example\.com\z"#, options: .regularExpression) != nil,
             let publishable = env["CUMULUS_LAB_PUBLIC"],
@@ -81,11 +170,29 @@ import XCTest
             folder.deletingLastPathComponent().lastPathComponent.hasPrefix("cumulus-lab-") else {
             throw CumulusIssue.invalid
         }
-        let managed = phase != "origin" && phase != "return"
+        let managed = ["free", "active", "revoked"].contains(phase)
         let endpoint = try SyncEndpoint(
             url: "http://127.0.0.1:56286", publishable: publishable, mode: managed ? .managed : .selfHosted)
         let first = client(folder)
         await first.prepare()
+        if phase == "receive" {
+            try await signIn(first, endpoint, address, mail)
+            XCTAssertEqual(first.step, .unlockCopy)
+            let code = try String(contentsOf: folder.appendingPathComponent("reopen.key"), encoding: .utf8)
+            await first.openRemote(code: code)
+            let restored = try XCTUnwrap(first.document)
+            XCTAssertEqual(first.revision, 2)
+            XCTAssertEqual(restored.note, "Created on my server")
+            XCTAssertEqual(restored.notebook.goal.target, 8000)
+            let entries = try restored.notebook.book.rows
+            XCTAssertEqual(entries.count, 2)
+            XCTAssertTrue(entries.contains { $0.merchant == "Fictional shop" && $0.amount == -1275 })
+            XCTAssertTrue(entries.contains { $0.merchant == "Paper Store" && $0.amount == -4300 })
+            await first.closeAccount()
+            XCTAssertFalse(first.connected)
+            XCTAssertNil(first.document)
+            return
+        }
         if phase == "revoked" {
             try await signIn(first, endpoint, address, mail)
             XCTAssertEqual(first.access?.write, false)
@@ -110,7 +217,7 @@ import XCTest
         }
 
         var doc: CumulusDocument
-        if phase == "origin" {
+        if phase == "origin" || phase == "desktop" {
             doc = try CumulusDocument.empty(name: "Fictional household")
             let account = try XCTUnwrap(doc.notebook.portfolio.accounts.first?.id)
             try doc.addEntry(
@@ -148,6 +255,13 @@ import XCTest
         XCTAssertEqual(first.revision, 1)
         await first.setAutomatic(false)
 
+        if phase == "desktop" {
+            try Data(recovery.utf8).write(to: folder.appendingPathComponent("reopen.key"), options: .withoutOverwriting)
+            await first.disconnect()
+            XCTAssertFalse(first.connected)
+            return
+        }
+
         let second = client(folder)
         try await signIn(second, endpoint, address, mail)
         XCTAssertEqual(second.step, .unlockCopy)
@@ -162,7 +276,10 @@ import XCTest
             XCTAssertFalse(second.connected)
             XCTAssertFalse(first.connected)
         } else {
-            if phase == "origin" { try moveOut(pulled, folder) }
+            if phase == "origin" {
+                try moveOut(pulled, folder)
+                doc = try await checkLocalTransfer(first, second, original: pulled)
+            }
             await second.closeAccount()
             XCTAssertFalse(second.connected)
             await first.sync()

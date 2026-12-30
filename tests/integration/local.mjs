@@ -3,6 +3,7 @@ import { managed as managedInstall } from "../../operator/render.mjs";
 import { runWriter, tlsSettings } from "./database-tls.mjs";
 import { capture, recover, unpack } from "../../operator/snapshot.mjs";
 import { installOwner } from "./owner.mjs";
+import { runPhone } from "./phone.mjs";
 import fs from "node:fs";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { execFile, spawn, spawnSync } from "node:child_process";
@@ -54,9 +55,16 @@ const dedicated = sandbox || process.argv.includes("--dedicated");
 const tls = mode === "managed" && process.argv.includes("--writer");
 const native = process.argv.includes("--native");
 const move = process.argv.find((x) => x.startsWith("--move="))?.slice(7);
+const phone = move === "phone";
+const restore = process.argv.includes("--rehearse-restore");
+if (restore) {
+  assert(!native && !tls && !move);
+  assert(mode === "self_hosted" || (mode === "managed" && sandbox));
+}
+let phoneHandler;
 if (move !== undefined) {
   assert(process.platform === "darwin" && !native && !tls);
-  assert(["origin", "cloud", "return"].includes(move));
+  assert(["origin", "cloud", "return", "phone"].includes(move));
   assert(
     move === "cloud" ? mode === "managed" && sandbox : mode === "self_hosted",
   );
@@ -128,6 +136,7 @@ export const client = async () => {
   await c.connect();
   return c;
 };
+const workers = new Map(), stopping = new WeakSet();
 const spawnLab = (name, cmd, args = [], settings = {}) => {
   const fd = fs.openSync("logs/" + name + ".log", "a", 0o600);
   const task = spawn(cmd, args, {
@@ -140,9 +149,11 @@ const spawnLab = (name, cmd, args = [], settings = {}) => {
     },
     stdio: ["ignore", fd, fd],
   });
+  fs.closeSync(fd);
+  if (restore) workers.set(name, { child: task, cmd, args, settings });
   kids.push(task);
   task.once("exit", (code) => {
-    if (!shutting) {
+    if (!shutting && !stopping.has(task)) {
       console.log(name, "stopped", code);
       void finish(2);
     }
@@ -298,6 +309,9 @@ async function run() {
   };
   const proxy = createServer(async (req, res) => {
     try {
+      if (phoneHandler && req.url.startsWith("/_phone/")) {
+        return phoneHandler(req, res);
+      }
       if (req.url === "/mail.html") {
         res.writeHead(200, { "Content-Type": "text/html" });
         return res.end(template);
@@ -424,7 +438,7 @@ async function run() {
     await setupLab("--apply"); // Existing installations are idempotent.
     console.log("PASS guided install, public status and repeat install");
   }
-  await runChecks(checkOwner);
+  await runChecks(checkOwner, inspect);
   if (native && !process.exitCode) await nativeChecks();
   await finish(process.exitCode || 0);
 }
@@ -568,7 +582,7 @@ async function verifyMove({ exec, event, rpc, ack, read, ok }) {
   assert.equal(origin, "http://127.0.0.1:56286");
   const cloud = move === "cloud";
   assert.equal(sandbox, cloud);
-  if (move !== "origin") {
+  if (!phone && move !== "origin") {
     const payload = fs.readFileSync(0);
     assert(payload.length > 0 && payload.length < 64000);
     const { data, key } = JSON.parse(payload.toString());
@@ -589,7 +603,7 @@ async function verifyMove({ exec, event, rpc, ack, read, ok }) {
   async function exercise(phase) {
     const target = "CumulusMoveTests.testPortableWorkspace";
     const args = ["swift", "test", "-j", "2", "--filter", target];
-    if (phase !== "origin") args.push("--skip-build");
+    if (phase !== "origin" && phase !== "desktop") args.push("--skip-build");
     const options = {
       cwd: path.join(source, "app"),
       env: {
@@ -630,7 +644,14 @@ async function verifyMove({ exec, event, rpc, ack, read, ok }) {
     }
     console.log("PASS native device phase", phase);
   }
-  if (cloud) {
+  if (phone) {
+    await exercise("desktop");
+    await runPhone({
+      source, publishable: lab.publishable, email: account.email,
+      install: (handler) => { phoneHandler = handler; },
+    });
+    await exercise("receive");
+  } else if (cloud) {
     await exercise("free");
     ok((await read(account)).length === 0, "no upload before subscription");
     // This fixture stands in for the authorized billing writer AFTER receipt
@@ -697,15 +718,16 @@ async function verifyMove({ exec, event, rpc, ack, read, ok }) {
       "removed subscription binding",
     );
   }
-  if (move !== "return") {
+  if (!phone && move !== "return") {
     const data = fs.readFileSync("private/output.cmbackup").toString("base64");
     const key = fs.readFileSync("private/output.key", "utf8");
     fs.writeFileSync(3, JSON.stringify({ data, key }));
   }
 }
 
-async function runChecks(checkOwner) {
+async function runChecks(checkOwner, inspect) {
   const c = await client(), managed = mode === "managed";
+  let connected = true;
   const exec = (sql, params) => c.query(sql, params);
   const api = "/rest/v1/", table = api + "cumulus_workspaces";
   let count = 0;
@@ -848,8 +870,8 @@ async function runChecks(checkOwner) {
       ok(
         !await event({
           ...bill,
-          period_at: new Date(Date.now() - 30 * 86400_000).toISOString(),
-          event_at: new Date(Date.now() + 1000).toISOString(),
+          period_at: new Date(Date.parse(bill.period_at) - 30 * 86400_000).toISOString(),
+          event_at: new Date(Date.parse(bill.event_at) + 1000).toISOString(),
           is_revoked: true,
         }),
         "prior billing period cannot cancel a newer period",
@@ -1035,16 +1057,34 @@ async function runChecks(checkOwner) {
     } finally {
       await c.query("reset role");
     }
+    if (restore) {
+      const { rehearse } = await import("./restore.mjs");
+      await c.end();
+      connected = false;
+      await rehearse({
+        connect: client, retry, spawnLab, workers, stopping, login, request,
+        rpc, row, a, b, bill, managed, inspect, ok, change,
+        otherStore: rb.body.store_token,
+      });
+      console.log("PASS cold restore", mode, count, "real Auth + REST checks");
+      return;
+    }
     if (managed) {
-      ok(await event({ ...bill, is_revoked: true }), "refund");
-      ok(!await event(bill), "stale update cannot undo refund");
-      ok(
-        !await event({
-          ...bill,
-          event_at: new Date(Date.now() - 5000).toISOString(),
-        }),
-        "replay rejected",
-      );
+      // Receipt ordering belongs to the signed events. A fresh wall-clock
+      // value minus five seconds becomes a *newer* event on a busy runner.
+      const signed = Date.parse(bill.event_at);
+      const at = (offset) => new Date(signed + offset).toISOString();
+      const refund = { ...bill, is_revoked: true };
+      ok(await event(refund), "refund");
+      ok(await event(refund), "duplicate refund is idempotent");
+      ok(!await event(bill), "equal timestamp cannot undo refund");
+      ok(!await event({ ...bill, event_at: at(-5000) }), "replay rejected");
+      ok(!(await rpc("status", a.token)).body.write, "refund still applies");
+      // A newer verified update in the same period may reverse a refund.
+      ok(await event({ ...bill, event_at: at(1) }), "newer update");
+      ok(!await event(refund), "old refund cannot supersede newer state");
+      ok((await rpc("status", a.token)).body.write, "newer state retained");
+      ok(await event({ ...refund, event_at: at(2) }), "subsequent refund");
       ok(!(await rpc("status", a.token)).body.write, "grant removed");
       ok(
         noRows(await row(a.token, "PATCH", "", change(3))),
@@ -1148,11 +1188,11 @@ async function runChecks(checkOwner) {
       "assertions:",
       e.name,
       e.code,
-      e.stack?.match(/(?:owner|local)\.mjs:\d+:\d+/g),
+      e.stack?.match(/(?:owner|local|restore)\.mjs:\d+:\d+/g),
     );
     process.exitCode = 1;
   } finally {
-    await c.end();
+    if (connected) await c.end();
   }
 }
 run().catch((e) => {

@@ -28,9 +28,13 @@ Cumulus wertet Kontoauszüge aus, zeigt Veränderungen und testet Sparpläne anh
 
 ## Du bestimmst den Speicherort
 
+Wähle beim Export im persönlichen Bereich **Journal** und dann ein Konto. Öffne die JSON-Datei im [Offline-Reader](journal/). So kannst du die Monatsbeträge auch ohne Cumulus prüfen. Konto- und Händlernamen fehlen bewusst. Einzelne Zahlungen können trotzdem erkennbar sein. Für den Umzug mit allen Plänen nimm die verschlüsselte Sicherung.
+
 Lokal ist Cumulus kostenlos und ohne Konto nutzbar. Auch für den [Abgleich über dein eigenes Supabase-Projekt](docs/self-hosting.de.md) zahlst du nichts an Cumulus. Es können Kosten bei deinem Anbieter anfallen. Für **Cumulus Cloud** sind 2,99 € monatlich für den Betrieb vorgesehen. Registrierung und Verkauf sind geschlossen. [Kalkulation](docs/pricing.md)
 
 Der Inhalt deines persönlichen Bereichs wird vor dem Abgleich verschlüsselt. Der Betreiber sieht unter anderem Konto-, Größen- und Zugriffsmetadaten. Sichere Schlüssel und verschlüsselte Datei getrennt und teste die Wiederherstellung. CSV und JSON liegen unverschlüsselt vor. Ein KI-Client kann freigegebene Ergebnisse an seinen Anbieter weiterleiten. Ein Widerruf löscht bereits übermittelte Antworten nicht. Für den optionalen separaten Betreiberdienst gelten andere Zugriffsrechte.
+
+**Zweites Gerät verbinden** · Ab Version 0.6.1 kannst du die Serveradresse und den öffentlichen Schlüssel als Einrichtungsdatei mitnehmen. Vergleiche die Adresse vor dem Verbinden. Melde dich auf dem zweiten Gerät an und gib den Wiederherstellungsschlüssel separat ein. [Anleitung](docs/self-hosting.de.md#5-zweites-gerät-prüfen)
 
 ## Selbst bauen und prüfen
 

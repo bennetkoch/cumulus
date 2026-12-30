@@ -62,7 +62,7 @@ extension View {
     func cloudInput() -> some View {
         self.textFieldStyle(.plain).padding(.vertical, 12).padding(.horizontal, 14)
             .background(.background.opacity(0.7), in: RoundedRectangle(cornerRadius: 13))
-            .overlay { RoundedRectangle(cornerRadius: 13).stroke(.secondary.opacity(0.25), lineWidth: 0.8) }
+            .overlay { RoundedRectangle(cornerRadius: 13).stroke(.secondary.opacity(0.25), lineWidth: 0.8).allowsHitTesting(false) }
             .autocorrectionDisabled()
             #if os(iOS)
                 .textInputAutocapitalization(.never)
@@ -82,6 +82,9 @@ public struct CumulusConnection: View {
     @State private var code = ""
     @State private var key = ""
     @State private var confirmKey = ""
+    private enum Input: Hashable { case url, publicKey, address, code, confirmKey, key }
+    @FocusState private var activeField: Input?
+    @State private var fileStage = ServerSettingsStage.idle
     @State private var check: SyncEndpoint?
     @State private var pending: SyncEndpoint?
     @State private var busy = false
@@ -187,108 +190,139 @@ public struct CumulusConnection: View {
                     primaryButton: .destructive(Text(cm("Confirm", "Bestätigen"))) { execute(choice) },
                     secondaryButton: .cancel(Text(cm("Cancel", "Abbrechen"))))
             }
+            #if os(iOS)
+            // The server form is taller than the verified view. Move focus
+            // with the active step, so the scroll view reveals its input
+            // even if the previous form was near the bottom of the sheet.
+            .onChange(of: check?.origin) { _, server in
+                if server != nil && pending == nil { activeField = .address }
+            }
+            .onChange(of: pending?.origin) { _, challenge in
+                if challenge != nil { activeField = .code }
+            }
+            #endif
             .onChange(of: model.locked) { _, locked in
                 if locked {
+                    url = ""
+                    publicKey = ""
                     reset()
                     confirm = nil
                     viewKey = false
                 }
             }
-            .onDisappear { reset() }
+            .onDisappear {
+                reset()
+                publicKey = ""
+                url = ""
+            }
     }
     private var chooseHost: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(cm("Keep your devices in sync", "Geräte synchronisieren")).font(.title2.bold()).tracking(-0.5)
-            Text(
-                cm(
-                    "Choose where to keep your encrypted workspace. You can move it later.",
-                    "Wähle den Speicherort für deinen verschlüsselten Bereich. Du kannst ihn später wechseln.")
-            )
-            .font(.subheadline).foregroundStyle(skin.quiet)
-            Picker(cm("Hosting", "Betrieb"), selection: $host) {
-                Text(cm("My server", "Eigener Server")).tag(CumulusHost.selfHosted)
-                Text("Cumulus Cloud").tag(CumulusHost.managed)
-            }.pickerStyle(.segmented).onChange(of: host) { _, _ in reset() }
-            if host == .selfHosted {
-                VStack(alignment: .leading, spacing: 12) {
-                    Label(cm("Your own Supabase", "Dein eigenes Supabase"), systemImage: "server.rack").font(
-                        .headline)
-                    Text(
-                        cm(
-                            "Free from Cumulus. Your host may charge for usage.",
-                            "Für Cumulus zahlst du nichts. Dein Anbieter kann Nutzungskosten berechnen.")
-                    ).font(.footnote)
-                    DisclosureGroup(cm("Set up a new project", "Neues Projekt einrichten")) {
-                        VStack(alignment: .leading, spacing: 11) {
-                            Link(
-                                cm("1. Create a dedicated project", "1. Eigenes Projekt erstellen"),
-                                destination: URL(string: "https://supabase.com/dashboard/new")!)
-                            Text(
-                                cm(
-                                    "2. Run the guided installer on your computer. It checks the project and installs the schema.",
-                                    "2. Starte den Einrichtungsassistenten am Computer. Er prüft das Projekt und installiert das Schema."
-                                ))
-                            Link(
-                                cm("Open the installation guide", "Installationsanleitung öffnen"),
-                                destination: URL(
-                                    string: "https://github.com/bennetkoch/cumulus/blob/main/docs/self-hosting.md")!
-                            )
-                            Text(
-                                cm(
-                                    "3. Use {{ .Token }} in both confirmation and magic-link emails. Use your own SMTP for external users.",
-                                    "3. Nutze {{ .Token }} in Bestätigung und Magic Link. Für externe Nutzer brauchst du einen eigenen Mailversand."
-                                ))
-                            Text(
-                                cm(
-                                    "4. Copy the URL and publishable key. Keep administrator credentials out of the app.",
-                                    "4. Kopiere URL und öffentlichen Schlüssel. Admin-Zugangsdaten gehören nicht in die App."
-                                ))
-                        }.font(.subheadline).padding(.vertical, 8)
-                    }
-                    TextField(cm("Project URL or ID", "Projekt-URL oder ID"), text: $url)
-                        .cloudInput().accessibilityLabel(cm("Project URL or ID", "Projekt-URL oder ID"))
-                        .accessibilityIdentifier("self-url")
-                    SecureField("sb_publishable_…", text: $publicKey).cloudInput().accessibilityLabel(
-                        cm("Publishable key", "Öffentlicher Schlüssel")
-                    ).accessibilityIdentifier("self-key")
-                }.cloudSurface().onChange(of: url) { _, _ in
-                    check = nil
-                    pending = nil
-                }.onChange(of: publicKey) { _, _ in
-                    check = nil
-                    pending = nil
-                }
+            if let check {
+                Label(cm("Server reachable", "Server erreichbar"), systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(skin.accent)
+                Text(verbatim: check.origin).font(.system(.callout, design: .monospaced))
+                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    .accessibilityIdentifier("checked-server")
+                Button(cm("Change server", "Server wechseln")) { reset() }
+                    .frame(minHeight: 44).accessibilityIdentifier("change-server")
             } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label(cm("Hosting by Cumulus", "Betrieb durch Cumulus"), systemImage: "icloud").font(.headline)
-                    Text(
-                        cm(
+                if managed != nil && !fileStage.active {
+                    Picker(cm("Hosting", "Betrieb"), selection: $host) {
+                        Text(cm("My server", "Eigener Server")).tag(CumulusHost.selfHosted)
+                        Text("Cumulus Cloud").tag(CumulusHost.managed)
+                    }.pickerStyle(.segmented).onChange(of: host) { _, _ in reset() }
+                }
+                if host == .selfHosted {
+                    ownServer
+                } else if managed != nil {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label(cm("Hosting by Cumulus", "Betrieb durch Cumulus"), systemImage: "icloud").font(.headline)
+                        Text(cm(
                             "Your subscription pays for hosting and sync. Offline tools stay free.",
                             "Dein Abo finanziert Hosting und Sync. Offline-Werkzeuge bleiben kostenlos."))
-                    if managed == nil { Text(CumulusIssue.noCloud.text).foregroundStyle(skin.quiet) }
-                }.cloudSurface()
-            }
-            if let check {
-                Label(cm("Ready · ", "Bereit · ") + check.host, systemImage: "checkmark.circle.fill")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(skin.accent)
-            } else if host == .selfHosted || managed != nil {
-                Button(cm("Test connection", "Verbindung prüfen")) {
-                    run {
-                        let endpoint: SyncEndpoint
-                        if host == .selfHosted {
-                            endpoint = try SyncEndpoint(url: url, publishable: publicKey)
-                        } else if let managed {
-                            endpoint = managed
-                        } else {
-                            throw CumulusIssue.noCloud
+                    }.cloudSurface()
+                }
+                if !fileStage.active {
+                    Button(cm("Test connection", "Verbindung prüfen")) {
+                        run {
+                            let endpoint: SyncEndpoint
+                            if host == .selfHosted {
+                                endpoint = try SyncEndpoint(url: url, publishable: publicKey)
+                            } else if let managed {
+                                endpoint = managed
+                            } else {
+                                throw CumulusIssue.noCloud
+                            }
+                            _ = try await CumulusAPI(endpoint).status()
+                            check = endpoint
                         }
-                        _ = try await CumulusAPI(endpoint).status()
-                        check = endpoint
-                    }
-                }.cloudPrimary().controlSize(.large).accessibilityIdentifier("test-connection")
+                    }.cloudPrimary().controlSize(.large).accessibilityIdentifier("test-connection")
+                }
             }
         }
     }
+
+    // The default empty-field tint disappears on a bright sky. Keep the
+    // localized label available to VoiceOver after a value has been entered.
+    private func hint(_ text: String) -> Text {
+        Text(verbatim: text).foregroundColor(skin.quiet)
+    }
+
+    // A secure single-line field cannot wrap at large text sizes. Keep
+    // its purpose visible even after an import or a paste.
+    private func credentialRow<Field: View>(_ title: String, @ViewBuilder field: () -> Field) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: title).font(.footnote.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+            field().accessibilityLabel(Text(verbatim: title))
+        }
+    }
+
+    private var ownServer: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(cm("Your own Supabase", "Dein eigenes Supabase"), systemImage: "server.rack").font(.headline)
+            Text(cm(
+                "Cumulus encrypts your data on this device. Your host may charge for storage.",
+                "Cumulus verschlüsselt deine Daten auf diesem Gerät. Dein Anbieter kann Speicherkosten berechnen."
+            )).font(.footnote).fixedSize(horizontal: false, vertical: true)
+            Link(destination: CumulusPage.setup.url) {
+                Label(cm("Set up a new project", "Neues Projekt einrichten"), systemImage: "arrow.up.right.square")
+                    .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
+            }.accessibilityIdentifier("server-guide")
+            ServerSettingsImport(stage: $fileStage) { endpoint in
+                reset()
+                url = endpoint.origin
+                publicKey = endpoint.publishable
+            }
+            if !fileStage.active {
+                Divider()
+                credentialRow(cm("Project URL or ID", "Projekt-URL oder ID")) {
+                    TextField("", text: $url, prompt: hint("https://"))
+                        .focused($activeField, equals: .url)
+                        .cloudInput().accessibilityIdentifier("self-url")
+                    #if os(iOS)
+                        .keyboardType(.URL).submitLabel(.next)
+                        .onSubmit { activeField = .publicKey }
+                    #endif
+                }
+                credentialRow(cm("Publishable key", "Öffentlicher Schlüssel")) {
+                    SecureField("", text: $publicKey)
+                        .focused($activeField, equals: .publicKey)
+                        .cloudInput().accessibilityIdentifier("self-key")
+                    #if os(iOS)
+                        .submitLabel(.done).onSubmit { activeField = nil }
+                    #endif
+                }
+                Text(cm(
+                    "Find it under API Keys in your project. Never paste an admin or secret key.",
+                    "Du findest ihn im Projekt unter „API Keys“. Füge hier niemals einen geheimen Schlüssel oder Admin-Zugang ein."
+                )).font(.footnote).foregroundStyle(skin.quiet).fixedSize(horizontal: false, vertical: true)
+            }
+        }.cloudSurface()
+    }
+
     private func auth(_ e: SyncEndpoint) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(cm("Verify your email", "E-Mail bestätigen")).font(.headline)
@@ -298,22 +332,38 @@ public struct CumulusConnection: View {
                     "Du erhältst einen Code per E-Mail. Beim Fortfahren wird bei Bedarf ein Konto auf diesem Server erstellt."
                 )
             ).font(.footnote)
-            TextField(cm("Email address", "E-Mail-Adresse"), text: $address).cloudInput()
+            TextField(cm("Email address", "E-Mail-Adresse"), text: $address,
+                prompt: hint(cm("Email address", "E-Mail-Adresse")))
+                .focused($activeField, equals: .address).cloudInput()
                 #if os(iOS)
                     .keyboardType(.emailAddress).textContentType(.emailAddress)
+                    .submitLabel(.done).onSubmit { activeField = nil }
                 #endif
                 .accessibilityIdentifier("sync-email").disabled(pending != nil)
             if let pending {
-                SecureField(cm("Email code", "E-Mail-Code"), text: $code)
+                SecureField(cm("Email code", "E-Mail-Code"), text: $code,
+                    prompt: hint(cm("Email code", "E-Mail-Code")))
+                    .focused($activeField, equals: .code)
                     .cloudInput()
                     #if os(iOS)
                         .keyboardType(.numberPad).textContentType(.oneTimeCode)
+                        .toolbar {
+                            ToolbarItemGroup(placement: .keyboard) {
+                                if activeField == .code {
+                                    Spacer()
+                                    Button(cm("Done", "Fertig")) { activeField = nil }
+                                        .accessibilityIdentifier("dismiss-code-keyboard")
+                                }
+                            }
+                        }
                     #endif
                     .accessibilityIdentifier("sync-code")
                 Button(cm("Verify and connect", "Bestätigen und verbinden")) {
                     run {
                         if await model.connect(to: pending, address: address, code: code) {
                             reset()
+                            url = ""
+                            publicKey = ""
                             relogin = false
                         }
                     }
@@ -360,6 +410,9 @@ public struct CumulusConnection: View {
             }
             Button(cm("Sync now", "Jetzt abgleichen")) { run { await model.sync() } }
                 .buttonStyle(.bordered).controlSize(.large).accessibilityIdentifier("sync-now")
+            if let endpoint = model.endpoint, let file = try? ServerSettingsFile(sharing: endpoint) {
+                ServerSettingsExport(settings: file)
+            }
         }.cloudSurface()
         switch model.step {
         case .connected:
@@ -391,7 +444,9 @@ public struct CumulusConnection: View {
                             "Speichere ihn im Passwortmanager, getrennt von Backups. Wir können ihn nicht wiederherstellen."
                         ))
                     display(secret)
-                    SecureField(cm("Last six characters", "Letzte sechs Zeichen"), text: $confirmKey).cloudInput()
+                    SecureField(cm("Last six characters", "Letzte sechs Zeichen"), text: $confirmKey,
+                        prompt: hint(cm("Last six characters", "Letzte sechs Zeichen")))
+                        .focused($activeField, equals: .confirmKey).cloudInput()
                     Button(cm("I saved it · Start sync", "Gesichert · Sync starten")) {
                         run {
                             await model.keyConfirmed(confirmKey)
@@ -408,7 +463,9 @@ public struct CumulusConnection: View {
                     cm(
                         "Enter the recovery key from your other device. This key stays on this device.",
                         "Gib den Schlüssel vom anderen Gerät ein. Der Schlüssel bleibt auf diesem Gerät."))
-                SecureField("CMK1-…", text: $key).cloudInput()
+                SecureField(cm("Recovery key", "Wiederherstellungsschlüssel"), text: $key,
+                    prompt: hint("CMK1-"))
+                    .focused($activeField, equals: .key).cloudInput()
                 Button(cm("Open encrypted copy", "Verschlüsselte Kopie öffnen")) {
                     if model.document != nil { confirm = .replace } else { execute(.replace) }
                 }.cloudPrimary()
@@ -529,6 +586,8 @@ public struct CumulusConnection: View {
         }.fixedSize(horizontal: false, vertical: true)
     }
     private func reset() {
+        activeField = nil
+        fileStage = .idle
         address = ""
         code = ""
         key = ""
@@ -541,6 +600,9 @@ public struct CumulusConnection: View {
     }
     private func run(_ f: @escaping @MainActor () async throws -> Void) {
         guard !busy else { return }
+        // Release the outgoing field before the scroll view shrinks to the
+        // next step, including with the on-screen keyboard open.
+        activeField = nil
         busy = true
         warning = nil
         model.dismissIssue()

@@ -66,6 +66,8 @@ def inspect(name, data, depth=0):
         "app/examples/bank.csv", "app/examples/normalize.csv"
     }:
         issues.add(("unreviewed statement", name))
+    if name.lower().endswith(".json") and b"cumulus.setup.v1" in data:
+        issues.add(("server setup file", name))
     digest = hashlib.sha256(data).digest()
     if digest in checked:
         return

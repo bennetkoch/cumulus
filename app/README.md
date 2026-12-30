@@ -1,6 +1,6 @@
 # Cumulus for Mac and iPhone
 
-The Apple clients share [KonturCore](Sources/KonturCore/). **Kontur** survives in the Swift package, executable, Xcode scheme and some earlier protocol names. Use the [top-level guide](../README.md) for 0.6.0.
+The Apple clients share [KonturCore](Sources/KonturCore/). **Kontur** survives in the Swift package, executable, Xcode scheme and some earlier protocol names. Use the [top-level guide](../README.md) for the current release.
 
 - [Build, run and test](../docs/development.md)
 - [Configure your server](../docs/self-hosting.md) · [Auf Deutsch](../docs/self-hosting.de.md)

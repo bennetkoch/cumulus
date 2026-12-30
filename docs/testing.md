@@ -43,19 +43,25 @@ Use a non-root account on a Unix-like host. Put PostgreSQL `initdb` and `postgre
 npm run test:integration
 npm run test:dedicated
 npm run test:writer
+npm run test:restore
 npm run test:native
 npm run test:move
+npm run test:phone
 ```
 
 | Command | Verifies |
 | --- | --- |
 | `test:integration` | Real setup CLI via `--pg`, public status and repeat install. Independent users on self-hosted and managed schemas, synthetic owner compatibility, row and column boundaries, session invalidation, revisions, backup recovery and deletion. |
-| `test:dedicated` | Clean, distinct Production-mode and Sandbox-mode test installations. Only synthetic local entitlements are used. |
+| `test:dedicated` | Clean, distinct Production-mode and Sandbox-mode test installations. Uses synthetic local entitlements. Tests duplicate refunds, same-time and older updates, a newer reversal and the next revocation in signed-event order. |
 | `test:writer` | Local TLS database, dedicated billing role, Deno verifier wiring and the gateway. No real Apple receipt or charge. |
+| `test:restore` | With fictional users on self-hosted and managed Sandbox installations, stop all database clients, copy a closed PostgreSQL cluster and simulate a later logout, account deletion and managed refund. Restore to a new directory with Auth and REST offline. Reconcile those events before reconnecting, reject stale access and refresh tokens, and recover the other user's original document with a new email login. |
 | `test:native` | macOS with Swift 6. Starts a disposable self-hosted backend, then runs the Swift device and transfer suites against it. Exercises two clients, lost writes, recovery keys and the Node-to-Swift rescue format. |
-| `test:move` | macOS with Swift 6. Moves a fictional workspace from self-hosting to a managed test installation and back to a third independent project. Checks email sign-in, a second device, revocation, offline edits, export and account deletion. |
+| `test:move` | macOS with Swift 6. Moves a fictional workspace from self-hosting to a managed test installation and back to a third independent project. Checks email sign-in, a second device, revocation, offline edits, export and account deletion. While connected, it also copies the bundled owner report, waits through the automatic sync interval and verifies that the second client cannot see the change until a manual sync. |
+| `test:phone` | Starts a local self-hosted project. The shipping Swift controller on Mac uploads a sample entry. The iPhone UI signs in, opens it, adds a second entry, syncs and locks on restart. A fresh Mac profile verifies both entries and the plan, then deletes the test account. |
 
-The [Linux job](../.github/workflows/checks.yml) runs the three platform-independent suites on every push to main and pull request. To repeat it after installing the Node dependencies, run `bash tests/integration/linux.sh` as a non-root user on Linux x86-64 with PostgreSQL and its contrib extensions, Node, Deno, curl, OpenSSL, tar and xz. The [script](../tests/integration/linux.sh) downloads the official Auth and PostgREST release archives, verifies both SHA-256 digests before extraction, and deletes its private tool directory on exit. The two native suites still require a Mac.
+The [iPhone round trip](../tests/integration/phone.mjs) needs Xcode, an installed iOS simulator and the same binaries as the other lab tests. Run it explicitly. It builds a separate Debug test target, provisions a fresh simulator and checks the XCTest summary. Only the test runner receives a one-time capability for an example.com identity on loopback. No test hooks are added to the release clients. Never upload test logs or result bundles with generated codes. Simulated unlocking cannot verify physical Face ID.
+
+The [Linux job](../.github/workflows/checks.yml) runs the three platform-independent suites on every push to main and pull request. To repeat it after installing the Node dependencies, run `bash tests/integration/linux.sh` as a non-root user on Linux x86-64 with PostgreSQL and its contrib extensions, Node, Deno, curl, OpenSSL, tar and xz. The [script](../tests/integration/linux.sh) downloads the official Auth and PostgREST release archives, verifies both SHA-256 digests before extraction, and deletes its private tool directory on exit. The three native suites still require a Mac.
 
 [The harness](../tests/integration/local.mjs) uses a temporary cluster, fresh test secrets, an isolated data directory and a loopback SMTP sink. It renders the [distributed email template](../supabase/templates/code.html) for both signup and returning users through Supabase Auth and verifies the English and German instructions and one usable numeric code. Only the synthetic recipient and code are kept for the test clients. It checks that the connected database belongs to the lab. The optional owner fixture is synthetic. The harness never needs `supabase link` or a production URL. A successful lab run doesn't verify a cloud provider's actual proxy, Auth configuration, quotas or email delivery.
 
@@ -79,7 +85,7 @@ python3 scripts/test-iphone.py store
 python3 scripts/test-iphone.py ui
 ```
 
-The [iPhone workflow](../.github/workflows/iphone.yml) uses GitHub's standard `macos-26` image, preferring Xcode 26.6, the release toolchain. The iOS 26.2 runtime supports the local StoreKit tests. The UI tests use the latest compatible runtime, such as 26.5. Xcode 27.2 reported an incompatible simulator target when loading the local Swift package in CI. Treat that combination as unverified. Each suite uses a newly created simulator matching the installed SDK. The script checks the XCTest result bundle for missing, skipped or failing tests, then removes only the simulator it created. The StoreKit suite uses Apple's local Xcode environment and a fictional product. It checks price, purchase, reading back the entitlement, refusal while signed out, cancellation through the paid period, expiry and refund. It avoids simulator runtimes 26.3 through 26.5 due to the [SKTestSession connection problem](https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-26_6-release-notes). If no supported runtime is installed, it stops without altering any device. Choose an installed iOS 26.6 or later runtime, or iOS 26.2. The `check` command tests runtime selection and result handling only.
+The [iPhone workflow](../.github/workflows/iphone.yml) uses GitHub's standard `macos-26` image, preferring Xcode 26.6, the release toolchain. The iOS 26.2 runtime supports the local StoreKit tests. The UI tests use the latest compatible runtime, such as 26.5. Building directly against a simulator UUID produced incompatible Swift modules on hosted runners with multiple architectures. The script now compiles the package and test host for a single architecture on the generic simulator, then runs the resulting plan on a newly created device. It uses the SDK and CPU of the selected Xcode installation and host. The script checks the XCTest result bundle for missing, skipped or failing tests, then removes only the simulator it created. The StoreKit suite uses Apple's local Xcode environment and a fictional product. It checks price, purchase, reading back the entitlement, refusal while signed out, cancellation through the paid period, expiry and refund. It avoids simulator runtimes 26.3 through 26.5 due to the [SKTestSession connection problem](https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-26_6-release-notes). If no supported runtime is installed, it stops without altering any device. Choose an installed iOS 26.6 or later runtime, or iOS 26.2. The `check` command tests runtime selection and result handling only.
 
 For a manual iPhone UI test choose an installed simulator in Xcode. Run only `CumulusUITests` on a dedicated test simulator. For example, from app/ with a matching runtime installed,
 
@@ -88,6 +94,8 @@ xcodebuild test -project Phone/KonturPhone.xcodeproj -scheme KonturPhone \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \
   -parallel-testing-enabled NO -only-testing:CumulusUITests
 ```
+
+With `CUMULUS_INTEROP=1`, Swift tests also review both fictional Finanze and Open Banking Rails fixtures, read the resulting CSV through the native importer, export the selected account as a personal journal and compare it with the independent JavaScript reader. They check each row, the monthly amounts and the exclusions. No request goes to either provider.
 
 Check the sample, English/German navigation, month picker, invalid connection, explicit sharing, local entry and restart lock. The Debug simulator fixture has an isolated scope and simulated authorization. It cannot establish real Face ID or physical-device security. The accessibility suite records system findings and measures rendered label pixels when the simulator reports low contrast on gradients. Inspect retained attachments and run manual VoiceOver, Dynamic Type, reduced transparency and high contrast checks. A passing numerical result alone doesn't prove universal accessibility.
 

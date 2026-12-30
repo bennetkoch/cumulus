@@ -73,6 +73,22 @@ public enum Journal {
     public static func encodeLocal(_ notebook: Notebook, all: Bool = false, asOf: String,
                                    json: Bool = true, names: Bool = false) throws -> Data {
         let selected = try localAccounts(notebook, all: all)
+        return try journalRows(selected, asOf: asOf, json: json, names: names)
+    }
+
+    /// The personal device UI must opt into one account. It never uses the
+    /// reader's delegated access or puts identity, merchant names or notes
+    /// in this file. Amounts and dates still need a plaintext warning.
+    static func personal(_ document: CumulusDocument, account id: UUID, asOf: String) throws -> Data {
+        _ = try document.validated()
+        guard try Importer.day(asOf) == asOf,
+            let selected = document.notebook.scoped.accounts.first(where: { $0.id == id }),
+            !selected.book.rows.isEmpty
+        else { throw SharedIssue.input }
+        return try journalRows([selected], asOf: asOf, json: true, names: false)
+    }
+
+    private static func journalRows(_ selected: [Account], asOf: String, json: Bool, names: Bool) throws -> Data {
         var records = [Payload]()
         for (index, account) in selected.enumerated() {
             let alias = "account_\(index + 1)"

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { connection, install, target, testPublic } from "../scripts/setup.mjs";
+import { connection, install, saveSetup, setupFile, target, testPublic } from "../scripts/setup.mjs";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 test("explicit destination and credentials", () => {
   assert.equal(target("a".repeat(20)), "a".repeat(20));
   for (
@@ -57,4 +60,50 @@ test("a public connection test rejects privileged input before using the network
   ) {
     await assert.rejects(testPublic(url, "sb_publishable_" + "x".repeat(25)));
   }
+});
+
+test("device setup matches native bytes and excludes private material", () => {
+  const url = "https://sync.example.invalid:8443";
+  const key = "sb_publishable_" + "a".repeat(32);
+  assert.equal(
+    setupFile(url + "/", key),
+    '{"format":"cumulus.setup.v1","origin":"' + url + '","publishable":"' + key + '"}\n',
+  );
+  for (const bad of [
+    "https://user@sync.example.invalid", "https://evil.invalid/#host",
+    "https://sync.example.invalid/route", "https://sync.example.invalid?auth",
+    "https://sync.example.invalid%2fother.invalid", "http://127.0.0.1:56286",
+    "https://sync.example.invalid:0", "https://test..invalid", "file:///tmp/server",
+  ]) assert.throws(() => setupFile(bad, key));
+  for (const bad of ["sb_secret_" + "x".repeat(30), "a.b.c", key + ".test.test", key + "\n", null]) {
+    assert.throws(() => setupFile(url, bad));
+  }
+});
+
+test("export waits for a successful public check and refuses overwrite", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "cumulus-settings-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const file = join(directory, "Setup.json");
+  const url = "https://sync.example.invalid";
+  const key = "sb_publishable_" + "c".repeat(32);
+  let mode = "managed", requests = 0;
+  t.mock.method(globalThis, "fetch", async (destination, options) => {
+    requests++;
+    assert.equal(destination.href, url + "/rest/v1/rpc/cumulus_status");
+    assert.equal(options.headers.apikey, key);
+    assert.equal(options.redirect, "error");
+    assert.equal(options.body, "{}");
+    return Response.json({ mode, version: 1, write: false, registered: false, store_token: null });
+  });
+  await assert.rejects(saveSetup(file, url, "sb_secret_" + "example"));
+  await assert.rejects(saveSetup(file + ".bad", url, key));
+  assert.equal(requests, 0);
+  await assert.rejects(saveSetup(file, url, key));
+  await assert.rejects(stat(file), { code: "ENOENT" });
+  mode = "self_hosted";
+  await saveSetup(file, url, key);
+  if (process.platform !== "win32") assert.equal((await stat(file)).mode & 0o077, 0);
+  await assert.rejects(saveSetup(file, url, key + "x"));
+  assert.equal(await readFile(file, "utf8"), setupFile(url, key));
+  assert.equal(requests, 3);
 });

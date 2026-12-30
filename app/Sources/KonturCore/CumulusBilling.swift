@@ -154,7 +154,7 @@ import SwiftUI
                             string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
                     Link(
                         cm("Privacy", "Datenschutz"),
-                        destination: URL(string: "https://bennetkoch.github.io/kontur-mac/privacy/")!)
+                        destination: CumulusPage.privacy.url)
                 }.font(.footnote)
             }
             .disabled(store.waiting)

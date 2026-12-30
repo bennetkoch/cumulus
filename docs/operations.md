@@ -40,6 +40,16 @@ Local StoreKit tests are insufficient evidence of Sandbox or production purchase
 
 Schedule encrypted, access-controlled database and Auth backups appropriate to the host. Capture configuration, schema, privileges, functions, infrastructure and any separate Storage objects. Check provider retention and restoration scope. Practice recovery to a separate, isolated database with outbound mail, webhooks and scheduled jobs disabled. Treat snapshots as personal data. Define access, retention, on-call, user notice, deletion replay and maximum tolerated data loss. A conservative starting objective is one verified backup per day and a monthly restore rehearsal. This is an operating target, not a guarantee.
 
+### Rehearse a recovery
+
+Run `npm run test:restore` with the [local test prerequisites](testing.md). The [exercise](../tests/integration/restore.mjs) uses private temporary directories, synthetic identities and the same PostgreSQL build throughout. It never accepts a project URL or a backup from a user. It shows why reopening a restored database as soon as it starts can reverse account deletions, revive sessions and restore refunded access.
+
+For a real incident, keep external traffic, mail, replication and background jobs disconnected. Verify backup provenance, database and extension compatibility, configuration, privileges, and the integrity of the deletion and provider event logs. Reconcile account and document deletions through the approved platform procedures, invalidate affected sessions and outstanding authentication challenges, and verify entitlements against the store before reopening. If the event history is incomplete, keep the restored environment isolated. Repeat the two-user and catalog checks on the target, record the recovery point and elapsed time, and obtain an independent review.
+
+The lab models two known accounts and explicit events in memory. It does not implement a production event log or back up a running database. A full host restore must also cover the provider control plane, Auth configuration, third-party credentials, any object storage and all other connected services. Never copy a live PostgreSQL directory as a backup.
+
+### Recover one encrypted document
+
 [The small-host snapshot tool](../operator/snapshot.mjs) provides **additional** offline recovery of encrypted personal rows up to a 128 MiB archive. It does not back up Auth, billing, owner-service data or recovery keys. It runs a repeatable, read-only database transaction and fails if RLS would filter rows. Use a separate controlled backup identity, a verified TLS connection as in [setup](self-hosting.md), and protected directories outside the source tree. The snapshot key is separate from document keys. Supply the following variables through your protected job configuration.
 
 ```sh

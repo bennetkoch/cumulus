@@ -6,6 +6,14 @@ struct DataPhone: View {
     @EnvironmentObject var model: CumulusController
     @Environment(\.konturPalette) var skin
     let s: MobileSnapshot
+    private var workspaceSummary: String {
+        if s.isDemo { return cm("Fictional entries", "Fiktive Buchungen") }
+        let accounts = s.notebook.portfolio.accounts.count
+        let entries = s.notebook.portfolio.count
+        let accountUnit = accounts == 1 ? cm("account", "Konto") : cm("accounts", "Konten")
+        let entryUnit = entries == 1 ? cm("entry", "Buchung") : cm("entries", "Buchungen")
+        return "\(accounts) \(accountUnit) · \(entries) \(entryUnit)"
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 10) {
@@ -18,15 +26,9 @@ struct DataPhone: View {
                                 : cm("Personal workspace", "Persönlicher Bereich")
                         )
                         .font(.headline)
-                        Text(
-                            s.isDemo
-                                ? cm("Fictional entries", "Fiktive Buchungen")
-                                : cm(
-                                    "\(s.notebook.portfolio.accounts.count) accounts · \(s.notebook.portfolio.count) entries",
-                                    "\(s.notebook.portfolio.accounts.count) Konten · \(s.notebook.portfolio.count) Buchungen"
-                                )
-                        )
-                        .font(.footnote).foregroundStyle(skin.quiet)
+                        Text(verbatim: workspaceSummary)
+                            .font(.footnote).foregroundStyle(skin.quiet)
+                            .accessibilityIdentifier("workspace-count")
                     }
                 }
                 if s.isDemo {
@@ -97,11 +99,11 @@ struct DataPhone: View {
                     .font(.subheadline).frame(minHeight: 44).contentShape(Rectangle())
             }
             HStack {
-                Link(destination: URL(string: "https://bennetkoch.github.io/kontur-mac/privacy/")!) {
+                Link(destination: CumulusPage.privacy.url) {
                     Text(cm("Privacy", "Datenschutz")).frame(minWidth: 52, minHeight: 44).contentShape(Rectangle())
                 }
                 Spacer()
-                Link(destination: URL(string: "https://bennetkoch.github.io/kontur-mac/support/")!) {
+                Link(destination: CumulusPage.support.url) {
                     Text(cm("Support", "Hilfe")).frame(minWidth: 52, minHeight: 44).contentShape(Rectangle())
                 }
             }.font(.footnote)

@@ -32,6 +32,8 @@ Cumulus is an open-source personal finance app. Import statements, explain chang
 
 Open the [guided setup](https://bennetkoch.github.io/kontur-mac/setup/) alongside a **new, dedicated Supabase project**. The guide shows the [read-only check](setup/check.sql) and [transactional installer](setup/install.sql) for the SQL Editor. It never takes your credentials. Read the SQL and check the project name before running anything. You can also [use the CLI](docs/self-hosting.md).
 
+**Setting up a second device?** In version 0.6.1 or later, save a setup file from the connected device and open it on the next one. It carries the server address and public key. Compare the address before connecting. Sign in and enter your recovery key separately. [Step by step](docs/self-hosting.md#5-verify-on-a-second-device)
+
 ## Run it from source
 
 ```sh
@@ -62,6 +64,8 @@ Open [Cumulus-Reader.html](journal/Cumulus-Reader.html) after downloading it. Ch
 The example CLI above needs no personal grant. The personal companion does. For the separate local file session, use `--companion` as described in [the API example](api/). Results may reveal private patterns and amounts. Your AI client may send them to its provider and retain them after a grant ends. [See the boundaries](SECURITY.md).
 
 ## Keep a way out
+
+To check one account independently, choose **Journal** in the personal export screen, then select an account. Open that JSON in the [offline reader](journal/). It keeps the dates and amounts while omitting account and merchant names. Use a backup to move your entire workspace.
 
 Save an encrypted backup and its key separately. Test recovery before deleting any copy. CSV and JSON are readable by anyone with the file. A sync server sees account and traffic metadata and receives encrypted personal documents. A separate, optional owner-operated service has a different trust model. [What lives where](docs/architecture.md) · [Move or delete your data](docs/portability.md)
 

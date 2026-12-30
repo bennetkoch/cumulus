@@ -354,7 +354,7 @@ struct AgentPhone: View {
                 .font(.subheadline).padding(.vertical, 8)
                 Link(
                     cm("Read the API guide", "API-Anleitung"),
-                    destination: URL(string: "https://bennetkoch.github.io/kontur-mac/#api")!)
+                    destination: CumulusPage.agentAPI.url)
             }
         }
     }

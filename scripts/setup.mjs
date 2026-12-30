@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { verifyBundle } from "./assemble-setup.mjs";
 import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -35,6 +35,10 @@ const msg = {
   cli: t(
     "Install Supabase CLI 3.8+ and run supabase login, or use --pg.",
     "Installiere die Supabase CLI 3.8+ und nutze supabase login oder --pg.",
+  ),
+  settings: t(
+    "Use --check with a trusted HTTPS origin, a publishable key and a new .json file in a writable folder.",
+    "Nutze --check mit einer vertrauten HTTPS-Adresse, einem öffentlichen Schlüssel und einer neuen .json-Datei in einem beschreibbaren Ordner.",
   ),
   separate: t(
     "Use a dedicated Supabase project with its own users. No changes were made.",
@@ -190,12 +194,43 @@ export async function testPublic(url, key) {
     v.registered !== false || v.store_token !== null
   ) stop(msg.notReady);
 }
+// Intentionally separate from the encrypted financial backup. Never serialize
+// environment variables, a DB connection, the CLI response, or a full session.
+export function setupFile(url, key) {
+  const u = new URL(url);
+  if (
+    u.protocol !== "https:" || u.origin.length >= 320 ||
+    (url !== u.origin && url !== u.origin + "/") ||
+    !/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(u.hostname) ||
+    !u.hostname.includes(".") || u.hostname.includes("..") ||
+    u.hostname.length > 253 || u.port === "0" ||
+    typeof key !== "string" || !/^sb_publishable_[a-zA-Z0-9_-]{10,160}$/.test(key)
+  ) stop(msg.settings);
+  return JSON.stringify({
+    format: "cumulus.setup.v1",
+    origin: u.origin,
+    publishable: key,
+  }) + "\n";
+}
+
+export async function saveSetup(path, url, key) {
+  if (!path || !path.toLowerCase().endsWith(".json")) stop(msg.settings);
+  const bytes = setupFile(url, key);
+  await testPublic(url, key);
+  try {
+    await writeFile(path, bytes, { flag: "wx", mode: 0o600 });
+  } catch {
+    stop(msg.settings);
+  }
+}
+
 async function main() {
   const { values: v } = parseArgs({
     options: {
       pg: { type: "boolean" },
       ref: { type: "string" },
       apply: { type: "boolean" },
+      "save-setup": { type: "string" },
       check: { type: "boolean" },
       de: { type: "boolean" },
       help: { type: "boolean" },
@@ -203,11 +238,16 @@ async function main() {
   });
   if (v.help) {
     console.log(
-      "node scripts/setup.mjs [--ref PROJECT_REF | --pg] [--apply | --check] [--de]",
+      "node scripts/setup.mjs [--ref PROJECT_REF | --pg] [--apply | --check [--save-setup FILE.json]] [--de]",
     );
     return;
   }
   if ((v.pg && v.ref !== undefined) || (v.apply && v.check)) stop(msg.failed);
+  const settings = v["save-setup"];
+  if (
+    settings !== undefined &&
+    (!v.check || !settings || !process.env.CUMULUS_PUBLISHABLE_KEY)
+  ) stop(msg.settings);
   await verifyBundle();
   const prompts = createInterface({
     input: process.stdin,
@@ -264,7 +304,15 @@ async function main() {
         ? "https://" + ref + ".supabase.co"
         : process.env.CUMULUS_PUBLIC_URL;
       if (!url) stop(msg.failed);
-      await testPublic(url, process.env.CUMULUS_PUBLISHABLE_KEY);
+      if (settings !== undefined) {
+        await saveSetup(settings, url, process.env.CUMULUS_PUBLISHABLE_KEY);
+        console.log(t(
+          "Saved server address and public key. Check the address on your other device before connecting.",
+          "Serveradresse und öffentlicher Schlüssel gesichert. Prüfe die Adresse vor dem Verbinden auf dem anderen Gerät.",
+        ));
+      } else {
+        await testPublic(url, process.env.CUMULUS_PUBLISHABLE_KEY);
+      }
       console.log(
         t(
           "The public status endpoint responded correctly.",
@@ -273,8 +321,8 @@ async function main() {
       );
     }
     console.log(t(
-      "In Auth, include {{ .Token }} in Confirm signup and Magic link. Configure SMTP for external users. In Cumulus choose Devices and sync → My server, enter the project and publishable key, then Test connection.",
-      "In Auth muss {{ .Token }} in Confirm signup und Magic link stehen. Für externe Nutzer SMTP einrichten. In Cumulus unter Geräte und Sync → Eigener Server Projekt und öffentlichen Schlüssel eingeben und Verbindung prüfen.",
+      "In Auth, include {{ .Token }} in Confirm signup and Magic link. Configure SMTP for external users. In Cumulus choose Devices and sync, enter the project and publishable key, then Test connection.",
+      "In Auth muss {{ .Token }} in Confirm signup und Magic link stehen. Für externe Nutzer SMTP einrichten. In Cumulus unter Geräte und Sync Projekt und öffentlichen Schlüssel eingeben und Verbindung prüfen.",
     ));
   } finally {
     await api?.end();

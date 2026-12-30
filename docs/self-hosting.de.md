@@ -41,12 +41,18 @@ Vor dem ersten externen Nutzer brauchst du normalerweise [eigenes SMTP](https://
 ## 4. Erstes Gerät verbinden
 
 1. Erstelle einen persönlichen Bereich mit einer fiktiven Testbuchung. Der Beispielbereich kann nicht hochgeladen werden.
-2. Öffne am Mac **Geräte und Sync → Sync** oder auf dem iPhone **Daten → Sync und Konto**. Wähle **Eigener Server**.
+2. Öffne am Mac **Geräte und Sync → Sync** oder auf dem iPhone **Daten → Sync und Konto**. Wenn die Auswahl erscheint, wähle **Eigener Server**.
 3. Trage Projektreferenz oder HTTPS-Adresse und den öffentlichen Schlüssel ein. Die Adresse darf keinen zusätzlichen Pfad oder eine Weiterleitung enthalten. Wähle **Verbindung prüfen** und kontrolliere die Domain.
 4. Fordere den Code an und bestätige die E-Mail-Adresse. Erzeuge den Wiederherstellungsschlüssel. Bewahre ihn vollständig an einem zweiten sicheren Ort auf. Bestätige die letzten sechs Zeichen und starte den Abgleich.
 5. Kontrolliere die Revision und den letzten erfolgreichen Abgleich. Der erste Verbindungstest prüft noch keinen Schreibzugriff.
 
 ## 5. Zweites Gerät prüfen
+
+**Ab 0.6.1** kannst du dir das Abtippen sparen. Wähle auf dem verbundenen Gerät unter Sync **Weiteres Gerät einrichten → Einrichtungsdatei sichern**. Tippe auf dem zweiten Gerät auf **Einrichtungsdatei öffnen**. Vergleiche die ganze Adresse mit der im Projekt. Wähle **Einstellungen übernehmen** und dann **Verbindung prüfen**.
+
+Die lesbare Datei enthält eine Formatkennung, die HTTPS-Adresse und den öffentlichen Projektschlüssel. Übertrage sie privat und prüfe die Adresse unabhängig, denn Dateien lassen sich ändern. Die App liest sie lokal und wartet vor dem ersten Verbindungsversuch auf deine Bestätigung. E-Mail-Codes, Anmeldesitzungen, Wiederherstellungsschlüssel und Buchungen sind getrennt. Die Datei allein gibt keinen Kontozugriff. Ältere anonyme Schlüssel kannst du manuell eingeben.
+
+Für das Terminal kannst du lokal `CUMULUS_PUBLISHABLE_KEY` setzen. Ergänze `npm run verify:cloud -- --de --ref PROJEKTREFERENZ` um `--save-setup ./Cumulus-Setup.json`. Mit `--pg` setzt du zusätzlich `CUMULUS_PUBLIC_URL`. Dabei bleibt das Projekt unverändert. Die Datei entsteht erst nach erfolgreicher Prüfung von Schema und öffentlicher Schnittstelle. Bestehende Dateien bleiben erhalten. Lege sie weder in einem öffentlichen Repository noch zusammen mit dem Wiederherstellungsschlüssel ab.
 
 Melde dich am zweiten Gerät mit derselben Projektadresse, demselben öffentlichen Schlüssel und deiner E-Mail-Adresse an. Öffne die Serverkopie mit dem Wiederherstellungsschlüssel. Vergleiche Testbuchung und Revision. Ändere eine Buchung auf dem ersten Gerät, starte den Abgleich und prüfe das Ergebnis auf dem anderen. Ein zweiter Testnutzer mit anderer E-Mail-Adresse muss in einem eigenen, leeren Bereich landen.
 

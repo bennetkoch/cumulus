@@ -104,8 +104,22 @@ import XCTest
             XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 8))
             try audit()
         }
-        tap(app.buttons["cloud-control"])
-        XCTAssertTrue(app.buttons["test-connection"].waitForExistence(timeout: 6))
+        // Cover the explicit route in Data as well as the header shortcut
+        // exercised on Month. The type audit may have scrolled the header
+        // out of view, while the connection row is part of this page.
+        let manage = app.buttons["Manage connection"]
+        XCTAssertTrue(manage.waitForExistence(timeout: 12))
+        if !manage.isHittable { app.swipeUp() }
+        XCTAssertTrue(manage.isHittable)
+        manage.press(forDuration: 0.18)
+        guard app.buttons["test-connection"].waitForExistence(timeout: 12) else {
+            return XCTFail("Connection settings did not open from Data")
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["server-guide"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["import-setup"].exists)
+        XCTAssertEqual(app.textFields["self-url"].label, "Project URL or ID")
+        XCTAssertEqual(app.secureTextFields["self-key"].label, "Publishable key")
+        XCTAssertFalse(app.buttons["Cumulus Cloud"].exists)
         try audit()
     }
     func testMonthAndConnectionGuard() {
@@ -113,6 +127,8 @@ import XCTest
         tap(app.buttons["pick-2026-10"])
         XCTAssertTrue(app.buttons["pick-2026-10"].isSelected)
         tap(app.buttons["cloud-control"])
+        XCTAssertTrue(app.buttons["import-setup"].waitForExistence(timeout: 12))
+        XCTAssertEqual(app.buttons["import-setup"].label, "Einrichtungsdatei öffnen")
         tap(app.buttons["test-connection"])
         XCTAssertTrue(app.descendants(matching: .any)["sync-warning"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.textFields["sync-email"].exists)
@@ -138,8 +154,14 @@ import XCTest
         app.launch()
         XCTAssertTrue(app.staticTexts["Your workspace is locked."].waitForExistence(timeout: 8))
         XCTAssertFalse(app.staticTexts["Paper Store"].exists)
-        tap(app.buttons["Unlock"])
-        XCTAssertTrue(app.buttons["new-entry"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 12))
+        let unlock = app.buttons["Unlock"]
+        XCTAssertTrue(unlock.waitForExistence(timeout: 12))
+        XCTAssertTrue(unlock.wait(for: \.isHittable, toEqual: true, timeout: 12))
+        XCTAssertTrue(unlock.isEnabled)
+        unlock.press(forDuration: 0.18)
+        XCTAssertTrue(app.buttons["new-entry"].waitForExistence(timeout: 14))
+        XCTAssertFalse(app.staticTexts["Your workspace is locked."].exists)
         tap(app.tabBars.buttons["Month"])
         let merchant = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@", "Paper Store")
@@ -147,6 +169,29 @@ import XCTest
         if !merchant.exists { app.swipeUp() }
         XCTAssertTrue(merchant.waitForExistence(timeout: 5))
         tap(app.tabBars.buttons["Data"])
+        let count = app.staticTexts["workspace-count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertEqual(count.label, "1 account · 1 entry")
+        tap(app.buttons["Export and backup"])
+        tap(app.buttons["Journal"])
+        let save = app.buttons["journal-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 6))
+        XCTAssertFalse(save.isEnabled)
+        tap(app.buttons["journal-account"])
+        tap(app.buttons["Personal · EUR"])
+        XCTAssertTrue(app.staticTexts["journal-count"].waitForExistence(timeout: 6))
+        XCTAssertEqual(app.staticTexts["journal-count"].label, "1 entry · EUR")
+        // The menu selection has inserted a new row above this button.
+        // Wait for the updated control and test the actual tap target.
+        XCTAssertTrue(save.isEnabled && save.isHittable)
+        save.press(forDuration: 0.18)
+        let warning = app.alerts.firstMatch
+        XCTAssertTrue(warning.buttons["Save an unencrypted file"].waitForExistence(timeout: 12))
+        tap(warning.buttons["Cancel"])
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: warning)
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 8), .completed)
+        XCTAssertTrue(save.isEnabled)
+        tap(app.buttons["Done"])
         tap(app.buttons["Lock Cumulus"])
         XCTAssertTrue(app.staticTexts["Your workspace is locked."].waitForExistence(timeout: 5))
     }

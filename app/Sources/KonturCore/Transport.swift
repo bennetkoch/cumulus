@@ -7,7 +7,7 @@ public final class Transport {
     private static let current = "2026-07-28"
     private static let legacy = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
     // Keep the registered server name stable for existing clients.
-    private static let info = ["name": "kontur", "title": "Cumulus", "version": "0.6.0"]
+    private static let info = ["name": "kontur", "title": "Cumulus", "version": "0.6.1"]
     private static let instructions =
         "Read-only spending analysis. Always identify fictional data, incomplete imports and simulations. Use minor units and preserve protected categories. No payments, investment or account actions."
     private let share: AgentShare

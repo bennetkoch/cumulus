@@ -54,13 +54,19 @@ Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a 
 
 1. Use a disposable, fictional entry in a new **personal** workspace. The built-in demo cannot be synced.
 2. On Mac open **Devices and sync → Sync**. On iPhone choose **Data → Sync and account** or **Connect an existing workspace** during setup.
-3. Select **My server**, enter the reference or HTTPS URL and the publishable key. Choose **Test connection**. Verify the host before sending a code.
+3. If the hosting picker is visible, select **My server**. Enter the reference or HTTPS URL and the publishable key. Choose **Test connection**. Verify the host before sending a code.
 4. Confirm your email. Choose **Create recovery key**. Save the entire key separately from the app and confirm the last six characters. Only then start sync.
 5. Check the revision and the last successful sync. A connection test alone doesn't prove a write succeeded.
 
 ## 5. Verify on a second device
 
-Use the same project, public key and email. Enter the saved recovery key to open the encrypted copy. Check the fictional entry and revision. Edit one device, press **Sync now**, and verify the other. Try another email in a separate test profile. It must start with a different, empty workspace. Export a backup and verify you can restore it before relying on the host.
+**From 0.6.1** you can take the settings with you. In Sync on a connected device, expand **Set up another device → Save setup file**. On the other device choose **Open setup file**. Compare the entire server address with your project before choosing **Use these settings**, then **Test connection**. You can always type the values instead.
+
+The file contains only a format identifier, an HTTPS origin and a publishable key. It is readable. Transfer it privately and check the destination against an independent source. A file can be edited. The app reads it locally and waits for your confirmation before contacting the server. Email codes, sign-in sessions, recovery keys and entries are separate. A file alone cannot sign you in or recover your data. Manual setup remains available for legacy anon keys.
+
+If you prefer the CLI, set `CUMULUS_PUBLISHABLE_KEY` locally. Add `--save-setup ./Cumulus-Setup.json` to `npm run verify:cloud -- --ref PROJECT_REF` or to the `--pg` equivalent with `CUMULUS_PUBLIC_URL`. This read-only check writes a new file only after both the schema and anonymous status tests pass. It refuses to overwrite an existing file. Never put this file in a public repo or in a folder with your recovery key.
+
+Use the same project, public key and email on both devices. Enter the saved recovery key to open the encrypted copy. Check the fictional entry and revision. Edit one device, press **Sync now**, and verify the other. Try another email in a separate test profile. It must start with a different, empty workspace. Export a backup and verify you can restore it before relying on the host.
 
 | Symptom | First check |
 | --- | --- |
