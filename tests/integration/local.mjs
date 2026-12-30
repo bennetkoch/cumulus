@@ -65,6 +65,15 @@ if (swiftFolder) {
 }
 const move = process.argv.find((x) => x.startsWith("--move="))?.slice(7);
 const phone = move === "phone";
+const moveFolder = process.argv.includes("--portable-move") ? process.cwd() : undefined;
+const through = process.argv.includes("--through-gateway");
+if (through) assert(move === "cloud" && mode === "managed" && sandbox);
+if (moveFolder) {
+  assert(process.platform === "linux" && !phone && !swiftFolder && !native && !tls);
+  assert(["origin", "cloud", "return"].includes(move) && through === (move === "cloud"));
+  assert(path.basename(moveFolder) === "app" && /^cumulus-swift-/.test(path.basename(path.dirname(moveFolder))));
+}
+let ingress;
 const closeOnPhone = process.argv.includes("--close-on-phone");
 if (closeOnPhone) assert(phone && mode === "self_hosted" && !sandbox);
 const cli = process.argv.includes("--setup-cli");
@@ -76,7 +85,7 @@ if (restore) {
 }
 let phoneHandler;
 if (move !== undefined) {
-  assert(process.platform === "darwin" && !native && !tls);
+  assert((moveFolder || process.platform === "darwin") && !native && !tls);
   assert(["origin", "cloud", "return", "phone"].includes(move));
   assert(
     move === "cloud" ? mode === "managed" && sandbox : mode === "self_hosted",
@@ -331,7 +340,10 @@ async function run() {
       }
       const a = req.url.startsWith("/auth/v1/"),
         r = req.url.startsWith("/rest/v1/");
-      if ((!a && !r) || req.headers.apikey !== lab.publishable) {
+      // Only a separate, temporary client key enters this test route.
+      // The gateway's own request comes back here with the upstream key.
+      const gate = ingress && req.headers.apikey === ingress.clientKey ? ingress : null;
+      if ((!a && !r) || (!gate && req.headers.apikey !== lab.publishable)) {
         res.writeHead(403);
         return res.end("{}");
       }
@@ -356,10 +368,12 @@ async function run() {
         if (count > 9000000) throw Error("Size");
         parts.push(bytes);
       }
+      if (gate) h.apikey = gate.clientKey;
+      const port = gate ? gate.port : a ? 56288 : 56290;
       const url = new URL(
-        "http://127.0.0.1:" + (a ? 56288 : 56290) + req.url.slice(8),
+        "http://127.0.0.1:" + port + (gate ? req.url : req.url.slice(8)),
       );
-      if (url.host !== "127.0.0.1:" + (a ? 56288 : 56290)) {
+      if (url.host !== "127.0.0.1:" + port) {
         throw Error("origin");
       }
       const reply = await fetch(url, {
@@ -661,6 +675,21 @@ async function verifyMove({ exec, event, rpc, ack, read, ok, row, first, noRows,
     "initial membership",
   );
   async function exercise(phase) {
+    if (!through) return runDevice(phase);
+    const { throughGateway } = await import("./move-gateway.mjs");
+    await throughGateway(phase, lab.publishable, async (gate) => {
+      assert(!ingress);
+      ingress = gate;
+      try { await runDevice(phase); } finally { ingress = undefined; }
+    });
+  }
+  async function runDevice(phase) {
+    const publishable = ingress?.clientKey ?? lab.publishable;
+    if (moveFolder) {
+      const { testMove } = await import("../portable/services.mjs");
+      return testMove(moveFolder, origin, publishable,
+        path.join(root, "private/testmail.txt"), account.email, phase);
+    }
     const target = "CumulusMoveTests.testPortableWorkspace";
     const args = ["swift", "test", "-j", "2", "--filter", target];
     if (phase !== "origin" && phase !== "desktop") args.push("--skip-build");
@@ -671,7 +700,7 @@ async function verifyMove({ exec, event, rpc, ack, read, ok, row, first, noRows,
         PATH: process.env.PATH,
         TMPDIR: root + "/work/",
         CUMULUS_LAB_ORIGIN: origin,
-        CUMULUS_LAB_PUBLIC: lab.publishable,
+        CUMULUS_LAB_PUBLIC: publishable,
         CUMULUS_LAB_MAIL: path.join(root, "private/testmail.txt"),
         CUMULUS_MOVE_PHASE: phase,
         CUMULUS_MOVE_ADDRESS: account.email,

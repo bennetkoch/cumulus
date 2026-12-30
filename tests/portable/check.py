@@ -96,26 +96,39 @@ def exercise(args, work):
     run(binary / "BackupProbe", cwd=REPO)
     if args.services:
         run("node", REPO / "tests/integration/local.mjs", "self_hosted", "--swift-test", timeout=320)
+        if args.move:
+            env["DENO_DIR"] = str(args.move.resolve(strict=True))
+            run("node", REPO / "tests/integration/move.mjs", "--portable", timeout=600)
     else:
         env.update(CUMULUS_INTEROP="1", KONTUR_SQL_TEST="1")
         result = sp.run([binary / "CumulusChecksPackageTests.xctest"], cwd=app, env=env,
                         text=True, stdout=sp.PIPE, stderr=sp.STDOUT, timeout=180)
         cases = re.findall(r"^Test Case '([^']+)' passed \(", result.stdout, re.M)
         skipped = re.findall(r"^Test Case '([^']+)' skipped \(", result.stdout, re.M)
-        if result.returncode or len(set(cases)) < 106 or skipped != ["CumulusTransferTests.testTwoDeviceLoopback"]:
+        deferred = [
+            "CumulusDeviceTests.testEndToEndTwoClientsAndDivergence",
+            "CumulusMoveTests.testPortableWorkspace",
+            "CumulusTransferTests.testTwoDeviceLoopback",
+        ]
+        if result.returncode or len(set(cases)) < 109 or sorted(skipped) != deferred:
             locations = re.findall(r"\b[A-Za-z]+Tests\.swift:\d+", result.stdout)
             raise SystemExit("Check the Swift result at " + (", ".join(locations[:8]) or "test discovery"))
-        print("PASS", len(cases), "Swift tests on Linux. Use --services for the additional sync test.")
+        print("PASS", len(cases), "Swift tests on Linux. Use --services for two sync tests. The move test needs its own servers.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--services", action="store_true", help="Add disposable loopback Auth/REST and sync")
+    parser.add_argument("--move", type=Path, metavar="DENO_CACHE",
+                        help="Also test three host transitions with --services and a prewarmed Deno cache")
     parser.add_argument("--dependencies", type=Path, help="Local parent of the two pinned Apple Git checkouts")
     parser.add_argument("--jobs", type=int, choices=range(1, 9), default=3)
     args = parser.parse_args()
     require(sys.platform == "linux" and platform.machine() == "x86_64" and os.geteuid() != 0,
             "Use an unprivileged x86-64 Linux account.")
+    if args.move:
+        require(args.services and args.move.is_dir() and shutil.which("deno"),
+                "Use --services --move PATH with an existing Deno cache.")
     for tool in ["swift", "node", "git"] + (["initdb", "postgres", "gotrue", "postgrest"] if args.services else []):
         require(shutil.which(tool), f"Install {tool} first. See docs/testing.md.")
     for package in ["pg", "@electric-sql/pglite"]:

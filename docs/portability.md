@@ -48,6 +48,8 @@ The procedure works between compatible installations in either direction. The ma
 
 On macOS, follow the [local test setup](testing.md) and run `npm run test:move`. The [Swift clients](../app/Tests/KonturCoreTests/CumulusMoveTests.swift) use the same document, controller, encryption and API implementation as the apps. The test exports a plan and one entry, confirms the managed host refuses an unpaid upload, simulates a grant, downloads the copy on another client and revokes the grant. It checks that the user can still open their copy, edit offline, back it up and restore that edit on a fresh self-hosted account. Each installation checks that account deletion removed the test identity, sessions and workspace.
 
+To run the managed phase through the released router, use `npm run test:move -- --through-gateway` on macOS with the frozen Deno cache prepared. On Linux, follow the [portable setup](../tests/portable/README.md#move-a-workspace-between-hosts). The managed gateway pauses new registrations after revocation. Existing members can still sign in, make an offline copy and close their account. The test uses a synthetic entitlement, without Apple credentials or transactions.
+
 The [test driver](../tests/integration/move.mjs) uses disposable projects on loopback, no real email, live billing or bank access. A local pipe carries a small synthetic archive with a throwaway key from one test process to the next. For a real migration, always keep the key separate from the backup.
 
 ## Resolve a conflict without losing either version

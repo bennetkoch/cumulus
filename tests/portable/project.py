@@ -14,13 +14,13 @@ CASES = Path("Tests/KonturCoreTests")
 
 SOURCES = """
 AgentControl AgentQuery Appearance BankSheet Camt ChatBrief Checkpoint Cloud
-Commitment CumulusAPI CumulusDocument EnableClient EnablePages Habits Handoff
+Commitment CumulusAPI CumulusController CumulusDocument EnableClient EnablePages Habits Handoff
 Import Insights Language Ledger LedgerExchange Network ObservedExperiment
 Pairing Planner Portfolio PrivateStore QuickCheck ReaderClient ReceiptLibrary
 Routine SharedAPI SharedAnalysis SharedReport Sharing Transfers Transport
 """.split()
 APPLE_ONLY = {
-    "BankTests", "CumulusDeviceTests", "CumulusMoveTests", "PersonalProjectionTests", "VaultTests",
+    "BankTests", "PersonalProjectionTests", "VaultTests",
 }
 EXAMPLES = """
 bank.csv connector.json controls.json documents.json enable-page.json
@@ -42,6 +42,17 @@ def once(src, before, after):
 
 def platform(path):
     s = path.read_text(encoding="utf-8")
+    if path.stem == "CumulusController":
+        # Neither the production initializer nor an implementation of
+        # Keychain / user presence is available to this test package.
+        s = once(s, cut(s, "    public init() {", "    init(disk: CumulusDevice"), "")
+        s = once(s, "import Combine\n", "")
+        s = once(s, "class CumulusController: ObservableObject {", "class CumulusController {")
+        if s.count("@Published ") != 10:
+            raise ValueError("Check controller observation changes")
+        s = s.replace("@Published ", "")
+    if path.stem == "CumulusMoveTests":
+        s = once(s, "#if DEBUG && os(macOS)", "#if DEBUG && os(Linux)")
     if path.stem == "Network":
         s = cut(s, "import Foundation", "    private static func transmit(")
         # Keep the actual direct and cloud request guards. Replace only the
@@ -66,9 +77,18 @@ def models():
     def read(name):
         return (APP / CORE / (name + ".swift")).read_text(encoding="utf-8")
 
-    device = cut(read("CumulusDevice"), "/// Device-only", "\n#if DEBUG && targetEnvironment(simulator)")
+    raw = read("CumulusDevice")
+    device = cut(raw, "/// Device-only", "\n#if DEBUG && targetEnvironment(simulator)")
+    # Stage only the supplied-directory, injected-key actor. Keep its file
+    # locks, permissions, authenticated records and stale-version checks.
+    disk = cut(raw, "actor CumulusDevice {", "public enum CumulusLock {")
+    disk = once(disk, cut(disk, "    init(\n", "        self.key = key"), """
+    init(directory: URL, key: @escaping Lookup, eraseKey: @escaping @Sendable () throws -> Void) {
+        self.directory = directory
+""")
+    disk = once(disk, cut(disk, "        var root = directory", "        let fd = Darwin.open(\n"), "")
+    disk = disk.replace("Darwin.open(", "Glibc.open(").replace("Darwin.close(", "Glibc.close(")
     sheet = cut(read("CumulusFiles"), "extension CumulusDocument {", "private struct PortableFile:")
-    language = cut(read("CumulusController"), "public func cm(", "extension CumulusIssue {")
     setup = cut(read("CumulusSetup"), "/// Application links", "struct ServerSettingsImport: View")
     setup = once(setup, "ServerSettingsFile: FileDocument, Sendable", "ServerSettingsFile: Sendable")
     for start, end in [
@@ -77,7 +97,7 @@ def models():
         ("        let access = url.startAccessing", "        let meta = try url.resourceValues"),
     ]:
         setup = once(setup, cut(setup, start, end), "")
-    return "\n".join(["import Foundation\n", device, sheet, language, setup])
+    return "\n".join(["import Foundation\nimport Crypto\nimport Glibc", device, disk, sheet, setup])
 
 
 def stage(app):

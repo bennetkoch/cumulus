@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-assert.equal(process.platform, "darwin", "The Swift clients need macOS.");
+const portable = process.argv[2] === "--portable";
+const gateway = portable || process.argv[2] === "--through-gateway";
+assert.equal(process.argv.length, gateway ? 3 : 2);
+assert.equal(process.platform, portable ? "linux" : "darwin");
+if (portable) assert(process.env.DENO_DIR);
 let input = Buffer.alloc(0);
 for (const stage of ["origin", "cloud", "return"]) {
   const args = stage === "cloud" ? ["managed", "--sandbox"] : ["self_hosted"];
@@ -13,11 +17,14 @@ for (const stage of ["origin", "cloud", "return"]) {
     fixture,
     ...args,
     "--move=" + stage,
+    ...portable ? ["--portable-move"] : [],
+    ...(gateway && stage === "cloud") ? ["--through-gateway"] : [],
   ], {
     env: {
       PATH: process.env.PATH,
       TMPDIR: process.env.TMPDIR,
       HOME: process.env.HOME,
+      ...gateway && process.env.DENO_DIR ? { DENO_DIR: process.env.DENO_DIR } : {},
     },
     stdio: ["pipe", "inherit", "inherit", "pipe"],
     input,
