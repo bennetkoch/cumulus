@@ -1,113 +1,138 @@
 import KonturCore
 import SwiftUI
 
+/// The front page is a window into the active book. The agent chooses what
+/// to track. All amounts and months still come from the selected records.
 struct PlanView: View {
     @Environment(\.konturPalette) private var skin
     @EnvironmentObject var m: Workspace
     var body: some View {
+        let facts = BoardFacts(m.book)
+        let board = m.macSurface.latest
         VStack(alignment: .leading, spacing: 18) {
-            if !m.plan.observed {
-                VStack(alignment: .leading, spacing: 18) {
-                    Image(systemName: "calendar.badge.clock").font(.system(size: 29)).foregroundStyle(skin.accent)
-                    Text(konturText("Für deinen Vergleich fehlen Monate")).subheading()
-                    Text(
-                        (KonturLanguage.english ? "Purchases are recorded in \(m.data.observedMonths) of 6 months. The selected accounts are missing \(m.data.missingAccountMonths) monthly periods. Add statements or select a single account." : "In \(m.data.observedMonths) von 6 Monaten sind Käufe erfasst. Für die gewählten Konten fehlen \(m.data.missingAccountMonths) Monatsabschnitte. Ergänze deine Auszüge oder wähle ein einzelnes Konto.")
-                    ).muted(14).lineSpacing(3)
-                    Action(konturText("Ausgaben ansehen"), "chart.bar.xaxis", .solid) { m.section = .spending }
-                }.padding(25).card(skin.tile, stroke: false)
-            } else if m.plan.steps.isEmpty {
-                Blurb(
-                    title: konturText("Keine geeigneten Ausgaben"),
-                    copy:
-                        konturText("Unter deinen Vorgaben gibt es keine regelmäßig anfallenden, veränderbaren Ausgaben. Passe die Prioritäten an oder prüfe deine Ausgaben.")
-                )
-                HStack {
-                    Action(konturText("Ziel ändern"), "pencil", .solid) { m.panel = .target }
-                    PaceSwitch()
-                }
-            } else {
-                PlanHeading()
-                PlanShortcuts()
-                HStack(alignment: .top, spacing: 52) {
-                    LimitsList().frame(maxWidth: .infinity)
-                    ReplayCard().frame(width: 335, height: 232)
-                }.padding(.top, 10)
+            HStack(spacing: 22) {
+                VStack(alignment: .leading, spacing: 11) {
+                    if let row = facts.months.last, row.observed > 0 {
+                        Text(cm("After expenses", "Nach Ausgaben") + " · " + BoardFacts.label(row.month))
+                            .font(.system(size: 16, weight: .medium)).foregroundStyle(skin.quiet)
+                        Text(m.amount(row.margin, full: true)).numeric(72, .bold)
+                            .lineLimit(1).minimumScaleFactor(0.42)
+                        HStack(spacing: 22) {
+                            figure(cm("Income", "Einnahmen"), row.income)
+                            Rectangle().fill(skin.edge).frame(width: 1, height: 34)
+                            figure(cm("Spending", "Ausgaben"), row.spending)
+                        }
+                        if row.observed != facts.accounts || !row.closed || row.excluded > 0 {
+                            Text(row.observed == facts.accounts ? cm("Provisional · posted entries only", "Vorläufig · nur gebuchte Posten")
+                               : cm("Partial account coverage", "Daten lückenhaft")).muted(13)
+                        }
+                    } else {
+                        Text(cm("What changed this month?", "Was hat sich diesen Monat verändert?"))
+                            .font(.largeTitle.bold()).tracking(-1.3).fixedSize(horizontal: false, vertical: true)
+                        Text(cm("No posted entries in the latest month.", "Keine gebuchten Posten im letzten Monat."))
+                            .foregroundStyle(skin.quiet)
+                    }
+                    HStack(spacing: 10) {
+                        if !m.companion {
+                            Action(cm("Your workspace", "Dein Bereich"), "lock.open", .solid) { m.openDevices(at: .lab) }
+                                .accessibilityIdentifier("open-personal-dashboards")
+                        }
+                        Action(cm("View spending", "Ausgaben ansehen"), "arrow.up.right", .outline) { m.section = .spending }
+                    }.padding(.top, 5)
+                }.frame(minWidth: 430, maxWidth: .infinity, alignment: .leading)
+                HomeCards().frame(width: 438, height: 303).padding(.trailing, 12)
             }
-            HStack(spacing: 10) {
-                Label(konturText("Geschützt"), systemImage: "lock").font(.system(size: 13, weight: .medium)).foregroundStyle(
-                    skin.quiet)
-                let ordered = Cluster.allCases.filter { m.goal.protect.contains($0) }
-                ForEach(ordered.prefix(3)) { category in
-                    HStack(spacing: 5) {
-                        Image(systemName: category.symbol)
-                        Text(category.displayTitle).lineLimit(1)
-                    }.font(.system(size: 12, weight: .medium)).padding(.horizontal, 11).padding(.vertical, 7)
-                        .background(skin.tile, in: Capsule())
-                }
-                if ordered.count > 3 { Text("+\(ordered.count-3)").muted() }
-                if ordered.isEmpty { Text(konturText("Keine zusätzlichen Bereiche")).muted() }
-                Spacer()
-                Action(konturText("Prioritäten"), "plus", .outline) { m.panel = .priorities }
-            }
+            PlanShortcuts()
+            HStack(alignment: .top, spacing: 38) {
+                VStack(alignment: .leading, spacing: 13) {
+                    HStack {
+                        Text(cm("Spending", "Ausgaben")).subheading()
+                        Spacer()
+                        Button { m.section = .spending } label: {
+                            Label(cm("All categories", "Alle Kategorien"), systemImage: "arrow.up.right")
+                        }.buttonStyle(.plain)
+                    }
+                    if let row = facts.months.last, !row.breakdown.isEmpty {
+                        ForEach(row.breakdown.prefix(5), id: \.category.id) { item in
+                            Rule()
+                            TapRow(select: { m.selectMonth(facts.months.count - 1); m.detail(item.category) }) {
+                                HStack(spacing: 11) {
+                                    Glyph(group: item.category)
+                                    Text(item.category.displayTitle).font(.system(size: 15, weight: .medium))
+                                    Spacer()
+                                    Text(m.amount(item.amount, full: true)).numeric(15, .medium)
+                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(skin.quiet)
+                                }.frame(height: 32)
+                            }
+                        }
+                    } else {
+                        Text(cm("No spending recorded.", "Keine Ausgaben erfasst.")).foregroundStyle(skin.quiet)
+                    }
+                }.frame(maxWidth: .infinity)
+                BoardSummary(board: board, facts: facts).frame(width: 365)
+            }.padding(.top, 7)
+        }
+    }
 
+    private func figure(_ name: String, _ amount: Int) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(name).muted(14)
+            Text(m.amount(amount, full: true)).numeric(19, .semibold).lineLimit(1).minimumScaleFactor(0.65)
         }
     }
 }
 
-private struct PlanHeading: View {
-    @Environment(\.konturPalette) private var skin
+private struct BoardSummary: View {
     @EnvironmentObject var m: Workspace
-    private var target: String { m.book.isDemo ? Book.shift(m.book.lastMonth, 1) : Book.shift(Book.previousMonth, 2) }
+    @Environment(\.konturPalette) private var skin
+    let board: BoardDraft?
+    let facts: BoardFacts
     var body: some View {
-        HStack(spacing: 22) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(konturText("Monatliches Sparpotenzial")).font(.system(size: 15, weight: .medium)).foregroundStyle(skin.quiet)
-                Text(m.amount(m.plan.planned)).numeric(74)
-                    .lineLimit(1).minimumScaleFactor(0.52)
-                let gap = m.plan.planned - m.goal.target
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(gap == 0 ? konturText("Genau im Ziel") : m.amount(abs(gap)) + (gap < 0 ? konturText(" unter Ziel") : konturText(" über Ziel")))
-                        .foregroundStyle(gap < 0 ? skin.signal : skin.text)
-                    Text(
-                        "\(m.plan.steps.count) " + (m.plan.steps.count == 1 ? konturText("Bereich") : konturText("Bereiche"))
-                            + (KonturLanguage.english ? "  ·  up to \(m.goal.pace.percent)%" : "  ·  bis \(m.goal.pace.percent) %")
-                    )
-                    .foregroundStyle(skin.quiet)
-                }.font(.system(size: 16)).lineLimit(1)
-                HStack(spacing: 10) {
-                    if let saved = m.notebook.matching.first(where: { $0.month == target }) {
-                        primary(konturText("Mein Monat"), "flag.fill") {
-                            m.focus(saved.id)
-                            m.section = .progress
-                        }
-                    } else {
-                        primary(konturText("Für ") + m.month(target, long: true) + konturText(" merken"), "flag") { m.pin() }
+        Button {
+            m.section = board == nil ? .agents : .lab
+        } label: {
+            VStack(alignment: .leading, spacing: 13) {
+                HStack {
+                    Label(cm("Agent dashboard", "Agenten-Dashboard"), systemImage: "square.grid.2x2")
+                        .font(.subheadline.weight(.medium)).foregroundStyle(skin.quiet)
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                }
+                if let board {
+                    Text(verbatim: board.title).font(.system(size: 21, weight: .semibold))
+                        .tracking(-0.5).lineLimit(2)
+                    let goals = board.blocks.filter(\.tracksGoal).prefix(2)
+                    if goals.isEmpty, let text = board.blocks.compactMap(\.text).first {
+                        Text(verbatim: text).foregroundStyle(skin.quiet).lineLimit(3)
                     }
-                    Button {
-                        m.panel = .target
-                    } label: {
-                        Label(konturText("Ziel ") + m.amount(m.goal.target), systemImage: "pencil")
-                            .font(.system(size: 14, weight: .medium)).lineLimit(1).padding(.horizontal, 17).frame(
-                                height: 43
-                            )
-                            .overlay { Capsule().strokeBorder(skin.text.opacity(0.22)) }.contentShape(Capsule())
-                    }.buttonStyle(.plain).help(konturText("Sparziel ändern"))
-                }.padding(.top, 11)
-            }.frame(minWidth: 450, maxWidth: .infinity, alignment: .leading)
-            HomeCards().frame(width: 438, height: 315).padding(.trailing, 12)
-        }.frame(maxWidth: .infinity)
-    }
-    private func primary(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: icon).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                .padding(.horizontal, 20).frame(height: 44).foregroundStyle(skin.actionText)
-                .background { Capsule().fill(skin.action).overlay(Capsule().fill(skin.actionFill)) }.shadow(
-                    color: skin.accentShadow, radius: 10 * skin.depth, y: 6 * skin.depth
-                )
-                .contentShape(Capsule())
+                    ForEach(Array(goals.enumerated()), id: \.offset) { _, block in
+                        if let point = facts.evaluate(block).last {
+                            Rule()
+                            HStack {
+                                Text(facts.title(block)).fontWeight(.medium)
+                                Spacer()
+                                Text(facts.caption(point, block))
+                                    .foregroundStyle(point.status == .missed ? skin.signal : skin.quiet)
+                            }
+                            if let actual = point.actual, let target = block.amount, target > 0,
+                               point.status != .beforeStart {
+                                Text(facts.amount(actual) + " / " + facts.amount(target)).muted(13)
+                                ProgressView(value: max(0, min(1, Double(actual) / Double(target))))
+                                    .tint(point.status == .missed ? skin.signal : skin.accent)
+                            }
+                        }
+                    }
+                } else {
+                    Text(cm("Where could I save?", "Wo kann ich sparen?")).font(.title2.bold())
+                    Text(cm("Ask for a plan. Track the result here as new entries arrive.",
+                            "Frag deinen Agenten nach einem Plan. Mit jeder neuen Buchung siehst du hier den Fortschritt."))
+                        .foregroundStyle(skin.quiet).fixedSize(horizontal: false, vertical: true)
+                }
+            }.padding(21).card(skin.tile).contentShape(Rectangle())
         }.buttonStyle(.plain)
     }
 }
+
 private struct PlanShortcuts: View {
     @Environment(\.konturPalette) private var skin
     @EnvironmentObject var m: Workspace
@@ -115,14 +140,11 @@ private struct PlanShortcuts: View {
         VStack(spacing: 0) {
             Rule()
             HStack(spacing: 26) {
-                entry(.orbit, konturText("Agent fragen")) { m.panel = .brief }
+                entry(.orbit, konturText("Agent fragen")) { m.section = .agents }
                 Rectangle().fill(skin.edge).frame(width: 1, height: 40)
-                entry(.papers, konturText("Pläne vergleichen")) { m.panel = .alternatives }
+                entry(.papers, cm("Dashboards", "Dashboards")) { m.section = .lab }
                 Rectangle().fill(skin.edge).frame(width: 1, height: 40)
-                entry(.stack, konturText("Kombination finden")) {
-                    m.showCombination = true
-                    m.section = .lab
-                }
+                entry(.stack, cm("Month in review", "Monatsblick")) { m.section = .progress }
             }.padding(.vertical, 20)
             Rule()
         }
@@ -136,38 +158,6 @@ private struct PlanShortcuts: View {
                 Image(systemName: "arrow.up.right").font(.system(size: 13)).foregroundStyle(skin.quiet)
             }.frame(maxWidth: .infinity).contentShape(Rectangle())
         }.buttonStyle(.plain)
-    }
-}
-private struct LimitsList: View {
-    @Environment(\.konturPalette) private var skin
-    @EnvironmentObject var m: Workspace
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(konturText("Monatslimits")).font(.system(size: 21, weight: .medium)).tracking(-0.65)
-                Spacer()
-                PaceSwitch()
-            }.padding(.bottom, 12)
-            ForEach(m.plan.steps) { step in
-                Rule()
-                TapRow(select: { m.detail(step.category) }) {
-                    HStack(spacing: 12) {
-                        Glyph(group: step.category, size: 38)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(step.category.displayTitle).font(.system(size: 14.5, weight: .medium))
-                            Text(konturText("Typisch ") + m.amount(step.baseline) + konturText(" · Limit ") + m.amount(step.cap)).muted(13)
-                                .lineLimit(1).minimumScaleFactor(0.86)
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                        Text("−" + m.amount(step.reduction)).numeric(15, .medium).foregroundStyle(skin.accent)
-                            .lineLimit(1)
-                            .accessibilityLabel(m.amount(step.reduction) + konturText(" weniger"))
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .medium)).foregroundStyle(
-                            skin.quiet)
-                    }.frame(height: 62)
-                }.help(step.category.note)
-            }
-            Rule()
-        }
     }
 }
 

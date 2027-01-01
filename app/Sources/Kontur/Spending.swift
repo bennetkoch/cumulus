@@ -21,9 +21,7 @@ struct SpendingView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             if !m.data.canCompare && m.selectedMonth == nil {
-                if m.data.quickChecks.contains(where: { !m.goal.protect.contains($0.category) }) {
-                    QuickComparison()
-                } else if m.data.review + m.data.unclassified > 0 {
+                if m.data.review + m.data.unclassified > 0 {
                     HStack {
                         Text(konturText("Noch nicht zugeordnet")).fontWeight(.medium)
                         Spacer()
@@ -177,10 +175,8 @@ struct MiniBars: View {
 struct RecurringView: View {
     @Environment(\.konturPalette) private var skin
     @EnvironmentObject var m: Workspace
-    @State private var chosen = Set<String>()
     var body: some View {
         let candidates = m.summary.repeats
-        let monthly = candidates.filter { chosen.contains($0.id) }.reduce(0) { $0 + $1.current }
         let changed = candidates.filter { $0.difference != 0 }.count
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 15) {
@@ -193,21 +189,16 @@ struct RecurringView: View {
                         .foregroundStyle(skin.onHeader)
                 }.padding(23).frame(maxWidth: .infinity, alignment: .leading).card(skin.header, stroke: false)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(konturText("Ohne markierte Posten")).font(.system(size: 14, weight: .medium)).foregroundStyle(
-                        skin.quiet)
-                    Text(m.amount(m.data.repeatCost - monthly, full: true)).numeric(32, .semibold).lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                    Text(
-                        monthly == 0 ? konturText("Posten für den Vergleich auswählen") : m.amount(monthly) + konturText(" weniger pro Monat")
-                    ).font(.system(size: 13, weight: .medium)).foregroundStyle(skin.accent)
-                }.padding(23).frame(maxWidth: .infinity, alignment: .leading).card(skin.tile, stroke: false)
+                    Text(cm("Spot a price change?", "Eine Preisänderung entdeckt?")).font(.headline)
+                    Text(cm("Open a category to check the charges. Ask your agent to explain changes in your monthly totals.",
+                            "Öffne eine Kategorie für die Buchungen. Frag deinen Agenten, wie sich die monatlichen Summen verändern."))
+                        .muted().fixedSize(horizontal: false, vertical: true)
+                    Action(konturText("Agent fragen"), "arrow.up.right", .outline) { m.section = .agents }
+                }.padding(20).frame(maxWidth: .infinity, alignment: .leading).card(skin.tile, stroke: false)
             }
             HStack {
                 Text(konturText("Monatliche Abbuchungen")).subheading()
                 Spacer()
-                if !chosen.isEmpty {
-                    Action(konturText("Zurücksetzen"), "arrow.counterclockwise", .outline) { chosen.removeAll() }
-                }
             }
             if candidates.isEmpty {
                 Blurb(
@@ -220,23 +211,6 @@ struct RecurringView: View {
                     ForEach(candidates) { item in
                         Rule()
                         HStack(spacing: 15) {
-                            let allowed =
-                                (!m.goal.protect.contains(item.category)
-                                    && [.digital, .sport].contains(item.category))
-                            if allowed {
-                                Toggle(
-                                    konturText("Im Vergleich auslassen"),
-                                    isOn: Binding(
-                                        get: { chosen.contains(item.id) },
-                                        set: { on in
-                                            if on { chosen.insert(item.id) } else { chosen.remove(item.id) }
-                                        })
-                                ).labelsHidden().toggleStyle(.checkbox).frame(width: 20).help(
-                                    konturText("Zum Vergleich aus der Summe herausrechnen"))
-                            } else {
-                                Image(systemName: "lock").foregroundStyle(skin.quiet).frame(width: 20).help(
-                                    konturText("Fester oder geschützter Bereich"))
-                            }
                             TapRow(select: { m.detail(item.category) }) {
                                 HStack(spacing: 12) {
                                     Glyph(group: item.category)
@@ -263,68 +237,9 @@ struct RecurringView: View {
                     Rule()
                 }
             }
-            Text(
-                konturText("Ähnliche Abbuchungen in mindestens drei aufeinanderfolgenden Monaten sind Hinweise auf Fixkosten. Die Auswahl simuliert eine Änderung im letzten Monat. Es wird nichts gekündigt.")
-            ).muted().lineSpacing(3)
-        }
-    }
-}
-
-private struct QuickComparison: View {
-    @Environment(\.konturPalette) private var skin
-    @EnvironmentObject var m: Workspace
-    @State private var category: Cluster?
-    @State private var cost = 0
-    var body: some View {
-        let options = m.data.quickChecks.filter { !m.goal.protect.contains($0.category) }
-        if let entry = options.first(where: { $0.category == category }) ?? options.first,
-            let effect = entry.effect(cost: cost)
-        {
-            VStack(alignment: .leading, spacing: 13) {
-                HStack {
-                    Text(konturText("Ein erster Versuch")).subheading()
-                    Spacer()
-                    Picker(
-                        konturText("Bereich"),
-                        selection: Binding(
-                            get: { entry.category },
-                            set: {
-                                category = $0
-                                cost = 0
-                            })
-                    ) {
-                        ForEach(options) { item in Text(item.category.displayTitle).tag(item.category) }
-                    }.labelsHidden().frame(width: 159)
-                }
-                HStack(spacing: 17) {
-                    Glyph(group: entry.category, size: 45)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text((KonturLanguage.english ? "Replace \(entry.count) of \(entry.purchases) purchases" : "\(entry.count) von \(entry.purchases) Käufen ersetzen")).fontWeight(.medium)
-                        Text(konturText("Unterschied je nach Auswahl")).muted()
-                    }
-                    Spacer()
-                    let single = m.amount(effect.lowerBound, full: true)
-                    Text(
-                        effect.lowerBound == effect.upperBound
-                            ? single : single + konturText(" bis ") + m.amount(effect.upperBound, full: true)
-                    )
-                    .numeric(22, .semibold).foregroundStyle(effect.lowerBound >= 0 ? skin.accent : skin.signal)
-                    .lineLimit(1).minimumScaleFactor(0.55)
-                }
-                HStack(spacing: 10) {
-                    let start = m.month(entry.firstMonth, year: true)
-                    Text(
-                        entry.firstMonth == entry.lastMonth
-                            ? start : start + " – " + m.month(entry.lastMonth, year: true)
-                    ).muted()
-                    Spacer()
-                    Text(konturText("Ersatz je Kauf ") + m.amount(cost, full: true)).numeric(14)
-                    Stepper(konturText("Ersatz je Kauf"), value: $cost, in: Habit.costRange, step: 50).labelsHidden()
-                }
-                Text(
-                    konturText("Der Betrag gilt für die erfassten Käufe im gesamten Zeitraum. Die Spanne vergleicht die günstigsten mit den teuersten Käufen nach Ersatzkosten. Negative Werte bedeuten Mehrkosten.")
-                ).muted(12).fixedSize(horizontal: false, vertical: true)
-            }.padding(20).card(skin.wash, stroke: false)
+            Text(cm("Similar charges from the same merchant for three consecutive months can indicate a recurring cost.",
+                    "Ähnliche Abbuchungen beim selben Anbieter in drei aufeinanderfolgenden Monaten können auf Fixkosten hinweisen."))
+                .muted().lineSpacing(3)
         }
     }
 }

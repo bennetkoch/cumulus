@@ -117,10 +117,15 @@ struct SharedWindow:View {
                     case .entries:SharedJournal(r:r)
                     case .accounts:SharedAccounts(r:r)
                     case .documents:if !s.companion { ReceiptShelf(report:r) }
-                    case .plan:SharedPlanning(r:r)
-                    case .model:SharedScenarios(r:r)
+                    case .plan, .model:
+                        if !s.companion { boardAccess }
                     case .agents:
-                        if s.companion { SharedAgentPanel(r:r) } else { AgentCenter(r:r) }
+                        if s.companion {
+                            SharedAgentPanel(r:r)
+                        } else {
+                            boardAccess
+                            AgentCenter(r:r)
+                        }
                     }
                 }.frame(maxWidth:1160).padding(.horizontal,40).padding(.vertical,22).frame(maxWidth:.infinity,alignment:.leading)
             }.id(s.page)
@@ -128,6 +133,25 @@ struct SharedWindow:View {
     }
     private func months(_ r:SharedReport)->[String] {
         (r.body.summary.currencies[s.unit]?.months.keys.map{$0} ?? []).sorted(by:>)
+    }
+    private var boardAccess: some View {
+        HStack(spacing: 24) {
+            VStack(alignment: .leading, spacing: 13) {
+                Text(cm("Your agent dashboards", "Deine Agenten-Dashboards")).font(.title2.bold())
+                Text(cm("Use the encrypted copy on your devices for plans and progress. To start from this report, review the transfer there. Direct access to the original report stays read-only.",
+                       "Nutze die verschlüsselte Kopie auf deinen Geräten für Pläne und Fortschritt. Um mit diesem Bericht zu starten, prüfe dort die Übernahme. Der direkte Agentenzugriff auf den ursprünglichen Bericht bleibt lesend."))
+                    .foregroundStyle(skin.quiet).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Action(cm("Open dashboards", "Dashboards öffnen"), "square.grid.2x2", .solid) {
+                        model.openDevices(at: .lab)
+                    }
+                    Action(cm("Connect an agent", "Agent verbinden"), "arrow.up.right", .outline) {
+                        model.openDevices(at: .agents)
+                    }
+                }
+            }
+            HomeCards().frame(width: 247, height: 185).accessibilityHidden(true)
+        }.padding(23).card(skin.tile).disabled(s.working || s.saving)
     }
     private var header:some View{
         HStack(spacing:4){
@@ -137,8 +161,8 @@ struct SharedWindow:View {
             }.buttonStyle(.plain).accessibilityLabel(konturText("Cumulus · Start"))
             Spacer(minLength:6)
             ViewThatFits(in:.horizontal){
-                HStack(spacing:4){ForEach(SharedPage.allCases.filter{!s.companion || $0 != .documents}){id in SharedTab(tab:id)}}.fixedSize()
-                HStack(spacing:6){ForEach(SharedPage.allCases.filter{!s.companion || $0 != .documents}){id in SharedTab(tab:id,compact:true)}}
+                HStack(spacing:4){ForEach(SharedPage.allCases.filter{$0 != .model && (!s.companion || ($0 != .documents && $0 != .plan))}){id in SharedTab(tab:id)}}.fixedSize()
+                HStack(spacing:6){ForEach(SharedPage.allCases.filter{$0 != .model && (!s.companion || ($0 != .documents && $0 != .plan))}){id in SharedTab(tab:id,compact:true)}}
             }
             Spacer(minLength:6)
             HStack(spacing:5){

@@ -64,122 +64,92 @@ struct CategoryToken: View {
             .background(skin.wash, in: Circle()).accessibilityHidden(true)
     }
 }
-struct GoalSteps: View {
-    @Environment(\.konturPalette) private var skin
-    let s: MobileSnapshot
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if s.plan.steps.isEmpty {
-                Text(
-                    cm(
-                        "No adjustable category meets the selected conditions.",
-                        "Keine anpassbare Kategorie erfüllt die gewählten Bedingungen.")
-                ).foregroundStyle(skin.quiet)
-            }
-            ForEach(s.plan.steps) { step in
-                HStack(spacing: 12) {
-                    CategoryToken(category: step.category)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(step.category.localized).font(.subheadline.weight(.semibold))
-                        Text(cm("Limit ", "Limit ") + s.amount(step.cap)).font(.footnote).foregroundStyle(
-                            skin.quiet)
-                    }
-                    Spacer(minLength: 4)
-                    Text(s.amount(-step.reduction)).font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(
-                        skin.accent)
-                }.accessibilityElement(children: .combine)
-                if step.id != s.plan.steps.last?.id { Divider() }
-            }
-        }
-    }
-}
 struct OverviewPhone: View {
     @EnvironmentObject private var flow: PhoneFlow
     @Environment(\.konturPalette) private var skin
     @Environment(\.dynamicTypeSize) var type
     let s: MobileSnapshot
-    private var savings: Bool { s.plan.observed && !s.plan.steps.isEmpty }
-    private var actions: [(String, String, PhoneTab, Bool)] {
+    private var dashboard: BoardDraft? {
+        if let latest = s.notebook.boards.first { return latest.draft }
+        return s.isDemo ? .example(english: flow.english, ending: s.book.lastMonth) : nil
+    }
+    private var actions: [(String, String, PhoneTab)] {
         [
-            ("cirrus", cm("Ask agent", "Agent fragen"), .agent, false),
-            ("stratus", cm("Compare plans", "Pläne vergleichen"), .plan, false),
-            ("nimbus", cm("What if?", "Was wäre, wenn?"), .plan, true),
+            ("cirrus", cm("Ask agent", "Agent fragen"), .agent),
+            ("stratus", cm("Dashboards", "Dashboards"), .boards),
+            ("nimbus", cm("This month", "Monatsblick"), .month),
         ]
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 23) {
+        VStack(alignment: .leading, spacing: 21) {
             hero
             Divider()
             cloudActions
             Divider()
-            if s.rows.isEmpty {
+            if let dashboard {
+                VStack(alignment: .leading, spacing: 13) {
+                    SectionTitle(cm("Latest analysis", "Letzte Analyse"), cm("Open", "Öffnen")) {
+                        flow.navigate(.boards)
+                    }
+                    VStack(alignment: .leading, spacing: 11) {
+                        Text(verbatim: dashboard.title).font(.headline)
+                        if let note = dashboard.blocks.first(where: { $0.kind == .note || $0.kind == .action })?.text {
+                            Text(verbatim: note).font(.subheadline).lineLimit(type.isAccessibilitySize ? nil : 4)
+                                .foregroundStyle(skin.quiet).fixedSize(horizontal: false, vertical: true)
+                        }
+                        let facts = BoardFacts(s.book)
+                        ForEach(Array(dashboard.blocks.filter(\.tracksGoal).prefix(3).enumerated()), id: \.offset) { _, block in
+                            if let point = facts.evaluate(block).last {
+                                Divider()
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(facts.title(block) + " · " + BoardFacts.label(point.month))
+                                        .font(.footnote).foregroundStyle(skin.quiet)
+                                    Text(facts.caption(point, block)).font(.subheadline.weight(.semibold))
+                                }.accessibilityElement(children: .combine)
+                            }
+                        }
+                    }.cloudSurface()
+                }
+            } else if s.rows.isEmpty {
                 empty
             } else {
-                if savings {
-                    VStack(alignment: .leading, spacing: 13) {
-                        SectionTitle(cm("Monthly limits", "Monatslimits"), cm("Edit goal", "Ziel ändern")) {
-                            flow.navigate(.plan)
-                        }
-                        GoalSteps(s: s)
-                    }
-                }
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionTitle(cm("Spending", "Ausgaben"), cm("By month", "Pro Monat")) { flow.navigate(.month) }
-                    MonthChart(s: s)
-                    HStack {
-                        Text(cm("Average per month", "Monatsdurchschnitt")).foregroundStyle(skin.quiet)
-                        Spacer()
-                        let n = zip(s.data.totals, s.data.observedAccounts).filter { $0.1 > 0 }
-                        Text(n.isEmpty ? "—" : s.amount(n.reduce(0) { $0 + $1.0 } / n.count, full: true))
-                            .fontWeight(.semibold)
-                    }.font(.subheadline).accessibilityElement(children: .combine)
+                    Text(cm("What changed this month?", "Was hat sich diesen Monat verändert?")).font(.headline)
+                    Text(cm("Ask for an explanation and a goal to follow here.", "Lass dir die Entwicklung erklären und ein Ziel für dein Dashboard vorschlagen."))
+                        .foregroundStyle(skin.quiet)
+                    Button(cm("Ask an agent", "Agent fragen")) { flow.navigate(.agent) }.cloudPrimary()
                 }.cloudSurface()
-                RecentEntries(
-                    s: s, entries: Array(s.rows.prefix(4)), title: cm("Latest entries", "Letzte Buchungen"))
+            }
+            if !s.rows.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle(cm("Spending by month", "Ausgaben nach Monat"))
+                    MonthChart(s: s)
+                }.cloudSurface()
+                RecentEntries(s: s, entries: Array(s.rows.prefix(4)), title: cm("Latest entries", "Letzte Buchungen"))
             }
         }
     }
     @ViewBuilder private var hero: some View {
-        if type.isAccessibilitySize {
-            metric
-        } else {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(
-                    savings
-                        ? cm("Monthly savings potential", "Monatliches Sparpotenzial")
-                        : cm("Spending after refunds", "Ausgaben nach Erstattungen")
-                )
+        let value = s.shownRows.contains { $0.kind == .income || $0.kind == .purchase || $0.kind == .refund }
+            ? s.amount(s.income - s.expenses, full: true) : "—"
+        VStack(alignment: .leading, spacing: 5) {
+            Text(cm("Income after spending", "Einnahmen nach Ausgaben"))
                 .font(.subheadline.weight(.medium)).foregroundStyle(skin.quiet)
-                HStack(alignment: .center, spacing: 2) {
-                    metric.layoutPriority(1)
+            HStack(alignment: .center, spacing: 4) {
+                VStack(alignment: .leading, spacing: 8) {
+                    AirNumber(text: value, size: 54)
+                    Text(MobileSnapshot.date(s.shownMonth, full: true)).font(.subheadline.weight(.medium))
+                    if s.shownRows.contains(where: { $0.kind == .pending || $0.kind == .review }) || (!s.isDemo && s.shownMonth > Book.previousMonth) {
+                        Text(cm("Provisional", "Vorläufig")).font(.footnote).foregroundStyle(skin.quiet)
+                    }
+                }.layoutPriority(1)
+                if !type.isAccessibilitySize {
                     Spacer(minLength: 0)
-                    PhoneCards().aspectRatio(428.0 / 344.0, contentMode: .fit).frame(minWidth: 100, maxWidth: 166)
+                    PhoneCards().aspectRatio(428.0 / 344.0, contentMode: .fit).frame(minWidth: 100, maxWidth: 156)
                         .accessibilityHidden(true)
                 }
             }
-        }
-    }
-    private var metric: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            if type.isAccessibilitySize {
-                Text(
-                    savings
-                        ? cm("Monthly savings potential", "Monatliches Sparpotenzial")
-                        : cm("Spending after refunds", "Ausgaben nach Erstattungen")
-                )
-                .font(.subheadline)
-            }
-            AirNumber(
-                text: savings ? s.amount(s.plan.planned) : s.amount(s.expenses, full: true), size: savings ? 62 : 48
-            )
-            if savings {
-                Text(cm("Goal ", "Ziel ") + s.amount(s.goal.target)).font(.subheadline.weight(.medium))
-                Text(s.plan.gap == 0 ? cm("On target", "Im Ziel") : cm("Gap ", "Es fehlen ") + s.amount(s.plan.gap))
-                    .font(.footnote).foregroundStyle(skin.quiet)
-            } else {
-                Text(MobileSnapshot.date(s.shownMonth, full: true)).font(.subheadline.weight(.medium))
-            }
-        }
+        }.accessibilityElement(children: .combine)
     }
     private var cloudActions: some View {
         let layout =
@@ -190,7 +160,7 @@ struct OverviewPhone: View {
             ForEach(actions.indices, id: \.self) { idx in
                 let a = actions[idx]
                 Button {
-                    flow.navigate(a.2, scenario: a.3)
+                    flow.navigate(a.2)
                 } label: {
                     VStack(spacing: 6) {
                         PhoneCloud(name: a.0).frame(width: 52, height: 37)
@@ -205,10 +175,8 @@ struct OverviewPhone: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(cm("Start with a transaction", "Deine erste Buchung")).font(.headline)
             Text(
-                cm(
-                    "Add an entry or import an account statement. Plans use six complete months of history.",
-                    "Erfasse eine Buchung oder importiere einen Auszug. Für Pläne werden sechs vollständige Monate ausgewertet."
-                )
+                cm("Import a statement or add an entry. Then choose a summary to review with your agent.",
+                   "Importiere einen Auszug oder füge eine Buchung hinzu. Wähle dann eine Auswertung für deinen Agenten.")
             ).foregroundStyle(skin.quiet)
             Button(cm("Add an entry", "Buchung erfassen")) { flow.newEntry() }.cloudPrimary().controlSize(.large)
             Button(cm("Import a statement", "Auszug importieren")) { flow.file() }

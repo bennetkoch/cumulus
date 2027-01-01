@@ -66,23 +66,57 @@ extension XCUIApplication {
         XCTAssertTrue(app.staticTexts["Offline ohne Anmeldung nutzbar."].waitForExistence(timeout: 5))
         tap(app.buttons["explore-demo"])
         tap(app.buttons["cloud-cirrus"])
-        XCTAssertTrue(app.staticTexts["Dein Plan im Chat"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Alles beginnt mit einer Frage"].waitForExistence(timeout: 10))
         tap(app.buttons["locale"])
-        XCTAssertTrue(app.staticTexts["Your plan in chat"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Copy question"].exists)
-        tap(app.buttons["Review full text"])
-        XCTAssertTrue(app.buttons["Copy question"].isEnabled)
+        XCTAssertTrue(app.staticTexts["Start with a question"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["copy-agent-brief"].exists)
+        tap(app.buttons["review-agent-brief"])
+        XCTAssertTrue(app.buttons["copy-agent-brief"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["copy-agent-brief"].isEnabled)
+        tap(app.buttons["close-agent-brief"])
         app.selectTab("Home")
         tap(app.buttons["cloud-stratus"])
-        tap(app.buttons["edit-goal"])
-        tap(app.alerts.buttons["Cancel"])
+        XCTAssertTrue(app.staticTexts["More dinners at home"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["edit-goal"].exists)
         app.selectTab("Home")
         tap(app.buttons["cloud-nimbus"])
-        XCTAssertTrue(app.staticTexts["Change one habit"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["By category"].waitForExistence(timeout: 10))
+    }
+
+    func testAgentDashboardPreviewAndSave() {
+        let app = start(capture: "agent")
+        let preview = app.buttons["board-example"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 20))
+        if !preview.isHittable { app.swipeUp() }
+        tap(preview)
+        XCTAssertTrue(app.buttons["save-board"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["More dinners at home"].waitForExistence(timeout: 10))
+        tap(app.buttons["save-board"])
+        XCTAssertTrue(app.tabBars.buttons["Boards"].wait(for: \.isSelected, toEqual: true, timeout: 12))
+        XCTAssertTrue(app.staticTexts["More dinners at home"].waitForExistence(timeout: 10))
+        let history = app.descendants(matching: .any).matching(identifier: "board-history").firstMatch
+        XCTAssertTrue(history.waitForExistence(timeout: 8))
+        if !history.isHittable { app.swipeUp() }
+        tap(history)
+        XCTAssertTrue(app.staticTexts["October 2026"].firstMatch.waitForExistence(timeout: 8))
+        app.selectTab("Agents")
+        XCTAssertTrue(app.buttons["agent-topic-review"].waitForExistence(timeout: 10))
+        tap(app.buttons["agent-topic-review"])
+        XCTAssertTrue(app.staticTexts["Savings goals are left out. Include income to review them and request an update."].waitForExistence(timeout: 10))
+        let income = app.switches["Include income"].firstMatch
+        XCTAssertTrue(income.waitForExistence(timeout: 8))
+        if !income.isHittable { app.swipeUp() }
+        income.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        XCTAssertTrue(app.switches["Request an update to this dashboard"].firstMatch.waitForExistence(timeout: 10))
+        let review = app.buttons["review-agent-brief"]
+        if !review.isHittable { app.swipeUp() }
+        tap(review)
+        XCTAssertTrue(app.buttons["copy-agent-brief"].waitForExistence(timeout: 8))
+        tap(app.buttons["close-agent-brief"])
     }
     func testAccessibilityOnMainScreens() throws {
         continueAfterFailure = true
-        let app = start()
+        var app = start()
         func audit() throws {
             // A row can sit behind the floating tab bar. Reveal and recheck
             // that same label separately before allowing the audit to pass.
@@ -131,12 +165,15 @@ extension XCUIApplication {
         }
         XCTAssertTrue(app.buttons["explore-demo"].waitForExistence(timeout: 15))
         try audit()
-        tap(app.buttons["explore-demo"])
-        XCTAssertTrue(app.buttons["cloud-cirrus"].waitForExistence(timeout: 12))
+        // The text-size audit mutates the presentation. Start a fresh fixture
+        // for the main tabs. Real navigation from welcome is covered above.
+        app.terminate()
+        app = start(capture: "overview")
+        XCTAssertTrue(app.buttons["cloud-cirrus"].waitForExistence(timeout: 24))
         try audit()
         for (page, heading) in [
-            ("Month", "By category"), ("Plan", "Choose a pace"),
-            ("Agents", "Your plan in chat"), ("Data", "Sample workspace"),
+            ("Month", "By category"), ("Boards", "More dinners at home"),
+            ("Agents", "Start with a question"), ("Data", "Sample workspace"),
         ] {
             app.selectTab(page)
             XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 8))

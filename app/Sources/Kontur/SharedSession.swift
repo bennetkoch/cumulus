@@ -3,7 +3,7 @@ import KonturCore
 import SwiftUI
 
 enum SharedPage:String,CaseIterable,Identifiable {
-    case home="Start",agents="Agenten",entries="Buchungen",accounts="Konten",documents="Belege",plan="Planung",model="Szenarien"
+    case home="Start",agents="Agenten",entries="Buchungen",accounts="Konten",documents="Belege",plan="Boards",model="Szenarien"
     var id:String {rawValue}
     var icon:String {
         switch self {
@@ -11,7 +11,7 @@ enum SharedPage:String,CaseIterable,Identifiable {
         case .entries:"list.bullet.rectangle"
         case .accounts:"building.columns"
         case .documents:"doc.text"
-        case .plan:"calendar"
+        case .plan:"square.grid.2x2"
         case .model:"slider.horizontal.3"
         case .agents:"point.3.connected.trianglepath.dotted"
         }

@@ -14,6 +14,7 @@ extension SharedSession {
 struct SharedHome:View {
     @Environment(\.konturPalette) var skin
     @EnvironmentObject var s:SharedSession
+    @EnvironmentObject var workspace:Workspace
     let r:SharedReport
     private var figures:SharedReport.Figures?{r.body.summary.currencies[s.unit]}
     private var m:SharedReport.Month? {figures?.months[s.month]}
@@ -52,9 +53,13 @@ struct SharedHome:View {
             HStack(spacing:26){
                 shortcut(.orbit,s.companion ? konturText("Agent fragen"):konturText("Agenten verwalten")){s.page = .agents}
                 Rectangle().fill(skin.edge).frame(width:1,height:35)
-                shortcut(.papers,review==0 ? konturText("Budgets ansehen"):(KonturLanguage.english ? "Review \(review)" : "\(review) prüfen")){if review==0{s.page = .plan}else{s.browse(.review)}}
+                shortcut(.papers, s.companion ? konturText("Ausgaben") : "Dashboards") {
+                    if s.companion { s.browse(.spending) } else { workspace.openDevices(at: .lab) }
+                }
                 Rectangle().fill(skin.edge).frame(width:1,height:35)
-                shortcut(.stack,konturText("Was wäre, wenn?")){s.page = .model}
+                shortcut(.stack,review > 0 ? (KonturLanguage.english ? "Review \(review)" : "\(review) prüfen") : konturText("Konten")) {
+                    if review > 0 { s.browse(.review) } else { s.page = .accounts }
+                }
             }.padding(.vertical,17)
             Rule()
             HStack(alignment:.top,spacing:32){

@@ -5,7 +5,11 @@ import SwiftUI
 /// The personal server is a separate, locked process. Unlike the sample
 /// server it never starts with a grant. It has no account, sync or bank UI.
 @MainActor final class PersonalAgentHost: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    private let access = PersonalConsent()
+    private let access: PersonalConsent
+    init(relayed: Bool = false) {
+        access = PersonalConsent(relayed: relayed)
+        super.init()
+    }
     private var status: NSStatusItem?
     private var panel: NSWindow?
 
@@ -13,7 +17,7 @@ import SwiftUI
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "cloud.fill", accessibilityDescription: "Cumulus MCP")
         item.button?.imagePosition = .imageLeading
-        item.button?.title = " Cumulus MCP"
+        item.button?.title = access.relayed ? " Cumulus · ChatGPT" : " Cumulus MCP"
         item.button?.target = self
         item.button?.action = #selector(show)
         status = item
@@ -27,8 +31,18 @@ import SwiftUI
                 suspensionBehavior: .deliverImmediately)
         }
         let share = access.share
+        let relay = access.relayed
+        let consent = access
         DispatchQueue.global(qos: .userInitiated).async {
-            Transport(share, dashboards: true).serve()
+            let server = Transport(share, dashboards: true)
+            if relay {
+                server.confirmCall = { grant, name, draft in
+                    let decision = RelayDecision(grant: grant, name: name, draft: draft)
+                    DispatchQueue.main.async { consent.prompt(decision) }
+                    return decision.result()
+                }
+            }
+            server.serve()
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
     }
@@ -40,7 +54,7 @@ import SwiftUI
                 contentRect: frame, styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
             w.isRestorable = false
             w.isReleasedWhenClosed = false
-            w.title = "Cumulus MCP"
+            w.title = access.relayed ? "Cumulus · ChatGPT" : "Cumulus MCP"
             w.titlebarAppearsTransparent = true
             w.minSize = NSSize(width: 535, height: 465)
             w.contentView = NSHostingView(rootView: PersonalAgentWindow(access: access).konturAppearance())
@@ -69,6 +83,24 @@ import SwiftUI
     @Published private(set) var authorized = false
     @Published private(set) var note: String?
     private var request = UUID()
+    let relayed: Bool
+    @Published private(set) var pending: RelayDecision?
+    init(relayed: Bool = false) { self.relayed = relayed }
+
+    func prompt(_ decision: RelayDecision) {
+        guard relayed, authorized, share.grant?.id == decision.grant,
+              pending == nil, !decision.expired else {
+            decision.decide(false)
+            return
+        }
+        pending = decision
+        NSApp.requestUserAttention(.informationalRequest)
+    }
+    func decide(_ decision: RelayDecision, allow: Bool) {
+        guard pending === decision else { decision.decide(false); return }
+        pending = nil
+        decision.decide(allow && authorized && share.grant?.id == decision.grant)
+    }
 
     func review() async {
         guard !busy, preview == nil, !authorized else { return }
@@ -101,6 +133,8 @@ import SwiftUI
     func end(changed: Bool = false) {
         request = UUID()
         share.revoke()
+        pending?.decide(false)
+        pending = nil
         preview = nil
         busy = false
         authorized = false
@@ -111,6 +145,7 @@ import SwiftUI
                 "Die Sitzung ist beendet. Prüfe vor einer neuen Freigabe die aktuelle lokale Kopie.") : nil
     }
     func check() {
+        if let pending, pending.expired { decide(pending, allow: false) }
         if (authorized && share.grant == nil) || preview?.ready == false { end(changed: true) }
     }
 }
@@ -132,7 +167,15 @@ struct PersonalAgentWindow: View {
                     Spacer()
                     KonturLanguageSwitch()
                 }
+                if access.relayed {
+                    Label(cm("ChatGPT tunnel · Confirm each request on this Mac.",
+                             "ChatGPT-Tunnel · Bestätige jede Anfrage an diesem Mac."), systemImage: "lock.shield")
+                        .foregroundStyle(skin.quiet)
+                }
                 if access.authorized {
+                    if let pending = access.pending {
+                        RelayReview(access: access, item: pending)
+                    }
                     active
                 } else if let scope = access.preview {
                     Text(cm("Review this session", "Diese Sitzung prüfen")).font(.title.bold())
@@ -175,9 +218,13 @@ struct PersonalAgentWindow: View {
                             "Review the workspace saved on this Mac. Your client has no access until you confirm the tools and time limit.",
                             "Prüfe den auf diesem Mac gespeicherten Bereich. Dein Client erhält erst Zugriff, wenn du Werkzeuge und Dauer bestätigst."
                         ))
-                    Label(
-                        cm("No cloud connection required", "Keine Cloud-Verbindung erforderlich"),
-                        systemImage: "macbook")
+                    if !access.relayed {
+                        Label(cm("No cloud connection required", "Keine Cloud-Verbindung erforderlich"), systemImage: "macbook")
+                    } else {
+                        Text(cm("Only use a tunnel reserved for you. Cumulus cannot identify the ChatGPT conversation or caller. Deny unexpected requests.",
+                                "Verwende nur einen eigenen Tunnel. Cumulus kann Chat und Absender nicht identifizieren. Lehne unerwartete Anfragen ab."))
+                            .font(.callout).foregroundStyle(skin.quiet)
+                    }
                     Label(
                         cm(
                             "Account names, transaction text and keys stay on this device.",
@@ -289,14 +336,10 @@ struct PersonalAgentSetup: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(cm("Your plan in chat", "Dein Plan im Chat")).font(.title.bold())
-            Text(
-                cm(
-                    "For a single question, review a short summary and copy it into any chat.",
-                    "Für eine einzelne Frage kannst du eine kurze Auswertung prüfen und in einen Chat kopieren."))
-            Action(cm("Review a question", "Frage prüfen"), "text.bubble", .solid) { mirror.panel = .brief }
-            Divider()
-            Text(cm("Connect a local AI agent", "Lokalen KI-Agenten verbinden")).font(.title3.weight(.semibold))
+            Text(cm("Connect your agent", "Agent verbinden")).font(.title2.bold())
+            Text(cm("Cumulus recalculates limits and savings from this workspace whenever new entries arrive. Agents can update dashboards. They cannot change entries or move money.",
+                    "Cumulus prüft Limits und Sparziele anhand neuer Buchungen in diesem Bereich. Agenten können Dashboards aktualisieren. Buchungen und Zahlungen bleiben gesperrt."))
+                .foregroundStyle(skin.quiet).lineSpacing(2)
             Text(
                 cm(
                     "1. Add the local MCP server to your client. It starts locked.",

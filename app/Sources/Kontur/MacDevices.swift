@@ -22,15 +22,14 @@ struct OwnerDevices: View {
 }
 
 private enum DevicePage: Int, CaseIterable {
-    case journal, plan, month, spending, recurring, explore, connection, files, agents
+    case journal = 0, agents = 8, plan = 1, month = 2, spending = 3, recurring = 4, connection = 6, files = 7
     var title: String {
         switch self {
         case .journal: cm("Ledger", "Buchungen")
-        case .plan: cm("Plan", "Plan")
-        case .month: cm("Goals", "Ziele")
+        case .plan: "Boards"
+        case .month: cm("Month", "Monat")
         case .spending: cm("Spending", "Ausgaben")
         case .recurring: cm("Fixed costs", "Fixkosten")
-        case .explore: cm("Scenarios", "Szenarien")
         case .connection: cm("Sync", "Sync")
         case .files: cm("Data", "Daten")
         case .agents: cm("Agents", "Agenten")
@@ -125,9 +124,9 @@ struct MacDevices: View {
             case .plan: page = .plan
             case .spending: page = .spending
             case .monthly: page = .recurring
-            case .agents: mirror.panel = .brief
+            case .agents: page = .agents
             case .progress: page = .month
-            case .lab: page = .explore
+            case .lab: page = .plan
             case .sources: page = .files
             }
         }
@@ -248,8 +247,9 @@ struct MacDevices: View {
                         CumulusConnection(model: device).frame(maxWidth: 615)
                     case .files: files
                     case .agents:
-                        if device.document != nil, mirrored == device.version {
-                            PersonalAgentSetup(mirror: mirror)
+                        if let doc = device.document, mirrored == device.version {
+                            personalAgent(doc)
+                                .disabled(busy || device.working)
                         }
                     default:
                         if let doc = device.document, mirrored == device.version, !mirror.book.isDemo {
@@ -258,7 +258,7 @@ struct MacDevices: View {
                                     ScopeMenu()
                                     Spacer()
                                     Action(cm("Ask agent", "Agent fragen"), "sparkles", .outline) {
-                                        mirror.panel = .brief
+                                        page = .agents
                                     }
                                     if mirror.hasUndo {
                                         Action(cm("Undo", "Rückgängig"), "arrow.uturn.backward", .outline) {
@@ -277,18 +277,22 @@ struct MacDevices: View {
     @ViewBuilder private func contents(_ doc: CumulusDocument) -> some View {
         switch page {
         case .journal: DeviceEntries(device: device, ledger: mirror, doc: doc)
-        case .plan: PlanView()
+        case .plan:
+            BoardLibrary(surface: mirror.deviceSurface(device, doc)) { page = .agents }
+                .frame(maxWidth: 790, alignment: .leading)
         case .month: MonthView()
         case .spending: SpendingView()
         case .recurring: RecurringView()
-        case .explore:
-            Picker(cm("Scenario", "Szenario"), selection: $mirror.showCombination) {
-                Text(cm("One habit", "Eine Gewohnheit")).tag(false)
-                Text(cm("Find a combination", "Kombination finden")).tag(true)
-            }.pickerStyle(.segmented).frame(width: 345)
-            if mirror.showCombination { RoutineView() } else { HabitView() }
         default: EmptyView()
         }
+    }
+    @ViewBuilder private func personalAgent(_ doc: CumulusDocument) -> some View {
+        VStack(alignment: .leading, spacing: 19) {
+            PersonalAgentSetup(mirror: mirror)
+            Rule()
+            MacExchange(surface: mirror.deviceSurface(device, doc)) { page = .plan }
+                .id(device.version)
+        }.frame(maxWidth: 704, alignment: .leading)
     }
     private var files: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -350,7 +354,7 @@ struct MacDevices: View {
             }
             Task {
                 guard await device.acceptLocalCopy(doc, expected: confirmationVersion) else { return }
-                page = .journal
+                page = parent.preferredDevicePage == .agents ? .agents : .journal
                 status = cm(
                     "Local copy saved. Review it before turning on sync.",
                     "Lokale Kopie gespeichert. Prüfe sie vor dem Aktivieren des Abgleichs.")
@@ -378,7 +382,14 @@ struct MacDevices: View {
             let first = mirrored == nil
             try mirror.reflect(doc)
             mirrored = device.version
-            if first { page = .journal }
+            if first {
+                switch parent.preferredDevicePage {
+                case .agents: page = .agents
+                case .lab: page = .plan
+                case .progress: page = .month
+                default: page = doc.notebook.boards.isEmpty ? .journal : .plan
+                }
+            }
         } catch { device.report(error) }
     }
     private func commitMirror() {

@@ -59,6 +59,9 @@
         private let key: Key
         private var file: URL { directory.appendingPathComponent("workspace.kontur") }
         private static let header = Data("KONTUR01".utf8)
+        // A pre-dashboard reader must reject the entire document rather than
+        // discard unfamiliar records when it next saves.
+        private static let boardHeader = Data("KONTUR02".utf8)
         private static let max = 64_000_000
 
         public init(directory: URL? = nil, key: @escaping Key = { try DeviceKeys.key("notebook", create: $0) }) {
@@ -94,11 +97,13 @@
                 meta.st_size <= Self.max
             else { throw VaultIssue.damaged }
             let bytes = try Data(contentsOf: file)
-            guard bytes.starts(with: Self.header) else { throw VaultIssue.damaged }
+            let header = bytes.starts(with: Self.boardHeader) ? Self.boardHeader : Self.header
+            guard bytes.starts(with: header) else { throw VaultIssue.damaged }
             let secret = try key(false)
-            guard let box = try? AES.GCM.SealedBox(combined: bytes.dropFirst(Self.header.count)),
-                let plain = try? AES.GCM.open(box, using: secret, authenticating: Self.header),
+            guard let box = try? AES.GCM.SealedBox(combined: bytes.dropFirst(header.count)),
+                let plain = try? AES.GCM.open(box, using: secret, authenticating: header),
                 let item = try? JSONDecoder().decode(Record.self, from: plain),
+                item.notebook.validBoards, (item.notebook.boardArchive == nil) == (header == Self.header),
                 !item.notebook.portfolio.isDemo, (1...24).contains(item.notebook.portfolio.accounts.count),
                 (1...12000).contains(item.notebook.portfolio.count),
                 Goal.allowed.contains(item.notebook.goal.target),
@@ -115,6 +120,8 @@
         @discardableResult
         public func save(_ notebook: Notebook, replacing expected: UUID?) throws -> UUID {
             guard !notebook.portfolio.isDemo else { throw VaultIssue.demo }
+            guard notebook.validBoards else { throw VaultIssue.damaged }
+            let header = notebook.boardArchive == nil ? Self.header : Self.boardHeader
             return try locked {
                 let item = try read()
                 guard item?.version == expected else { throw VaultIssue.stale }
@@ -122,11 +129,11 @@
                 let data = try JSONEncoder().encode(Record(version: version, notebook: notebook))
                 let secret = try key(item == nil)
                 guard data.count <= Self.max - 36, secret.bitCount == 256,
-                    let packet = try AES.GCM.seal(data, using: secret, authenticating: Self.header).combined
+                    let packet = try AES.GCM.seal(data, using: secret, authenticating: header).combined
                 else {
                     throw VaultIssue.unavailable
                 }
-                try (Self.header + packet).write(to: file, options: .atomic)
+                try (header + packet).write(to: file, options: .atomic)
                 _ = chmod(file.path, 0o600)
                 return version
             }

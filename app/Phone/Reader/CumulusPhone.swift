@@ -22,12 +22,12 @@ private enum Screen: String, Identifiable {
     var id: String { rawValue }
 }
 enum PhoneTab: Int, CaseIterable {
-    case overview, month, plan, agent, data
+    case overview, agent, boards, month, data
     var name: String {
         switch self {
         case .overview: cm("Home", "Start")
         case .month: cm("Month", "Monat")
-        case .plan: cm("Plan", "Plan")
+        case .boards: cm("Boards", "Boards")
         case .agent: cm("Agents", "Agenten")
         case .data: cm("Data", "Daten")
         }
@@ -36,7 +36,7 @@ enum PhoneTab: Int, CaseIterable {
         switch self {
         case .overview: "house"
         case .month: "calendar"
-        case .plan: "chart.bar.xaxis"
+        case .boards: "square.grid.2x2"
         case .agent: "sparkle.magnifyingglass"
         case .data: "tray.full"
         }
@@ -50,11 +50,8 @@ enum PhoneTab: Int, CaseIterable {
     @Published var month: String?
     @Published var showOnboarding = true
     @Published var issue: String?
-    @Published var showScenarios = false
     @Published var selectedEntry: Entry?
-    @Published var agentPrompt = 0
     @Published var english = KonturLanguage.english
-    @Published var draftHabit = Habit(category: .takeaway, keep: 4, replacement: 600)
     var language: String { english ? "en" : "de" }
     func changeLanguage() {
         english.toggle()
@@ -80,9 +77,6 @@ enum PhoneTab: Int, CaseIterable {
         selectedEntry = nil
         month = nil
         issue = nil
-        showScenarios = false
-        agentPrompt = 0
-        draftHabit = Habit(category: .takeaway, keep: 4, replacement: 600)
     }
     func change(_ doc: CumulusDocument, _ model: CumulusController) async -> Bool {
         if doc.isExample {
@@ -95,8 +89,7 @@ enum PhoneTab: Int, CaseIterable {
         }
         return true
     }
-    func navigate(_ tab: PhoneTab, scenario: Bool = false) {
-        showScenarios = scenario
+    func navigate(_ tab: PhoneTab) {
         self.tab = tab
     }
 }
@@ -105,7 +98,6 @@ struct MobileSnapshot {
     let document: CumulusDocument
     let book: Book
     let data: Rollup
-    let plan: Plan
     let rows: [Entry]
     let months: [String]
     let shownMonth: String
@@ -115,7 +107,6 @@ struct MobileSnapshot {
     let byCategory: [(category: Cluster, amount: Int)]
     var notebook: Notebook { document.notebook }
     var isDemo: Bool { document.isExample }
-    var goal: Goal { notebook.goal }
     var currency: String { book.currency }
     init(_ document: CumulusDocument, selected: String?) {
         self.document = document
@@ -123,7 +114,6 @@ struct MobileSnapshot {
         book = current
         let roll = Rollup(current)
         data = roll
-        plan = roll.plan(document.notebook.goal)
         let all = current.rows.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
         rows = all
         let realMonths = Set(all.map(\.month))
@@ -223,7 +213,7 @@ private struct CumulusRoot: View {
                     if let t = PhoneTab.allCases.first(where: { String(describing: $0) == requested }) {
                         flow.tab = t
                     }
-                    if requested == "scenario" { flow.navigate(.plan, scenario: true) }
+                    if requested == "plan" || requested == "scenario" { flow.navigate(.boards) }
                     if requested == "sync" { flow.showSync() }
                 }
             #endif
@@ -325,14 +315,14 @@ private struct WelcomePhone: View {
                 PhoneCards().frame(maxWidth: 320).aspectRatio(1.3, contentMode: .fit)
                     .frame(maxWidth: .infinity).padding(.vertical, 8)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(cm("Your finances.", "Deine Finanzen."))
                     Text(cm("Your data.", "Deine Daten."))
+                    Text(cm("Your AI agents.", "Deine KI-Agenten."))
                 }.font(.largeTitle.bold()).tracking(-1.2).fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                 Text(
                     cm(
-                        "Keep a ledger on your iPhone. Test a savings plan and choose what your AI agent can see.",
-                        "Führe dein Haushaltsbuch auf dem iPhone. Teste einen Sparplan und entscheide, was dein KI-Agent sehen darf."
+                        "Ask an agent about your finances. Keep its analysis here and see how your goals hold up. You choose what to share.",
+                        "Frag einen Agenten zu deinen Finanzen. Bewahre seine Analysen hier auf und verfolge deine Ziele. Du bestimmst, was du teilst."
                     )
                 )
                 .font(.body).foregroundStyle(skin.quiet).fixedSize(horizontal: false, vertical: true)
@@ -384,7 +374,7 @@ private struct PhonePage: View {
                     switch tab {
                     case .overview: OverviewPhone(s: summary)
                     case .month: MonthlyPhone(s: summary)
-                    case .plan: PlanPhone(s: summary)
+                    case .boards: BoardsPhone(s: summary)
                     case .agent: AgentPhone(s: summary)
                     case .data: DataPhone(s: summary)
                     }

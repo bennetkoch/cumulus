@@ -35,9 +35,9 @@ struct WindowView: View {
                             .font(.system(size: 13, weight: .medium)).foregroundStyle(skin.quiet)
                     }
                     if model.section == .plan {
-                        Action("", "questionmark.circle", .light) { model.panel = .method }.help(
-                            konturText("Wie rechnet Cumulus?")
-                        ).accessibilityLabel(konturText("Berechnung erklären"))
+                        Action("", "questionmark.circle", .light) { model.section = .agents }
+                            .help(cm("How agents work", "So arbeiten Agenten"))
+                            .accessibilityLabel(cm("How agents work", "So arbeiten Agenten"))
                     }
                 }.padding(.top, model.section == .plan ? 14 : 22).padding(.bottom, model.section == .plan ? 2 : 18)
                     .padding(.horizontal, 40)
@@ -50,37 +50,6 @@ struct WindowView: View {
                                 Action("", "xmark", .light) { model.dismissError() }.accessibilityLabel(
                                     konturText("Hinweis schließen"))
                             }
-                        }
-                        if model.offeredRoutine != nil {
-                            HStack {
-                                Image(systemName: "arrow.triangle.branch")
-                                Text(konturText("Dein Agent hat eine Kombination getestet.")).fontWeight(.medium)
-                                Spacer()
-                                Action(konturText("Ansehen"), "arrow.right", .solid) { model.seeRoutine(true) }
-                                Action("", "xmark", .light) { model.seeRoutine(false) }.accessibilityLabel(
-                                    konturText("Vorschlag verwerfen"))
-                            }.padding(12).card(skin.wash, stroke: false)
-                        }
-                        if let habit = model.suggestion {
-                            HStack {
-                                Image(systemName: "slider.horizontal.3")
-                                Text(konturText("Vom Agenten · ") + habit.category.displayTitle + (KonturLanguage.english ? " up to \(habit.keep) times a month" : " bis zu \(habit.keep) Mal im Monat"))
-                                    .fontWeight(.medium).lineLimit(1)
-                                Spacer()
-                                Action(konturText("Ansehen"), "arrow.right", .solid) { model.acceptSuggestion() }
-                                Action("", "xmark", .light) { model.discardSuggestion() }.accessibilityLabel(
-                                    konturText("Vergleich verwerfen"))
-                            }.padding(12).card(skin.wash, stroke: false)
-                        }
-                        if let wanted = model.proposal, model.section != .agents {
-                            HStack {
-                                Image(systemName: "point.3.connected.trianglepath.dotted")
-                                Text(konturText("Variante vom Agenten · ") + model.amount(wanted.target)).fontWeight(.medium)
-                                Spacer()
-                                Action(konturText("Vergleichen"), "arrow.right", .solid) { model.panel = .proposal }
-                                Action("", "xmark", .light) { model.discardProposal() }.accessibilityLabel(
-                                    konturText("Vorschlag ausblenden"))
-                            }.padding(12).card(skin.wash, stroke: false)
                         }
                         if !model.book.isDemo && model.section != .sources && model.section != .agents {
                             HStack(spacing: 7) {
@@ -97,14 +66,10 @@ struct WindowView: View {
                         case .plan: PlanView()
                         case .spending: SpendingView()
                         case .monthly: RecurringView()
-                        case .agents: AgentsView()
+                        case .agents:
+                            if model.companion { AgentsView() } else { MacAgentPage() }
                         case .sources: SourcesView()
-                        case .lab:
-                            Picker(konturText("Szenario"), selection: $model.showCombination) {
-                                Text(konturText("Eine Gewohnheit")).tag(false)
-                                Text(konturText("Kombination finden")).tag(true)
-                            }.labelsHidden().pickerStyle(.segmented).frame(width: 335)
-                            if model.showCombination { RoutineView() } else { HabitView() }
+                        case .lab: MacBoardShelf()
                         case .progress: MonthView()
                         }
                     }
@@ -143,8 +108,8 @@ private struct PrimaryNavigation: View {
             }.buttonStyle(.plain).accessibilityLabel(konturText("Cumulus · Start"))
             Spacer(minLength: 2)
             HStack(spacing: 3) {
-                ForEach([SectionID.plan, .progress, .spending, .monthly, .lab, .agents, .sources]) { id in
-                    NavTab(id: id, selected: m.section == id, notify: id == .agents && m.proposal != nil) {
+                ForEach([SectionID.plan, .agents, .lab, .progress, .spending, .monthly, .sources]) { id in
+                    NavTab(id: id, selected: m.section == id, notify: false) {
                         m.section = id
                     }
                 }
@@ -196,7 +161,7 @@ private struct NavTab: View {
         case .plan: konturText("Start")
         case .progress: konturText("Monat")
         case .sources: konturText("Daten")
-        case .lab: konturText("Szenarien")
+        case .lab: "Boards"
         default: konturText(id.rawValue)
         }
     }

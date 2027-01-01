@@ -61,10 +61,10 @@ import SwiftUI
             } catch { exit(65) }
             return
         }
-        if args == ["--personal"] {
+        if args == ["--personal"] || args == ["--chatgpt-personal"] {
             guard isatty(STDIN_FILENO) == 0 else {exit(64)}
             let app = NSApplication.shared
-            let host = PersonalAgentHost()
+            let host = PersonalAgentHost(relayed: args == ["--chatgpt-personal"])
             app.setActivationPolicy(.accessory)
             app.delegate = host
             withExtendedLifetime(host) {app.run()}

@@ -53,6 +53,7 @@ public struct BoardFacts: Sendable, Equatable {
             let entries = rows[month] ?? []
             var income = 0, spending = 0, excluded = 0, eligible = false
             var buckets = [Cluster: Int]()
+            var sources = Set<Substring>()
             for item in entries {
                 switch item.kind {
                 case .income: income += item.amount
@@ -62,13 +63,24 @@ public struct BoardFacts: Sendable, Equatable {
                 case .pending, .review: excluded += 1
                 case .transfer: continue
                 }
-                if item.kind != .pending && item.kind != .review { eligible = true }
+                if item.kind != .pending && item.kind != .review {
+                    eligible = true
+                    if book.accountCount > 1 {
+                        // Only posted amounts qualify. An account with nothing
+                        // but a transfer or a pending entry is still missing.
+                        let prefix = item.id.prefix(36)
+                        if item.id.dropFirst(36).first == ":", UUID(uuidString: String(prefix)) != nil {
+                            sources.insert(prefix)
+                        }
+                    }
+                }
             }
             // Portfolio.book computes presence for every selected account
             // separately. An isolated Book only represents a single account.
             let count = presence.flatMap { $0.indices.contains(index) ? $0[index] : nil }
                 ?? (eligible ? 1 : 0)
-            return Row(month: month, observed: eligible ? count : 0, excluded: excluded,
+            let coverage = book.accountCount == 1 ? count : min(count, max(1, sources.count))
+            return Row(month: month, observed: eligible ? coverage : 0, excluded: excluded,
                        closed: book.isDemo || month <= closedThrough, income: income,
                        spending: spending, categories: buckets)
         }

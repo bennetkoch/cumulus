@@ -4,6 +4,28 @@ import XCTest
 @testable import KonturCore
 
 final class VaultTests: XCTestCase, @unchecked Sendable {
+    func testOlderAppsCannotSilentlyRemoveDashboards() async throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: path) }
+        let key = SymmetricKey(size: .bits256)
+        let vault = Vault(directory: path) { _ in key }
+        let file = path.appendingPathComponent("workspace.kontur")
+        let source = "id,date,amount,currency,merchant,category\nexample,2026-09-10,-9,EUR,fictional,coffee"
+        var book = Notebook(try Importer.parse(Data(source.utf8)))
+        let first = try await vault.save(book, replacing: nil)
+        XCTAssertTrue(try Data(contentsOf: file).starts(with: "KONTUR01".utf8))
+        let board = try book.publish(.init(.example(english: true, ending: "2026-11")))
+        let second = try await vault.save(book, replacing: first)
+        let encoded = try Data(contentsOf: file)
+        XCTAssertTrue(encoded.starts(with: "KONTUR02".utf8))
+        XCTAssertNil(encoded.range(of: Data(board.draft.title.utf8)))
+        let loaded = try await vault.load()
+        XCTAssertEqual(loaded.notebook.boards, [board])
+        try book.removeBoard(board)
+        _ = try await vault.save(book, replacing: second)
+        XCTAssertTrue(try Data(contentsOf: file).starts(with: "KONTUR01".utf8))
+    }
+
     func testOfflineStorageAndConcurrency() async throws {
         let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: path) }

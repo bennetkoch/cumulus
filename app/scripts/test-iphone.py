@@ -18,7 +18,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-"
 DEVICE = "com.apple.CoreSimulator.SimDeviceType.iPhone-"
-SUITES = {"store": ("CumulusStoreTests", 2), "ui": ("CumulusUITests", 5),
+SUITES = {"store": ("CumulusStoreTests", 2), "ui": ("CumulusUITests", 6),
           "sync": ("CumulusUITests/PhoneSync", 1)}
 
 
@@ -104,8 +104,8 @@ def check():
     print("Simulator selection and XCTest report checks passed.")
 
 
-def get(*args):
-    return subprocess.check_output(args, cwd=ROOT, text=True, timeout=100).strip()
+def get(*args, timeout=100):
+    return subprocess.check_output(args, cwd=ROOT, text=True, timeout=timeout).strip()
 
 
 def run(*args, timeout=720):
@@ -166,7 +166,7 @@ def warm_up(derived, device):
     identifier = "com.bennetkoch.cumulus"
     if plistlib.loads((app / "Info.plist").read_bytes())["CFBundleIdentifier"] != identifier:
         raise SystemExit("Unexpected test host.")
-    run("xcrun", "simctl", "install", device, str(app), timeout=240)
+    run("xcrun", "simctl", "install", device, str(app), timeout=420)
     launch = dict(os.environ, SIMCTL_CHILD_CUMULUS_UI_FIXTURE=str(uuid.uuid4()),
                   SIMCTL_CHILD_CUMULUS_CAPTURE="sync", SIMCTL_CHILD_KONTUR_PREVIEW_LANGUAGE="en")
     subprocess.run(["xcrun", "simctl", "launch", device, identifier],
@@ -236,7 +236,7 @@ def exercise(suite):
             raise SystemExit("For the opt-in sync test use npm run test:phone.")
         ticket = os.environ.pop("TEST_RUNNER_CUMULUS_PHONE_TICKET")
     sdk = tuple(map(int, get("xcrun", "--sdk", "iphonesimulator", "--show-sdk-version").split(".")[:2]))
-    templates = json.loads(get("xcrun", "simctl", "list", "devices", "available", "-j"))
+    templates = json.loads(get("xcrun", "simctl", "list", "devices", "available", "-j", timeout=300))
     runtime, kind = select_template(templates, sdk, suite == "store")
     print(get("xcodebuild", "-version"), "•", runtime, "•", kind, "•", target, flush=True)
     with tempfile.TemporaryDirectory(prefix="cumulus-iphone-") as tmp:

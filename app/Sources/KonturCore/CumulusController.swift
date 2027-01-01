@@ -245,6 +245,16 @@ extension CumulusIssue {
         if ok { schedule() }
         return ok
     }
+    /// Compare the version the owner actually reviewed, including the selected
+    /// accounts. A sync, a lock or another editor invalidates that preview.
+    public func changeBoard(_ action: BoardChange, expected: UUID?) async throws {
+        guard let expected, version == expected, var doc = document, !doc.isExample,
+              !locked, !working, ![.conflict, .removed, .unlockCopy, .saveKey].contains(step)
+        else { throw BoardError.conflict }
+        doc.notebook = try action.applying(to: doc.notebook)
+        doc.updated = Date()
+        guard await replace(with: doc) else { throw issue ?? CumulusIssue.stale }
+    }
     /// Importing an owner snapshot is an explicit local operation. Never
     /// schedule an upload as a side effect of opening the original report.
     @discardableResult public func acceptLocalCopy(_ doc: CumulusDocument, expected: UUID?) async -> Bool {

@@ -9,8 +9,8 @@ enum SectionID: String, CaseIterable, Identifiable {
     case monthly = "Fixkosten"
     case agents = "Agenten"
     case sources = "Datenquellen"
-    case lab = "Was wäre, wenn?"
-    case progress = "Mein Monat"
+    case lab = "Boards"
+    case progress = "Monat"
     var id: String { rawValue }
     var symbol: String {
         switch self {
@@ -19,8 +19,8 @@ enum SectionID: String, CaseIterable, Identifiable {
         case .monthly: "calendar"
         case .agents: "point.3.connected.trianglepath.dotted"
         case .sources: "square.stack.3d.up"
-        case .lab: "slider.horizontal.3"
-        case .progress: "flag"
+        case .lab: "square.grid.2x2"
+        case .progress: "calendar.day.timeline.left"
         }
     }
 }
@@ -51,9 +51,11 @@ struct Snapshot {
     private var reflectingDevice = false
     var isMirror = false
 
-    func openDevices() {
+    private(set) var preferredDevicePage: SectionID?
+    func openDevices(at page: SectionID? = nil) {
         guard !companion, !loading, panel == nil, pendingBook == nil else { return }
         revoke()
+        preferredDevicePage = page
         showDevices=true
     }
     func secureDevices() {
@@ -250,7 +252,14 @@ struct Snapshot {
         plan = data.plan(goal)
         if book.isDemo && companion { share.allow(data, goal: goal, progress: followUp) }
     }
+    private(set) var boardRevision = UUID()
+    func editBoard(_ edit: BoardChange, expected: UUID) throws {
+        guard !isMirror, !companion, !loading, pendingBook == nil,
+              book.origin != .workspace, boardRevision == expected else { throw BoardError.conflict }
+        try apply(edit.applying(to: notebook))
+    }
     private func markChanged() {
+        boardRevision = UUID()
         if isMirror && !reflectingDevice { editingRevision &+= 1 }
         dirty = !isMirror && book.origin != .workspace && !notebook.portfolio.isDemo
         feedback = nil

@@ -13,7 +13,7 @@ CORE = Path("Sources/KonturCore")
 CASES = Path("Tests/KonturCoreTests")
 
 SOURCES = """
-AgentBoard AgentControl AgentQuery Appearance BankSheet BoardFacts BoardTools Camt ChatBrief Checkpoint Cloud
+AgentBoard AgentControl AgentQuery Appearance BankSheet BoardChat BoardFacts BoardTools Camt ChatBrief Checkpoint Cloud
 Commitment CumulusAPI CumulusController CumulusDocument EnableClient EnablePages Habits Handoff
 Import Insights Language Ledger LedgerExchange Network ObservedExperiment
 Pairing Planner Portfolio PrivateStore QuickCheck ReaderClient ReceiptLibrary
