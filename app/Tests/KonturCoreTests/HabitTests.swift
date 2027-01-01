@@ -4,6 +4,14 @@ import XCTest
 
 final class HabitTests: XCTestCase {
     private let d = Rollup(.demo())
+    func testAgentExampleMatchesPublishedCalendarWithoutFreezingTheApp() throws {
+        let report = Rollup(.agentExample)
+        XCTAssertEqual(report.months, ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"])
+        let option = Habit(category: .takeaway, keep: 4, replacement: 600)
+        XCTAssertEqual(try XCTUnwrap(report.trial(option, for: Goal())).average, 10698)
+        XCTAssertEqual(Book.demo().months.last, Book.previousMonth)
+    }
+
     func testSubstitutionAndInverse() throws {
         let option = Habit(category: .takeaway, keep: 4, replacement: 600)
         let t = try XCTUnwrap(d.trial(option, for: Goal()))

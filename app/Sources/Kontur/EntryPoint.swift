@@ -72,7 +72,7 @@ import SwiftUI
         }
         if args == ["--mcp"] {
             let share = AgentShare()
-            share.allow(Rollup(.demo()), goal: Goal())
+            share.allow(Rollup(.agentExample), goal: Goal())
             Transport(share).serve()
             return
         }

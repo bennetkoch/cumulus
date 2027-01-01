@@ -12,7 +12,9 @@ Download the [signed release](https://github.com/bennetkoch/cumulus/releases/lat
 
 This command uses only sample data. It reads one JSON-RPC message per line. The requests initialize the session, acknowledge initialization, list tools and call all eight. Response 7 contains the takeout scenario. With four orders a month and a €6 replacement meal, the calculated change is 10,698 cents per month in the bundled example. Actual results depend on the input.
 
-To compare a trusted build with these published files, run the following command at the repository root with Node.js 22 or later. It checks all eight example outputs using two protocol versions and rejects invalid requests. Only use a binary you built or verified yourself.
+Source builds from this revision use June–November 2026 for `--mcp`, so the last three months match [habit.json](habit.json) all year. Mac 0.6.1 (build 14) uses rolling month labels with the same example amounts. The interactive demo still follows the calendar.
+
+To compare a trusted build from this revision with the published files, run the following command at the repository root with Node.js 22 or later. It checks all eight tools, the complete structured replies for all 143 slider combinations under both protocol versions, and rejection of invalid requests. Only use a binary you built or verified yourself.
 
 ```sh
 node tests/integration/mcp.mjs /Applications/Cumulus.app/Contents/MacOS/Kontur

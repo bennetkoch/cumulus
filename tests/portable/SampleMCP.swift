@@ -6,7 +6,7 @@ import KonturCore
     static func main() {
         guard Array(CommandLine.arguments.dropFirst()) == ["--mcp"] else { exit(64) }
         let share = AgentShare()
-        share.allow(Rollup(.demo()), goal: Goal())
+        share.allow(Rollup(.agentExample), goal: Goal())
         Transport(share).serve()
     }
 }

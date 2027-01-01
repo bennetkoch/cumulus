@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import "../../scenarios.js";
 
 if (process.argv.length !== 3) {
   throw Error("Run node tests/integration/mcp.mjs PATH_TO_TRUSTED_BUILD");
@@ -114,4 +115,34 @@ for (const refused of modern.slice(11, 13)) {
 assert.equal(modern[13].error.code, -32602);
 assert.equal(modern[14].error.code, -32600);
 assert.equal(modern[15].result.resultType, "complete");
-console.log("PASS sample MCP server, 8 tools × 2 protocols, catalog, fixture, 5 rejected requests and recovery");
+
+// The landing page displays structuredContent, including goal, exclusions and
+// monthly observations. Every slider combination must agree with the tool.
+const grid = Array.from({ length: 11 * 13 }, (_, i) => {
+  const cap = Math.floor(i / 13);
+  const meal = i % 13;
+  const cell = globalThis.cumulusExample(cap, meal);
+  assert.deepEqual(cell.request, {
+    method: "tools/call", params: {
+      name: "simulate_habit", arguments: { category: "takeaway", monthly_cap: cap, replacement_minor: meal * 100 },
+    },
+  });
+  return cell;
+});
+assert.deepEqual(grid[4 * 13 + 6].reply, habit);
+for (const pair of [[-1, 3], [3, 13], [11, 0], [1, -1], [4.1, 2], [4, "6"]]) {
+  assert.throws(() => globalThis.cumulusExample(...pair), RangeError);
+}
+for (const version of [protocolVersion, current]) {
+  const calls = grid.map(({ request: call }, i) => version === current
+    ? request(i + 100, call.method, call.params)
+    : JSON.stringify({ jsonrpc: "2.0", id: i + 100, ...call }));
+  const messages = version === current ? calls : [...input.slice(0, 2).map(x => JSON.stringify(x)), ...calls];
+  const replies = exercise(messages.join("\n") + "\n").slice(version === current ? 0 : 1);
+  assert.equal(replies.length, grid.length);
+  replies.forEach((result, i) => {
+    assert.equal(result.id, i + 100);
+    assert.deepEqual(answer(result), grid[i].reply, `Example ${i} disagrees with ${version}`);
+  });
+}
+console.log("PASS sample MCP server, 8 tools and 143 website replies × 2 protocols, catalog, fixture, 5 rejected requests and recovery");

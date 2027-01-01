@@ -1,3 +1,56 @@
+// Reconstruct the structured MCP response using only the public household.
+// tests/integration/mcp.mjs compares every field for all 143 settings with
+// the Swift tool under both supported protocol versions.
+globalThis.cumulusExample = function (cap, meal) {
+  if (!Number.isInteger(cap) || cap < 0 || cap > 10 || !Number.isInteger(meal) || meal < 0 || meal > 12) {
+    throw new RangeError('Outside the example grid');
+  }
+  const [average, ...effects] = KONTUR_SAMPLE[cap * 13 + meal];
+  const args = { category: 'takeaway', monthly_cap: cap, replacement_minor: meal * 100 };
+  const request = { method: 'tools/call', params: { name: 'simulate_habit', arguments: args } };
+  const target = 15000;
+  const purchases = [10, 9, 11];
+  // An order cap above the smallest count leaves at least one month
+  // unchanged. It can never meet this household's positive savings goal.
+  let maxCap = null;
+  for (let n = 0; n <= Math.min(...purchases); n++) {
+    if (KONTUR_SAMPLE[n * 13 + meal].slice(1).every(amount => amount >= target)) maxCap = n;
+  }
+  const reply = {
+    source: 'fictional_demo',
+    status: 'simulated',
+    currency: 'EUR',
+    scale: 100,
+    category: args.category,
+    monthly_cap: cap,
+    assumed_replacement_each_minor: args.replacement_minor,
+    monthly_effect_minor: average,
+    test_months: ['2026-09', '2026-10', '2026-11'],
+    simulation: purchases.map((count, i) => {
+      const omitted = Math.max(0, count - cap);
+      const replacement = omitted * args.replacement_minor;
+      return {
+        purchases: count, omitted,
+        avoided_minor: effects[i] + replacement,
+        replacement_minor: replacement,
+        effect_minor: effects[i]
+      };
+    }),
+    max_cap_hitting_goal_in_all_three: maxCap,
+    owner_constraints: { pace: 'balanced', protect: ['sport', 'travel'], target_minor: target },
+    accounts: 1,
+    accounts_with_observations: [1, 1, 1, 1, 1, 1],
+    months: ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'],
+    months_with_purchases: 6,
+    missing_account_months: 0,
+    unclassified_in_window: 0,
+    excluded: { duplicate_rows: 0, outside_window_rows: 0, pending_rows: 1, review_rows: 0 },
+    coverage: 'selected accounts in one currency, completeness not verified',
+    method: "Latest three historical months. Avoided costs use the month's average basket, capped by net spending. Negative effects mean higher cost. Standalone scenario only. Never stack with another plan."
+  };
+  return { request, reply };
+};
+
 // Generated with the Cumulus read-only simulate_habit tool on the fictional household.
 // Each row is [monthly effect, September, October, November] in euro cents.
 // Lookup by order limit * 13 + replacement cost in euros. No network calls.

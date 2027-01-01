@@ -148,6 +148,10 @@ public struct Book: Codable, Sendable {
         let d = Date()
         return shift(String(format: "%04d-%02d", c.component(.year, from: d), c.component(.month, from: d)), -1)
     }
+    /// Only the noninteractive MCP fixture must match the published API example
+    /// across month boundaries. The interactive demo follows the calendar.
+    public static var agentExample: Book { demo(ending: "2026-11") }
+
     public static func demo(ending: String = previousMonth) -> Book {
         let end = shift(ending, 0).isEmpty ? previousMonth : ending
         var rows = [Entry]()
