@@ -29,7 +29,16 @@ public struct CumulusDocument: Codable, Sendable {
     }
     /// Explicit local copy from an already open owner report. Never registers
     /// the new device against the original service or copies its access grants.
-    public static func importing(_ report: SharedReport) throws -> Self {
+    public static func importing(_ report: SharedReport, profile: String? = nil) throws -> Self {
+        func binding(_ id: String) throws -> String {
+            // A legacy copy without a profile remains usable, but cannot be
+            // silently rebound to a connected owner or a different device.
+            guard let profile else { return Importer.digest(["shared", id]) }
+            guard profile.utf8.count == 64, profile.utf8.allSatisfy({
+                (48...57).contains($0) || (97...102).contains($0)
+            }) else { throw CumulusIssue.invalid }
+            return Importer.digest(["cumulus-owner-copy-2", profile, id])
+        }
         var output: Notebook?
         let accounts = report.body.accounts
         guard (1...24).contains(accounts.count),
@@ -59,11 +68,11 @@ public struct CumulusDocument: Codable, Sendable {
             let label = "Account \(index + 1)"
             if var next = output {
                 let id = try next.portfolio.add(
-                    book, name: label, binding: Importer.digest(["shared", account.id]))
+                    book, name: label, binding: binding(account.id))
                 if let name = account.name { try? next.portfolio.rename(id, name) }
                 output = next
             } else {
-                var next = Notebook(book, binding: Importer.digest(["shared", account.id]))
+                var next = Notebook(book, binding: try binding(account.id))
                 try next.portfolio.rename(next.portfolio.accounts[0].id, label)
                 if let name = account.name { try? next.portfolio.rename(next.portfolio.accounts[0].id, name) }
                 output = next
@@ -71,6 +80,66 @@ public struct CumulusDocument: Codable, Sendable {
         }
         guard let n = output, n.portfolio.count == report.body.entries.count else { throw CumulusIssue.invalid }
         return try Self(n).validated()
+    }
+    public struct ReportChanges: Sendable, Equatable {
+        public let added: Int
+        public let settled: Int
+        public var isEmpty: Bool { added == 0 && settled == 0 }
+    }
+
+    /// Build a local candidate only. Never fetch, upload or join the owner
+    /// service here. A confirmation passes only counts and a checked revision.
+    /// The caller recomputes from the open report when saving.
+    public func updating(from report: SharedReport, profile: String) throws
+        -> (document: Self, changes: ReportChanges) {
+        try mergingOwnerSnapshot(Self.importing(report, profile: profile))
+    }
+
+    func mergingOwnerSnapshot(_ incoming: Self) throws -> (document: Self, changes: ReportChanges) {
+        _ = try validated()
+        _ = try incoming.validated()
+        let old = notebook.portfolio.accounts
+        let fresh = incoming.notebook.portfolio.accounts
+        guard old.count == fresh.count else { throw CumulusIssue.stale }
+        var matched = Set<UUID>()
+        var candidate = self
+        var added = 0, settled = 0
+        for source in fresh {
+            guard let key = source.binding, let account = old.first(where: { $0.recognizes(key) }),
+                  matched.insert(account.id).inserted, source.book.currency == account.book.currency,
+                  source.book.origin == .workspace, account.book.origin == .workspace,
+                  source.book.lastMonth >= account.book.lastMonth,
+                  source.book.rows.allSatisfy({ $0.id.hasPrefix("s-") })
+            else { throw CumulusIssue.stale }
+
+            let prior = account.book.rows
+            let byID = Dictionary(uniqueKeysWithValues: source.book.rows.map { ($0.id, $0) })
+            let known = Set(prior.map(\.id))
+            var manual = Set<String>()
+            func dayAmount(_ row: Entry) -> String { row.date + ":" + String(row.amount) }
+            for row in prior {
+                if row.id.hasPrefix("m-") { manual.insert(dayAmount(row)); continue }
+                guard let next = byID[row.id] else { throw CumulusIssue.stale }
+                if next != row {
+                    guard row.kind == .pending, next.kind != .pending else { throw CumulusIssue.stale }
+                    settled += 1
+                }
+            }
+            for row in source.book.rows where !known.contains(row.id) {
+                guard !manual.contains(dayAmount(row)) else { throw CumulusIssue.stale }
+                added += 1
+            }
+            try candidate.notebook.portfolio.merge(source.book, into: account.id, binding: key)
+        }
+        let changes = ReportChanges(added: added, settled: settled)
+        if changes.isEmpty { return (self, changes) }
+        guard candidate.notebook.portfolio.count == notebook.portfolio.count + added,
+              candidate.notebook.boardArchive == notebook.boardArchive,
+              candidate.notebook.boardMembers == notebook.boardMembers
+        else { throw CumulusIssue.stale }
+        candidate.updated = Date()
+        _ = try candidate.exportJSON()
+        return (candidate, changes)
     }
     public func validated(allowExample: Bool = false) throws -> Self {
         let accounts = notebook.portfolio.accounts

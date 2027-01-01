@@ -75,7 +75,7 @@
             window.contentView=nil
         }
         static func render(to directory: URL, galleryOnly: Bool = false) {
-            let m = Workspace(companion: false)
+            let m = Workspace(companion: false, book: .agentExample)
             let frame = NSRect(x: 0, y: 0, width: 1170, height: 930)
             let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
             window.appearance = NSAppearance(named: .aqua)
@@ -96,15 +96,17 @@
                 } catch { exit(1) }
             }
             if galleryOnly {
+                // The captures use exactly the same fictional period as the API tour.
                 for (i, page) in SectionID.allCases.enumerated() where [0, 1, 3, 5].contains(i) {
                     m.section = page
                     render(WindowView(model: m).frame(width: frame.width, height: frame.height), String(i))
                 }
-                m.section = .lab
-                m.showCombination = true
-                m.pin()
-                m.demoFollowUp()
+                m.section = .progress
                 render(WindowView(model: m).frame(width: 1170, height: 790), "month")
+                for page in [SectionID.plan, .agents, .lab, .progress, .monthly] {
+                    m.section = page
+                    render(WindowView(model: m).frame(width: 1030, height: 680), "compact-" + String(describing:page))
+                }
                 return
             }
             guard let handoff = try? exampleHandoff() else { exit(1) }

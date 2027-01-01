@@ -7,7 +7,7 @@ public final class Transport {
     private static let current = "2026-07-28"
     private static let legacy = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
     // Keep the registered server name stable for existing clients.
-    private static let info = ["name": "kontur", "title": "Cumulus", "version": "0.6.1"]
+    private static let info = ["name": "kontur", "title": "Cumulus", "version": "0.7.0"]
     private static let instructions =
         "Read-only spending analysis. Always identify fictional data, incomplete imports and simulations. Use minor units and preserve protected categories. No payments, investment or account actions."
     private let share: AgentShare
@@ -71,10 +71,14 @@ public final class Transport {
                 detail: ["supported": [Self.current] + Self.legacy, "requested": String(version.prefix(30))])
         }
         if modern {
-            guard let client = meta["io.modelcontextprotocol/clientInfo"] as? Payload,
-                client["name"] is String, client["version"] is String,
-                meta["io.modelcontextprotocol/clientCapabilities"] is Payload
-            else { return error(-32602, "Invalid request metadata", id) }
+            // In 2026-07-28 clientInfo is optional, capabilities are not.
+            // Neither field identifies the person granting local access.
+            guard meta["io.modelcontextprotocol/clientCapabilities"] is Payload
+            else { return error(-32602, "Missing client capabilities", id) }
+            if let value = meta["io.modelcontextprotocol/clientInfo"] {
+                guard let client = value as? Payload, client["name"] is String, client["version"] is String
+                else { return error(-32602, "Invalid client metadata", id) }
+            }
         }
         func result(_ body: Payload) -> Data {
             var answer = body

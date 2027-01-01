@@ -2,29 +2,45 @@
 
 # Cumulus
 
-**Deine Bankdaten für KI-Agenten. Du bestimmst, was sie sehen.**
+**Deine Bankdaten für KI-Agenten. Du bestimmst, was sie dürfen.**
 
-[Website](https://cumulus.bennetk.com/de/) · [Mac-Download](https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip) · [Eigener Server](docs/self-hosting.de.md) · [MCP](api/) · [English](README.md)
+[Website](https://cumulus.bennetk.com/de/) · [Mac-Download](https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip) · [Eigener Server](docs/self-hosting.de.md) · [ChatGPT](docs/agent-boards.de.md) · [MCP](api/) · [English](README.md)
 
 [Sync ohne Terminal einrichten](https://cumulus.bennetk.com/de/setup/) · [Prüfung lesen](setup/check.sql) · [Einrichtung lesen](setup/install.sql)
 
-![Sparplan und Rückblick auf dem Mac mit fiktiven Beispieldaten](assets/de/plan-small.webp)
+![Monatsübersicht, Kategorien und Agenten-Dashboard auf dem Mac mit Beispieldaten](assets/de/plan-small.webp)
 
-Reichen vier Bestellungen pro Monat, um 150 € zu sparen? Für den Beispielhaushalt ergeben sich **106,98 € pro Monat**, wenn eine selbst gekochte Mahlzeit 6 € kostet. [Ändere die Annahmen](https://cumulus.bennetk.com/de/#demo) oder [prüfe die Berechnung](api/habit.json).
+**„Ich bestelle weniger Essen. Ist der Einkauf dafür teurer geworden?“**
 
-Cumulus wertet Kontoauszüge aus, zeigt Veränderungen und testet Sparpläne anhand vergangener Monate. Acht Werkzeuge stehen lokalen KI-Clients auf dem Mac zur Verfügung. Du wählst die Werkzeuge und die Zugriffszeit. Cumulus löst keine Zahlungen aus.
+Stell die Frage in deinem Chat. Gib deinem Agenten für wenige Minuten die passenden Summen frei. Lass ihn einen Vorschlag machen, ein Monatslimit speichern und die Entwicklung im Dashboard zeigen. Cumulus berechnet die Zahlen aus deinen Buchungen. Frag nächsten Monat im Chat nach oder sieh auf dem iPhone nach, wie es läuft.
+
+[Beispiel ausprobieren](https://cumulus.bennetk.com/de/#demo) · [Agent verbinden](docs/agent-boards.de.md) · [Alle elf Werkzeuge](api/dashboard-tools.json)
+
+Cumulus ist Open Source. Du kannst offline arbeiten oder deinen verschlüsselten Bereich über einen eigenen Server abgleichen. Du brauchst kein Abo bei Cumulus. Dein KI-Anbieter sieht die Informationen, die du mit ihm teilst. Aktualisiere vor dem ersten Dashboard alle Geräte auf mindestens 0.7.0 und erstelle eine Sicherung.
+
+**Mit ChatGPT starten** · Richte auf einem kompatiblen Mac das [lokale Plugin](docs/agent-boards.de.md#lokales-desktop-plugin) ein. Du kannst auch eine geprüfte Zusammenfassung kopieren und die Antwort zurück in die App holen. Der Desktop-Zugriff startet gesperrt. Du entscheidest getrennt, ob dein Agent lesen und ob er Dashboards speichern darf.
 
 ## So startest du
 
 - **Mac** · [Signierte und von Apple notarisierte ZIP-Datei](https://github.com/bennetkoch/cumulus/releases/latest) für Apple Silicon ab macOS 14 laden. Eine ältere Version beenden, Cumulus.app nach Programme ziehen, öffnen und oben auf DE wechseln. Mit dem Beispielhaushalt kannst du sofort loslegen.
-- **iPhone** · Native App ab iOS 17, derzeit [aus dem Quellcode mit Xcode](docs/development.md#iphone). Buchungen, Monatsansicht, Pläne, Importe und verschlüsselter Abgleich sind enthalten. Noch kein öffentlicher TestFlight- oder App-Store-Download. Auf dem iPhone prüfst du eine Frage vor dem Teilen. Der MCP-Prozess läuft auf dem Mac.
+- **iPhone** · Native App ab iOS 17, derzeit [aus dem Quellcode mit Xcode](docs/development.md#iphone). Buchungen, Monatsansicht, Dashboards, Zielverlauf, Importe und verschlüsselter Abgleich sind enthalten. Noch kein öffentlicher TestFlight- oder App-Store-Download. Auf dem iPhone prüfst du eine Frage vor dem Teilen. Der MCP-Prozess läuft auf dem Mac.
 - **Andere Systeme** · Den [Offline-Reader](journal/Cumulus-Reader.html) und die [Beispieldaten](journal/example.json) herunterladen. Öffne die HTML-Datei und wähle die JSON-Datei. Kompatible Finanze- und Open-Banking-Rails-Exporte lassen sich lokal prüfen. Das ist keine Live-Verbindung zur Bank.
 
 <p align="center">
-  <img src="assets/de/iphone-overview.webp" width="29%" alt="Beispielziel auf dem iPhone">
-  <img src="assets/de/iphone-scenario.webp" width="29%" alt="Sparpotenzial berechnen">
+  <img src="assets/de/iphone-overview.webp" width="29%" alt="Übersicht auf dem iPhone">
+  <img src="assets/de/iphone-scenario.webp" width="29%" alt="Monatlichen Zielverlauf prüfen">
   <img src="assets/de/iphone-agent.webp" width="29%" alt="Frage vor dem Teilen prüfen">
 </p>
+
+## Von der Frage zum Zielverlauf
+
+1. **Fragen.** Im Beispiel könnte der Haushalt im Schnitt 106,98 € im Monat sparen. Die [Simulation](api/habit.json) setzt 6 € je selbst gekochtem Ersatzessen an.
+2. **Speichern.** Bitte den Agenten um ein Lieferlimit von 150 € pro Monat. Öffne [die Beispielantwort](api/dashboard-de.json) unter Agenten. Im Beispiel bleibt alles in der jeweiligen Sitzung.
+3. **Prüfen.** Im Oktober lag der Haushalt 63,40 € über dem Limit. Für November steht ein Posten aus. Der Monat bleibt vorerst ungewertet.
+
+![Analyse, Ausgabenlimit und Verlauf auf dem Mac](assets/de/scenarios-small.webp)
+
+Für eigene Daten öffne am Mac **Agenten → Agent verbinden**. Wähle die erlaubten Werkzeuge und die Dauer. Speichern gibst du separat frei. Diese Schnittstelle kann Dashboards ändern. Buchungen, Konten und Zahlungen bleiben geschützt.
 
 ## Du bestimmst den Speicherort
 
@@ -42,7 +58,7 @@ Der Inhalt deines persönlichen Bereichs wird vor dem Abgleich verschlüsselt. D
 git clone https://github.com/bennetkoch/cumulus.git
 cd cumulus
 (cd app && swift build --product Kontur)
-app/.build/debug/Kontur --mcp < api/demo.ndjson
+app/.build/debug/Kontur --agent-demo < api/boards.ndjson
 ```
 
 Das Beispiel nutzt fiktive Daten. Der interne Name Kontur bleibt für vorhandene Installationen erhalten. [Entwicklung](docs/development.md) · [Datentransfer und Löschung](docs/portability.md) · [Tests](docs/testing.md) · [Sicherheit](SECURITY.md) · [Mitmachen](CONTRIBUTING.md) · [Apache-2.0](LICENSE)

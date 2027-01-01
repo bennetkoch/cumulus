@@ -58,6 +58,7 @@ struct MacAgentPage: View {
                         "Beispieldaten und lokale Dateien bleiben getrennt. Das Verbinden eines Agenten importiert keine Dateien."))
                     .muted(13)
                 Rule()
+                ChatGPTLink(personal: false)
                 Link(cm("MCP guide", "MCP-Anleitung"), destination: CumulusPage.agentAPI.url)
             }.fixedSize(horizontal: false, vertical: true).padding(23).card(skin.tile).frame(width: 345)
         }
@@ -68,10 +69,10 @@ struct MacBoardShelf: View {
     @EnvironmentObject var m: Workspace
     @Environment(\.konturPalette) private var skin
     var body: some View {
-        HStack(alignment: .top, spacing: 30) {
+        VStack(alignment: .leading, spacing: 20) {
             BoardLibrary(surface: m.macSurface) { m.section = .agents }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center, spacing: 18) {
                 Text(m.book.isDemo ? cm("Sample workspace", "Beispielbereich") : cm("Local file", "Lokale Datei"))
                     .font(.headline)
                 Text(m.book.isDemo
@@ -88,7 +89,7 @@ struct MacBoardShelf: View {
                         m.openDevices(at: .lab)
                     }
                 }
-            }.padding(20).card(skin.tile).frame(width: 288)
+            }.padding(20).card(skin.tile)
         }
     }
 }

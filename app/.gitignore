@@ -5,6 +5,8 @@ Inbox/
 *.csv
 *.tsv
 *.json
+!/plugin/workspace/plugin.json
+!/plugin/workspace/mcp.json
 *.jsonl
 *.xml
 *.ofx

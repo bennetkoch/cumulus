@@ -104,7 +104,13 @@ def inspect(key, locale):
             for i, d in enumerate(options):
                 check(d["aria-pressed"] == ("true" if i == 0 else "false"), attr, i)
                 check(("hidden" in page.by_id[d["aria-controls"]]) == (i != 0), attr, i)
-        check("Kontur --mcp</code>" in data, "sample-first MCP command")
+        check("Kontur --agent-demo</code>" in data, "sample-first dashboard command")
+        check([d["data-step-board"] for t, d in page.tag if "data-step-board" in d] == ["0", "1", "2"],
+              "agent conversation")
+        check(not any(d.get("type") == "range" for _, d in page.tag), "no manual planner")
+        fixture = "dashboard-de" if locale == "de" else "dashboard"
+        check(page.by_id["example-download"]["href"].endswith("api/" + fixture + ".json"),
+              "downloadable board in page language")
 
 
 check(len(URLS) == 10, "sitemap")

@@ -13,8 +13,9 @@ out = root / 'de' / 'index.html'
 page = (root / 'index.html').read_text(encoding='utf-8')
 home = 'https://cumulus.bennetk.com/'
 title = 'Cumulus – Deine Finanzdaten, deine KI-Agenten'
-description = ('Bestimme, was KI-Agenten sehen. Nutze acht lesende MCP-Werkzeuge am Mac, '
-               'prüfe Fragen am iPhone und behalte deine Daten auf deinem Gerät oder deinem Server.')
+description = ('Lass deinen KI-Agenten Ausgaben analysieren, Limits speichern und Ziele prüfen. '
+               'Du bestimmst, was du teilst und wo deine Daten liegen.')
+
 
 
 def localize(page):
@@ -42,11 +43,14 @@ def localize(page):
     page = page.replace('href="de/"', 'href="./" aria-current="page"')
     page = re.sub(r'((?:href|src)=")(assets/|style\.css|site\.js|scenarios\.js|journal/|api/)', r'\1../\2', page)
     page = page.replace('assets/en/', 'assets/de/').replace('srcset="assets/', 'srcset="../assets/').replace(', assets/', ', ../assets/')
-    page = page.replace('Cumulus sample plan with €162 in potential monthly savings.', 'Beispielplan mit 162 € monatlichem Sparpotenzial.')
+    page = page.replace('Cumulus sample workspace with monthly spending and an agent dashboard.',
+                        'Beispielbereich mit Monatsausgaben und einem Agenten-Dashboard.')
+    page = page.replace('href="../api/dashboard.json"', 'href="../api/dashboard-de.json"')
     page = page.replace('Overview · Sample data', 'Übersicht · Beispieldaten')
     page = re.sub(r'>€(\d+)(?:\.(\d\d))?<', lambda m: '>' + m[1] + (',' + m[2] if m[2] else '') + ' €<', page)
     page = re.sub(r'(id="(?:journal-demo|show-rails|show-finanze)" href="[^"]+)\?v=', r'\1?lang=de&amp;v=', page)
     page = page.replace('/docs/self-hosting.md"', '/docs/self-hosting.de.md"')
+    page = page.replace('/docs/agent-boards.md"', '/docs/agent-boards.de.md"')
     if 'id="checksum"' not in page or re.search(r' data-(?:label-)?de=', page):
         raise ValueError('Check the localized release metadata')
     data = re.search(r'<script type="application/ld\+json">(.+?)</script>', page)[1]

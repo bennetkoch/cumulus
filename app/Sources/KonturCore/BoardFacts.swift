@@ -1,5 +1,39 @@
 import Foundation
 
+extension Book {
+    /// Historical tools work from six closed calendar months. An active
+    /// dashboard must include more recent entries without quietly extending
+    /// a historical MCP grant. Only an observed month can move the window.
+    public func reportingWindow(closedThrough: String = Book.previousMonth) -> Self {
+        guard !isDemo else { return self }
+        let current = Self.shift(closedThrough, 1)
+        guard !current.isEmpty, lastMonth < current,
+              let latest = rows.lazy.map(\.month).filter({ $0 > lastMonth && $0 <= current }).max()
+        else { return self }
+        var view = Self(origin: origin, currency: currency, rows: rows, duplicates: duplicates, lastMonth: latest)
+        view.accountCount = accountCount
+        if let observedAccounts {
+            let previous = Dictionary(zip(months, observedAccounts), uniquingKeysWith: min)
+            let grouped = Dictionary(grouping: rows, by: \.month)
+            let next = view.months.map { month -> Int in
+                if let value = previous[month] { return value }
+                let posted = (grouped[month] ?? []).filter {
+                    $0.kind != .pending && $0.kind != .review && $0.kind != .transfer
+                }
+                if accountCount == 1 { return posted.isEmpty ? 0 : 1 }
+                let ids = Set(posted.compactMap { row -> UUID? in
+                    guard row.id.dropFirst(36).first == ":" else { return nil }
+                    return UUID(uuidString: String(row.id.prefix(36)))
+                })
+                return min(accountCount, ids.count)
+            }
+            view.observedAccounts = next
+            view.missingAccountMonths = accountCount * 6 - next.reduce(0, +)
+        }
+        return view
+    }
+}
+
 /// Only aggregates cross the boundary to an agent. The same value model drives
 /// the Mac, iPhone and MCP. A missing month is never treated as zero spending.
 public struct BoardFacts: Sendable, Equatable {
@@ -43,7 +77,8 @@ public struct BoardFacts: Sendable, Equatable {
     public let accounts: Int
     public let months: [Row]
 
-    public init(_ book: Book, closedThrough: String = Book.previousMonth) {
+    public init(_ original: Book, closedThrough: String = Book.previousMonth) {
+        let book = original.reportingWindow(closedThrough: closedThrough)
         sample = book.isDemo
         currency = book.currency
         accounts = book.accountCount

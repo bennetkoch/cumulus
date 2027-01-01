@@ -110,7 +110,7 @@ struct MobileSnapshot {
     var currency: String { book.currency }
     init(_ document: CumulusDocument, selected: String?) {
         self.document = document
-        let current = (try? document.notebook.book) ?? SharedReport.emptyBook()
+        let current = ((try? document.notebook.book) ?? SharedReport.emptyBook()).reportingWindow()
         book = current
         let roll = Rollup(current)
         data = roll

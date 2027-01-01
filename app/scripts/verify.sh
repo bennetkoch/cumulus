@@ -44,6 +44,9 @@ app=$(cat .build/product-path)
 market="$app/Contents/Resources/KonturMarketplace"
 test -x "$market/plugins/kontur/bin/Kontur"
 codesign --verify --strict "$market/plugins/kontur/bin/Kontur"
+test -x "$market/plugins/cumulus-workspace/bin/Kontur"
+codesign --verify --strict "$market/plugins/cumulus-workspace/bin/Kontur"
+cmp "$market/plugins/kontur/bin/Kontur" "$market/plugins/cumulus-workspace/bin/Kontur"
 node .build/client/client-check.mjs "$market/plugins/kontur/bin/Kontur"
 if [[ "$*" == *--menu-test* ]]; then
     # A developer may have a registered workspace. The UI probe has its own

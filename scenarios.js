@@ -199,3 +199,24 @@ const KONTUR_SAMPLE = [
   [410,0,0,1230],
   [376,0,0,1130]
 ];
+
+// The only source for the landing page is the fictional household.
+// The integration suite checks these response fields against --agent-demo.
+// The session-specific revision and timestamp are deliberately omitted.
+globalThis.cumulusBoardDemo = function (language) {
+  const draft = language === 'de' ? {"id":"weekly-review","if_revision":"new","currency":"EUR","title":"Mehr Spielraum im Monat","blocks":[{"kind":"note","text":"Betrachte Lieferdienste und Lebensmittel zusammen. Weniger Bestellungen helfen nur, wenn du insgesamt weniger ausgibst."},{"kind":"budget","category":"takeaway","amount_minor":15000,"start_month":"2026-09"},{"kind":"trend","measure":"spending","category":"groceries"},{"kind":"metric","measure":"margin"},{"kind":"action","text":"Koche diese Woche an einem weiteren Abend selbst. Sport und Reisen bleiben wie gewohnt."},{"kind":"savings","amount_minor":75000,"start_month":"2026-09"},{"kind":"breakdown"}]} : {"id":"weekly-review","if_revision":"new","currency":"EUR","title":"A little more room each month","blocks":[{"kind":"note","text":"Look at delivery costs alongside groceries. A lower delivery bill only helps if total spending goes down too."},{"kind":"budget","category":"takeaway","amount_minor":15000,"start_month":"2026-09"},{"kind":"trend","measure":"spending","category":"groceries"},{"kind":"metric","measure":"margin"},{"kind":"action","text":"Cook one more dinner at home this week. Keep sports and travel unchanged."},{"kind":"savings","amount_minor":75000,"start_month":"2026-09"},{"kind":"breakdown"}]};
+  const budget = {"amount_minor":15000,"category":"takeaway","index":1,"kind":"budget","observations":[{"actual_minor":16960,"month":"2026-06","status":"before_start"},{"actual_minor":20880,"month":"2026-07","status":"before_start"},{"actual_minor":19200,"month":"2026-08","status":"before_start"},{"actual_minor":24550,"headroom_minor":-9550,"month":"2026-09","status":"missed"},{"actual_minor":21340,"headroom_minor":-6340,"month":"2026-10","status":"missed"},{"actual_minor":25630,"month":"2026-11","status":"pending"}],"start_month":"2026-09"};
+  const tool = (name, args) => ({ method: 'tools/call', params: { name, arguments: args } });
+  const scope = { source: 'fictional_demo', scope: 'memory_only', currency: 'EUR', scale: 100 };
+  return [
+    cumulusExample(4, 6),
+    {
+      request: tool('publish_dashboard', draft),
+      reply: { ...scope, id: draft.id, status: 'saved_for_this_session' }
+    },
+    {
+      request: tool('dashboard_progress', { id: draft.id }),
+      reply: { ...scope, dashboard: { id: draft.id, title: draft.title, blocks: [budget] } }
+    }
+  ];
+};

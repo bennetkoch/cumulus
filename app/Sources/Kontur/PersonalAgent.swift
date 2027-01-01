@@ -30,6 +30,11 @@ import SwiftUI
                 self, selector: #selector(secure), name: .init(name), object: nil,
                 suspensionBehavior: .deliverImmediately)
         }
+        if access.relayed {
+            DistributedNotificationCenter.default().addObserver(
+                self, selector: #selector(secure), name: .init("app.cumulus.relay.ended"), object: nil,
+                suspensionBehavior: .deliverImmediately)
+        }
         let share = access.share
         let relay = access.relayed
         let consent = access
@@ -188,6 +193,12 @@ struct PersonalAgentWindow: View {
                             + cm(
                                 "\(scope.observedMonths) of 6 months with spending",
                                 "\(scope.observedMonths) von 6 Monaten mit Ausgaben"))
+                    if scope.dashboardPeriod != scope.period {
+                        Text(cm("Monthly totals and dashboards include a newer month. Review the dates before enabling them.",
+                                "Monatssummen und Dashboards enthalten einen neueren Monat. Prüfe den Zeitraum vor der Freigabe."))
+                            .font(.subheadline)
+                        Text(scope.dashboardPeriod).fontWeight(.semibold)
+                    }
                     boardChoices
                     ReadChoices(tools: $tools, minutes: $minutes)
                     Text(
@@ -320,6 +331,10 @@ struct PersonalAgentWindow: View {
 struct PersonalAgentSetup: View {
     @ObservedObject var mirror: Workspace
     @State private var copied: Int?
+    @State private var route = LocalPlugin.executable != nil && LocalPlugin.source != nil ? 0 : 1
+    @State private var consent = false
+    @State private var running = false
+    @State private var result: LocalPlugin.Outcome?
     @Environment(\.konturPalette) private var skin
     private var executable: String { Bundle.main.executableURL?.path ?? "" }
     private var command: String {
@@ -335,48 +350,88 @@ struct PersonalAgentSetup: View {
             as: UTF8.self)
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 15) {
             Text(cm("Connect your agent", "Agent verbinden")).font(.title2.bold())
-            Text(cm("Cumulus recalculates limits and savings from this workspace whenever new entries arrive. Agents can update dashboards. They cannot change entries or move money.",
-                    "Cumulus prüft Limits und Sparziele anhand neuer Buchungen in diesem Bereich. Agenten können Dashboards aktualisieren. Buchungen und Zahlungen bleiben gesperrt."))
+            Text(cm("Ask for an analysis in chat. Your agent can save a plan here, and Cumulus checks it against new entries. Agents can’t change entries or move money.",
+                    "Frag im Chat nach einer Analyse. Dein Agent kann hier einen Plan speichern. Cumulus prüft ihn bei neuen Buchungen. Agenten können weder Buchungen ändern noch Geld bewegen."))
                 .foregroundStyle(skin.quiet).lineSpacing(2)
-            Text(
-                cm(
-                    "1. Add the local MCP server to your client. It starts locked.",
-                    "1. Füge deinem Client den lokalen MCP-Server hinzu. Er startet gesperrt."))
-            HStack {
-                Action(
-                    copied == 1 ? cm("Copied", "Kopiert") : cm("Copy Codex command", "Codex-Befehl kopieren"),
-                    "terminal", .outline
-                ) {
-                    LocalPasteboard.copy(command, secret: false)
-                    copied = 1
+            Picker(cm("Connection", "Verbindung"), selection: $route) {
+                Text(cm("Desktop plugin", "Desktop-Plugin")).tag(0)
+                Text(cm("Local MCP", "Lokales MCP")).tag(1)
+                Text(cm("ChatGPT tunnel", "ChatGPT-Tunnel")).tag(2)
+            }.labelsHidden().pickerStyle(.segmented).disabled(running)
+            switch route {
+            case 0: installer
+            case 1:
+                Text(cm("Add this locked server to your local client, then start a new session.",
+                        "Füge diesen gesperrten Server in deinem lokalen Client hinzu und starte eine neue Sitzung."))
+                HStack {
+                    copy(1, cm("Copy Codex command", "Codex-Befehl kopieren"), "terminal", command)
+                    copy(2, cm("Copy MCP settings", "MCP-Konfiguration kopieren"), "doc.on.doc", json)
                 }
-                Action(
-                    copied == 2 ? cm("Copied", "Kopiert") : cm("Copy MCP settings", "MCP-Konfiguration kopieren"),
-                    "doc.on.doc", .outline
-                ) {
-                    LocalPasteboard.copy(json, secret: false)
-                    copied = 2
+            default:
+                Text(cm("For a private ChatGPT workspace only you can use. Requires an OpenAI tunnel, a restricted key and confirmation of each call on this Mac.",
+                        "Für einen privaten ChatGPT-Bereich, auf den nur du zugreifst. Du brauchst einen OpenAI-Tunnel und einen eingeschränkten Schlüssel. Jeden Aufruf bestätigst du auf diesem Mac."))
+                ChatGPTLink(personal: true)
+            }
+            Divider()
+            Label(cm("Unlock in the Mac menu bar", "In der Mac-Menüleiste entsperren"), systemImage: "lock.open")
+                .font(.headline)
+            Text(cm("Open the Cumulus cloud in the menu bar. Check the accounts, dates and currency. Allow reading for 5 or 15 minutes. Enable saving dashboards only if you want your agent to write here.",
+                    "Öffne die Cumulus-Wolke in der Menüleiste. Prüfe Konten, Zeitraum und Währung. Erlaube das Lesen für 5 oder 15 Minuten. Gib das Speichern von Dashboards nur bei Bedarf zusätzlich frei."))
+            HStack(alignment: .top) {
+                Text(example).italic().textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                copy(3, cm("Copy prompt", "Frage kopieren"), "doc.on.doc", example)
+            }
+            Text(cm("Your client can retain results and send them to its AI provider. A workspace change outside this session ends access.",
+                    "Dein Client kann Ergebnisse speichern und an seinen KI-Anbieter senden. Änderungen am Bereich außerhalb der Sitzung beenden den Zugriff."))
+                .foregroundStyle(skin.quiet).font(.callout)
+        }.fixedSize(horizontal: false, vertical: true).cloudSurface().frame(maxWidth: 660)
+    }
+    private var example: String {
+        cm("Where could I save without cutting the things I care about? Use my approved Cumulus summaries. Show me a plan and ask before saving a dashboard.",
+           "Wo könnte ich sparen, ohne auf das zu verzichten, was mir wichtig ist? Nutze meine freigegebenen Cumulus-Auswertungen. Zeig mir einen Plan und frag, bevor du ein Dashboard speicherst.")
+    }
+    private func copy(_ index: Int, _ title: String, _ symbol: String, _ value: String) -> some View {
+        Action(copied == index ? cm("Copied", "Kopiert") : title, symbol, .outline) {
+            LocalPasteboard.copy(value, secret: false)
+            copied = index
+        }
+    }
+    @ViewBuilder private var installer: some View {
+        Text("Cumulus Workspace").font(.headline)
+        if LocalPlugin.executable == nil || LocalPlugin.source == nil {
+            Text(cm("This Mac has no compatible desktop installer. Use Local MCP or bring a reply back from chat below.",
+                    "Auf diesem Mac fehlt ein passender Desktop-Installer. Nutze lokales MCP oder füge unten eine Antwort aus dem Chat ein."))
+        } else {
+            Text(cm("For versions of ChatGPT Desktop and Codex that support local plugins. Cumulus uses the signed desktop CLI. It needs no tunnel key. The plugin starts locked.",
+                    "Für Versionen von ChatGPT Desktop und Codex mit lokalen Plugins. Cumulus nutzt die signierte Desktop-CLI. Du brauchst keinen Tunnel-Schlüssel. Das Plugin startet gesperrt."))
+            if let result {
+                Text(result == .success
+                    ? cm("Installed locally. Restart your client and select Cumulus Workspace in a new chat. If it’s missing, check local plugin support.",
+                         "Lokal installiert. Starte deinen Client neu und wähle Cumulus Workspace in einem neuen Chat. Fehlt es, prüfe die Unterstützung lokaler Plugins.")
+                    : konturText(result.rawValue))
+                    .foregroundStyle(result == .success ? skin.accent : skin.signal).textSelection(.enabled)
+            }
+            if result != .success {
+                Toggle(cm("Add the local source and plugin to my default profile",
+                          "Lokale Quelle und Plugin in meinem Standardprofil einrichten"), isOn: $consent)
+                    .toggleStyle(.checkbox).disabled(running)
+                HStack {
+                    Action(running ? cm("Installing…", "Installiere …") : cm("Install plugin", "Plugin installieren"),
+                           "arrow.down.circle", .solid) {
+                        guard consent, !running else { return }
+                        running = true
+                        Task { @MainActor in
+                            result = await Task.detached(priority: .userInitiated) {
+                                LocalPlugin.install(personal: true)
+                            }.value
+                            running = false
+                        }
+                    }.disabled(!consent || running)
+                    if running { ProgressView().controlSize(.small) }
                 }
             }
-            Text(
-                cm(
-                    "2. Start your client. In the Mac menu bar, open Cumulus MCP and unlock the saved local copy.",
-                    "2. Starte den Client. Öffne in der Mac-Menüleiste Cumulus MCP und entsperre die gespeicherte lokale Kopie."
-                ))
-            Text(
-                cm(
-                    "3. Review the dates and currency. Allow reading, then optionally saving dashboards, for 5 or 15 minutes. Other workspace changes end the session.",
-                    "3. Prüfe Zeitraum und Währung. Erlaube das Lesen und optional das Speichern von Dashboards für 5 oder 15 Minuten. Andere Änderungen am Bereich beenden die Sitzung."
-                ))
-            Text(
-                cm(
-                    "Your client can retain results and send them to its AI provider. No server credentials are copied.",
-                    "Dein Client kann Ergebnisse speichern und an seinen KI-Anbieter senden. Die Konfiguration enthält keine Server-Zugangsdaten."
-                )
-            )
-            .foregroundStyle(skin.quiet).font(.callout)
-        }.fixedSize(horizontal: false, vertical: true).cloudSurface().frame(maxWidth: 660)
+        }
     }
 }

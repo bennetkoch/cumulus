@@ -94,13 +94,13 @@
         100000000000000000000012 = { isa = XCBuildConfiguration; buildSettings = {
             CODE_SIGN_STYLE = Automatic;
             ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-            CURRENT_PROJECT_VERSION = 15;
+            CURRENT_PROJECT_VERSION = 16;
             GENERATE_INFOPLIST_FILE = YES;
             INFOPLIST_KEY_CFBundleDisplayName = Cumulus;
             INFOPLIST_KEY_UILaunchScreen_Generation = YES;
             INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
             INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
-            MARKETING_VERSION = 0.6.1;
+            MARKETING_VERSION = 0.7.0;
             PRODUCT_BUNDLE_IDENTIFIER = com.bennetkoch.cumulus;
             INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your encrypted Cumulus workspace on this iPhone.";
             INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
@@ -115,13 +115,13 @@
         100000000000000000000013 = { isa = XCBuildConfiguration; buildSettings = {
             CODE_SIGN_STYLE = Automatic;
             ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-            CURRENT_PROJECT_VERSION = 15;
+            CURRENT_PROJECT_VERSION = 16;
             GENERATE_INFOPLIST_FILE = YES;
             INFOPLIST_KEY_CFBundleDisplayName = Cumulus;
             INFOPLIST_KEY_UILaunchScreen_Generation = YES;
             INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
             INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
-            MARKETING_VERSION = 0.6.1;
+            MARKETING_VERSION = 0.7.0;
             PRODUCT_BUNDLE_IDENTIFIER = com.bennetkoch.cumulus;
             INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your encrypted Cumulus workspace on this iPhone.";
             INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";

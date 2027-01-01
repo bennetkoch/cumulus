@@ -1,6 +1,12 @@
 # API reference · version 1
 
-Three interfaces serve different purposes. [MCP](../api/) runs calculations in a local process. [Journal](../journal/) describes interoperable files. Personal sync transports an encrypted document. No payment API is exposed.
+Three interfaces serve different purposes. [MCP](../api/) evaluates summaries, reads progress and can save dashboards inside a local process. [Journal](../journal/) describes interoperable files. Personal sync transports an encrypted document. No payment API is exposed.
+
+## Read, plan and follow up
+
+See the [agent guide](agent-boards.md), [complete tool schemas](../api/dashboard-tools.json) and [runnable example](../api/boards.ndjson). Use `--agent-demo` to exercise read, write and revision checks with synthetic data. Use `--personal` to request explicit local permissions in a Mac workspace. The optional private ChatGPT relay adds local review to each personal call.
+
+Only `publish_dashboard` can write in this interface. It accepts a typed, bounded document, never a financial instruction, transaction edit, URL or executable view. Use `dashboard_progress` to obtain the editable version and current results. `cashflow_summary` has an independent grant. Content written by a model may be inaccurate or include malicious instructions. Treat every title, note and recommendation as untrusted.
 
 ## Ask for a calculation
 

@@ -9,7 +9,8 @@ flowchart LR
     SW --> P[iPhone views]
     SW -->|device key| D[Encrypted local file]
     SW -->|separate recovery key| DB[(Supabase ciphertext and revision)]
-    SW -->|approved calculations on Mac| MCP[Local MCP client]
+    SW -->|approved results on Mac| MCP[Local MCP client]
+    MCP -->|optional scoped dashboard writes| SW
     MCP -. client policy .-> AI[Chosen AI provider]
     SW -->|explicit export| F[Backup or readable file]
     O[Optional separate owner service] -->|explicit local copy on Mac| SW
@@ -22,7 +23,7 @@ flowchart LR
 | Unlocked Mac or iPhone | Your personal document, session and any available recovery key | Device security, signed code and OS isolation matter. Malware running as you, screen recording or a compromised build can expose data. |
 | Selected sync host | Email, account identifiers, session metadata, access times, IP addresses, document size and frequency, revisions, encrypted document, and when managed, purchase state | The standard clients never upload the document key. A host can withhold or delete data. A newly installed client has no independent record of the last revision. |
 | Mail service | Destination and temporary login code, delivery metadata | Protect your inbox. Email access can allow account disruption or deletion even without the decryption key. |
-| Mac agent | Approved calculation results for a limited time | A result can reveal very small groups, individual amounts and patterns. A client may send results to its provider and keep a transcript. |
+| Mac agent | Approved calculation results and optional access to saved dashboards for a limited time | A result can reveal very small groups, individual amounts and patterns. A client may send results to its provider and keep a transcript. |
 | Reader and exports | Whatever is in the chosen file | The standalone reader can run offline. A JSON or CSV export can be readable by any process with file access. |
 | Optional owner deployment | Data and credentials its operator has configured for that service | Different protocol and permissions. The owner service can process financial records on the server. Its earlier snapshot and bank features do not inherit the new document encryption. |
 
@@ -31,6 +32,14 @@ flowchart LR
 [KonturCore](../app/Sources/KonturCore/) holds the calculation engine, import rules, document format, storage, session and conflict controller. The Mac target hosts the MCP process. The SwiftUI phone app uses the same Swift package. No AI model, AI provider credentials or bank login are needed for a calculation.
 
 [Device storage](../app/Sources/KonturCore/CumulusDevice.swift) seals personal state, including sync tokens and available key material, with AES-GCM. A device-only Keychain item is available when unlocked. The app checks the local version before an atomic replacement. iOS uses complete file protection and owner authentication via LocalAuthentication, including passcode fallback when supported. App lock clears the active model and revokes the personal grant. The device key is distinct from a recovery key and an export key. A UI lock cannot defend a compromised system.
+
+### The agent boundary
+
+The [personal companion](../app/Sources/Kontur/PersonalAgent.swift) unlocks locally. A model cannot select an owner, bank connection, server or account by passing a field to a tool. Personal permissions use a local expiry and version check. Approving older tools does not authorize the three new ones. `--agent-demo` cannot open a personal store. Publishing requires a separate dashboard grant and an up-to-date draft or a fresh ID.
+
+[BoardDraft](../app/Sources/KonturCore/AgentBoard.swift) represents text, typed views and goals. The device computes [monthly observations](../app/Sources/KonturCore/BoardFacts.swift) from the current selection on each read. A model may write inaccurate or malicious prose. The UI renders it as text, and the MCP response marks it as untrusted. Never delegate permission changes to a model. The same account set and currency are required to see a stored board.
+
+The optional [private ChatGPT connection](agent-boards.md#connect-chatgpt-on-a-mac) starts a digest-checked helper with a runtime credential on stdin. The helper connects to OpenAI. A personal call travels through a dedicated process and requires an additional Mac confirmation. The relay cannot prove the identity of a remote user or isolate callers on a shared tunnel. Reserve it for the owner. Never share a tunnel with another user. Your provider can retain shared data.
 
 ### In transit and at rest
 

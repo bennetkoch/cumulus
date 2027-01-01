@@ -2,6 +2,10 @@
 
 A safe migration starts while the original still works. Move one device first. Leave your other device disconnected from the destination until you've verified the new copy.
 
+## Before saving a dashboard
+
+Update every device to at least 0.7.0 and make an encrypted backup first. A full workspace backup includes the saved dashboards and their previous versions. The single-account journal omits those texts and goals. Dashboard visibility depends on the selected accounts and currency. Check that selection before assuming data is missing. Removing a board in the app removes its previous version as well. It cannot delete copies kept in backups or chat transcripts.
+
 ## Choose the right file
 
 | Output | Useful for | Key |
@@ -19,7 +23,9 @@ Neither the export nor the sync payload contains a transferable Apple subscripti
 
 On the Mac, open the report in the original window and choose **Devices and sync → Data → Review transfer**. This action is available only with an open source document. **Copy and replace** replaces the destination document, so first export an encrypted backup of any work there. A changed destination or an expired owner report requires another review.
 
-The owner-report transfer copies accounts and entries, including names. It leaves the original report, bank connections, sign-in permissions, attachments and agent grants in their own system. Importing an ordinary Mac notebook also includes its saved plans. The copy on this Mac is independent. Check the accounts and totals before using **Sync now** or turning automatic sync back on. Copying a report does not enroll anyone in the original service.
+For a later report opened from the same Mac profile, choose **Check for new entries**. Review the counts and select **Update local copy**. This preserves the local account identities, corrections, labels, dashboard layouts and their previous versions. Only the same set of source accounts and currencies can be updated. New entries and pending entries that have posted under the same ID are eligible. Cumulus rejects missing or conflicting rows, ambiguous new entries matching a manual amount on the same day, a stale document, and older copies without a profile binding. It never silently switches sources. Keep both backups and inspect any mismatch before replacing anything.
+
+The owner-report transfer copies accounts and entries, including names. It leaves the original report, bank connections, sign-in permissions, attachments and agent grants in their own system. Importing an ordinary Mac notebook also includes its saved plans and boards. Copying a new report over an existing document replaces its boards. The copy on this Mac is independent. Check the accounts and totals before using **Sync now** or turning automatic sync back on. Copying a report does not enroll anyone in the original service.
 
 ## Check a single account without a server
 

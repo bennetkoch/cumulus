@@ -86,10 +86,18 @@ h1 span{display:block}
 h2{font-size:clamp(35px,3.4vw,50px);letter-spacing:-.052em;line-height:1.09}
 h3{font-size:20px;letter-spacing:-.037em;line-height:1.3;font-weight:580}
 .story p,.policies p,.questions p,.questions ol,dialog p,dialog ol,.end p{font-size:16px;letter-spacing:-.018em;color:var(--quiet);line-height:1.58;margin-top:16px}
-.controls{margin-top:33px}
-.controls label{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:510;gap:15px}
-.controls output{font-size:18px;color:var(--blue);font-weight:600;font-variant-numeric:tabular-nums}
-input[type=range]{display:block;width:100%;margin:4px 0 14px;accent-color:var(--blue);cursor:ew-resize;min-height:31px}
+.prompts{display:grid;gap:6px;margin-top:27px}
+.prompts button{display:grid;align-items:center;grid-template-columns:30px 1fr 18px;gap:13px;border-radius:20px;text-align:left;width:100%;padding:14px 15px;line-height:1.39;font-size:15px;letter-spacing:-.02em;font-weight:510;color:#34445e}
+.prompts button[aria-pressed=true]{background:#edf5ff;color:#113e93}
+.prompts button:hover{background:#f3f6fa;color:#142844}
+.prompts .stop-point{display:grid;place-items:center;align-self:start;font-size:11px;letter-spacing:0;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;width:29px;height:29px;border:1px solid #becfe6;border-radius:50%}
+.prompts button[aria-pressed=true] .stop-point{background:#2056da;border-color:#2056da;color:#fff}
+.prompts button[aria-pressed=false] .i{visibility:hidden}
+.board-tip{margin-top:19px;border-top:1px solid #13276321;padding:18px 0 0;font-size:15px;line-height:1.43}
+.board-tip span{font-size:13px;font-weight:600;color:#2d4161}
+.board-tip p{margin-top:7px}
+#example-download{margin-top:20px;font-size:14px;font-weight:560;text-decoration:underline;text-underline-offset:3px;color:#153b98;display:inline-block}
+#request pre{max-height:min(350px,50svh);overflow:auto;background:#ffffffa8;padding:14px;border-radius:12px}
 .result-card{position:relative;background:linear-gradient(0deg,#fff7 0%,#fff5 85% ),url("assets/horizon.webp") center/cover;border-radius:34px;box-shadow:inset 0 0 0 1px #10285c0c;padding:34px 40px;min-height:439px}
 .segmented{display:flex;width:fit-content;gap:3px;padding:3px;background:#0b254f16;border-radius:24px;font-size:13px;font-weight:520}
 .segmented button{padding:7px 13px;border-radius:22px;min-height:36px}
@@ -251,8 +259,8 @@ dialog .close .i{width:21px;height:21px}
  .result-card{border-radius:23px;padding:23px 22px;min-height:408px}
  h2{font-size:36px;max-width:415px}
  h3{font-size:19px}
- .controls{margin-top:25px}
- .controls label{font-size:14px}
+ .prompts{margin-top:17px}
+ .prompts button{font-size:14px;padding:12px 10px;gap:10px}
  .bars>div{gap:10px}
  .tool-list li{font-size:13px;gap:13px}
  .tool-list code{font-size:12px}

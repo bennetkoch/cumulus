@@ -49,6 +49,9 @@ struct MacDevices: View {
     @State private var hidden = false
     @State private var lastActivity = Date()
     @State private var importNow = false
+    @State private var updateReview: CumulusDocument.ReportChanges?
+    @State private var checkedSource: String?
+    @State private var checkedInput: UUID?
     @State private var confirmationVersion: UUID?
     @State private var choice = 0
     @State private var copyRevision: SharedReport.Revision?
@@ -98,6 +101,7 @@ struct MacDevices: View {
                     }
                     Spacer()
                 } else {
+                    TunnelIndicator().padding(.horizontal, 16)
                     workspace
                 }
             }
@@ -117,7 +121,13 @@ struct MacDevices: View {
             guard !busy, !locked else { return }
             Task { await device.refreshAgentBoards() }
         }
-        .onChange(of: device.locked) { _, value in if value { reset() } else { reflect() } }
+        .onChange(of: device.locked) { _, value in
+            if value {
+                if TunnelSession.shared.personal { TunnelSession.shared.stop() }
+                reset()
+            } else { reflect() }
+        }
+        .onDisappear { if TunnelSession.shared.personal { TunnelSession.shared.stop() } }
         .onChange(of: mirror.editingRevision) { _, _ in commitMirror() }
         .onChange(of: mirror.section) { _, section in
             switch section {
@@ -155,15 +165,26 @@ struct MacDevices: View {
             hidden = false
             if mirror.panel == nil && !busy { Task { await device.foreground() } }
         }
-        .alert(cm("Copy into this workspace?", "In diesen Bereich kopieren?"), isPresented: $importNow) {
+        .alert(cm("Review transfer", "Übernahme prüfen"), isPresented: $importNow) {
             Button(cm("Cancel", "Abbrechen"), role: .cancel) {}
-            Button(cm("Copy and replace", "Kopieren und ersetzen"), role: .destructive) { copyOpen() }
+            if updateReview != nil {
+                Button(cm("Update local copy", "Lokale Kopie aktualisieren")) { copyOpen() }
+            } else if device.document == nil {
+                Button(cm("Save local copy", "Lokal übernehmen")) { copyOpen() }
+            } else {
+                Button(cm("Copy and replace", "Kopieren und ersetzen"), role: .destructive) { copyOpen() }
+            }
         } message: {
-            Text(
-                cm(
-                    "This replaces the personal ledger and any plan in it. Make a backup first. Automatic sync will be paused. Your original stays unchanged.",
-                    "Das ersetzt die persönlichen Buchungen und den zugehörigen Plan. Sichere sie vorher. Der automatische Abgleich wird pausiert. Das Original bleibt unverändert."
-                ))
+            if let changes = updateReview {
+                Text(cm("\(changes.added) new entries, \(changes.settled) pending entries resolved. Keep account labels, corrections and dashboards. Automatic sync will pause. Check the result before syncing.",
+                        "\(changes.added) neue Buchungen, \(changes.settled) Vormerkungen geklärt. Namen, Korrekturen und Dashboards bleiben erhalten. Der automatische Abgleich pausiert. Prüfe das Ergebnis vor dem Abgleich."))
+            } else if device.document == nil {
+                Text(cm("Creates a local copy. The source and its connections stay unchanged. Sync will be off.",
+                        "Erstellt eine lokale Kopie. Die Quelle und ihre Verbindungen bleiben unverändert. Der automatische Abgleich bleibt aus."))
+            } else {
+                Text(cm("This replaces the personal ledger, dashboards and their history. Make a backup first. Automatic sync will be paused. Your original stays unchanged.",
+                        "Das ersetzt die persönlichen Buchungen sowie die Dashboards mit ihrem Verlauf. Sichere sie vorher. Der automatische Abgleich wird pausiert. Das Original bleibt unverändert."))
+            }
         }
         .interactiveDismissDisabled(device.working || busy)
     }
@@ -322,20 +343,60 @@ struct MacDevices: View {
             Text(
                 owner != nil
                     ? cm(
-                        "Copy accounts and transactions once. Connections, logins, attachments and agent permissions stay in the original system.",
-                        "Konten und Buchungen einmalig kopieren. Verbindungen, Anmeldungen, Belege und Agentenrechte bleiben im Ursprungssystem."
+                        "Copy the report locally. Review later entries from this same Mac profile without replacing existing dashboards. Bank access, attachments and permissions stay in the original system.",
+                        "Übernimm den Bericht lokal. Neue Buchungen aus demselben Mac-Profil lassen sich prüfen, ohne Dashboards zu ersetzen. Zugänge, Belege und Freigaben bleiben im Ursprungssystem."
                     )
                     : cm(
-                        "Copy all accounts, entries and saved plans. Your Mac vault stays separate.",
-                        "Alle Konten, Buchungen und gespeicherten Pläne kopieren. Der Mac-Tresor bleibt getrennt.")
+                        "Copy all accounts, entries and saved dashboards. Your Mac vault stays separate.",
+                        "Alle Konten, Buchungen und gespeicherten Dashboards kopieren. Der Mac-Tresor bleibt getrennt.")
             )
             .font(.subheadline).foregroundStyle(skin.quiet)
-            Action(cm("Review transfer", "Übernahme prüfen"), "arrow.down.doc", .outline) {
-                confirmationVersion = device.version
-                copyRevision = owner?.report?.revision
-                importNow = true
-            }.disabled(device.working)
+            if owner != nil && device.document != nil {
+                Action(cm("Check for new entries", "Neue Buchungen prüfen"), "arrow.triangle.2.circlepath", .solid) {
+                    reviewTransfer(updating: true)
+                }.disabled(device.working || busy)
+                DisclosureGroup(cm("Replace the entire copy", "Gesamte Kopie ersetzen")) {
+                    Text(cm("Replacing removes existing dashboards in this workspace. Make a backup before continuing.",
+                            "Beim Ersetzen gehen die bisherigen Dashboards in diesem Bereich verloren. Erstelle vorher eine Sicherung."))
+                        .font(.subheadline)
+                    reviewButton
+                }
+            } else { reviewButton }
         }.cloudSurface()
+    }
+    private var reviewButton: some View {
+        Action(cm("Review transfer", "Übernahme prüfen"), "arrow.down.doc", .outline) {
+            reviewTransfer(updating: false)
+        }.disabled(device.working || busy)
+    }
+    private func reviewTransfer(updating: Bool) {
+        guard sourceAvailable, !device.locked, !device.working else { return }
+        status = nil
+        updateReview = nil
+        confirmationVersion = device.version
+        copyRevision = owner?.report?.revision
+        checkedSource = owner?.report?.body.generated
+        checkedInput = parent.boardRevision
+        if updating {
+            guard let owner, owner.validateTime(), let report = owner.report,
+                  let fingerprint = owner.profile?.fingerprint, let doc = device.document else {
+                device.report(CumulusIssue.expired)
+                return
+            }
+            do {
+                let changes = try doc.updating(from: report, profile: fingerprint).changes
+                guard !changes.isEmpty else {
+                    status = cm("No new entries in this report.", "Keine neuen Buchungen in diesem Bericht.")
+                    return
+                }
+                updateReview = changes
+            } catch {
+                status = cm("Nothing changed. Check for an older copy, a different profile or account, or conflicting entries. Save a backup before replacing anything.",
+                            "Nichts geändert. Prüfe, ob die Kopie älter ist, das Profil oder die Konten abweichen oder Buchungen in Konflikt stehen. Sichere deinen Stand vor einem Austausch.")
+                return
+            }
+        }
+        importNow = true
     }
     private func copyOpen() {
         guard sourceAvailable, !device.locked, device.version == confirmationVersion else {
@@ -345,16 +406,25 @@ struct MacDevices: View {
         do {
             let doc: CumulusDocument
             if let owner {
-                guard owner.validateTime(), let report = owner.report, report.revision == copyRevision else {
+                guard owner.validateTime(), let report = owner.report, report.revision == copyRevision,
+                      report.body.generated == checkedSource, let fingerprint = owner.profile?.fingerprint else {
                     throw CumulusIssue.expired
                 }
-                doc = try .importing(report)
+                if let expected = updateReview {
+                    guard let prior = device.document else { throw CumulusIssue.stale }
+                    let result = try prior.updating(from: report, profile: fingerprint)
+                    guard result.changes == expected, !expected.isEmpty else { throw CumulusIssue.stale }
+                    doc = result.document
+                } else {
+                    doc = try .importing(report, profile: fingerprint)
+                }
             } else {
+                guard checkedInput == parent.boardRevision, updateReview == nil else { throw CumulusIssue.stale }
                 doc = try CumulusDocument(parent.notebook).validated()
             }
             Task {
                 guard await device.acceptLocalCopy(doc, expected: confirmationVersion) else { return }
-                page = parent.preferredDevicePage == .agents ? .agents : .journal
+                page = parent.preferredDevicePage == .agents ? .agents : (doc.notebook.boards.isEmpty ? .journal : .plan)
                 status = cm(
                     "Local copy saved. Review it before turning on sync.",
                     "Lokale Kopie gespeichert. Prüfe sie vor dem Aktivieren des Abgleichs.")
@@ -369,6 +439,9 @@ struct MacDevices: View {
         mirror.dismissError()
         status = nil
         copyRevision = nil
+        checkedSource = nil
+        checkedInput = nil
+        updateReview = nil
         importNow = false
         page = .journal
         choice = 0

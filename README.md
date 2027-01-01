@@ -1,14 +1,20 @@
 <p align="center"><img alt="" width="84" src="assets/kontur.png"></p>
 
 <h1 align="center">Cumulus</h1>
-<p align="center"><strong>Your bank data, ready for AI agents. You decide what they see.</strong></p>
-<p align="center"><a href="https://cumulus.bennetk.com/">Website</a> · <a href="https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip">Download for Mac</a> · <a href="docs/self-hosting.md">Self-host</a> · <a href="api/">MCP</a> · <a href="README.de.md" lang="de">Deutsch</a></p>
+<p align="center"><strong>Your bank data, ready for AI agents. You decide what they can do.</strong></p>
+<p align="center"><a href="https://cumulus.bennetk.com/">Website</a> · <a href="https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip">Download for Mac</a> · <a href="docs/self-hosting.md">Self-host</a> · <a href="docs/agent-boards.md">ChatGPT</a> · <a href="api/">MCP</a> · <a href="README.de.md" lang="de">Deutsch</a></p>
 
-![Native Cumulus on Mac showing monthly limits and three months of results for a fictional household](assets/en/plan-small.webp)
+![Mac overview with cash flow, categories and a dashboard for a fictional household](assets/en/plan-small.webp)
 
-**Would ordering takeout four times a month save €150?** For the sample household the answer is €106.98 per month, including €6 for each replacement meal. Change the assumptions in the [live calculation](https://cumulus.bennetk.com/#demo), inspect the [result](api/habit.json), or reproduce it through an agent on your Mac.
+**“I ordered less takeout. Did the grocery bill go up instead?”**
 
-Cumulus is an open-source personal finance app. Import statements, explain changes and compare a plan against previous months. Bring your own AI client. The local API exposes eight calculations that run on your device. Cumulus doesn't initiate payments.
+Ask your agent. Give it a time-limited view of the totals you choose. Let it propose a change, save a monthly limit and put the evidence in a dashboard. Cumulus calculates the figures from your records. Check the same goal in chat next month or glance at it on your phone.
+
+[Try the three-step example](https://cumulus.bennetk.com/#demo) · [Connect an agent](docs/agent-boards.md) · [Inspect all eleven tools](api/dashboard-tools.json)
+
+Cumulus is open-source personal finance for Mac and iPhone. The apps work offline. You can keep your data on your device or sync an encrypted workspace through a server you control. No Cumulus subscription is required. Your AI provider can see what you share with it.
+
+**Using ChatGPT?** Try the [local plugin](docs/agent-boards.md#local-desktop-plugin) on a compatible Mac, or copy a summary after reviewing it and bring back the agent’s reply. Desktop access starts locked. Permission to save dashboards is separate from permission to read them.
 
 ## Choose how to run it
 
@@ -18,13 +24,13 @@ Cumulus is an open-source personal finance app. Import statements, explain chang
 | Your own sync server | A dedicated Supabase project, email codes and a recovery key. | Free from Cumulus. Your provider may charge. [Install →](docs/self-hosting.md) |
 | Cumulus Cloud | Managed hosting for the same encrypted document. | Planned at €2.99/month. **Registration and purchases are closed.** [Cost model →](docs/pricing.md) |
 
-**Mac** · [Download the signed and Apple-notarized ZIP](https://github.com/bennetkoch/cumulus/releases/latest) for Apple silicon and macOS 14+. Quit an older copy before replacing it. Move Cumulus.app to Applications. Select the example in English or German and try **Compare plans**.
+**Mac** · [Download the signed and Apple-notarized ZIP](https://github.com/bennetkoch/cumulus/releases/latest) for Apple silicon and macOS 14+. Quit an older copy before replacing it. Move Cumulus.app to Applications. Try **Agents → Preview a sample reply**. Before saving boards, use version 0.7.0 or later on every device and keep a backup.
 
-**iPhone** · Native SwiftUI, iOS 17+. [Build in Xcode](docs/development.md#iphone) to try offline entry, plans, month view, file import and encrypted sync. There is no public App Store or TestFlight link yet. The iPhone previews a question before you share it. The MCP companion runs on Mac.
+**iPhone** · Native SwiftUI, iOS 17+. [Build in Xcode](docs/development.md#iphone) to try offline entry, agent dashboards, goal history, file import and encrypted sync. There is no public App Store or TestFlight link yet. Preview a message, paste a dashboard reply and follow your progress. The MCP companion runs on Mac.
 
 <p align="center">
-  <img src="assets/en/iphone-overview.webp" width="29%" alt="Sample goal on iPhone">
-  <img src="assets/en/iphone-scenario.webp" width="29%" alt="Calculate the change">
+  <img src="assets/en/iphone-overview.webp" width="29%" alt="Money left after expenses">
+  <img src="assets/en/iphone-scenario.webp" width="29%" alt="Check each month against a goal">
   <img src="assets/en/iphone-agent.webp" width="29%" alt="Review a question before sharing">
 </p>
 
@@ -41,7 +47,7 @@ git clone https://github.com/bennetkoch/cumulus.git
 cd cumulus
 # Swift 6 and a current Xcode on macOS
 (cd app && swift build --product Kontur)
-app/.build/debug/Kontur --mcp < api/demo.ndjson
+app/.build/debug/Kontur --agent-demo < api/boards.ndjson
 ```
 
 On Linux, try the reader and backend tests with Node 24 and Python 3.
@@ -55,13 +61,15 @@ node journal/build.mjs --check
 
 Open [Cumulus-Reader.html](journal/Cumulus-Reader.html) after downloading it. Choose [example.json](journal/example.json) to inspect a fictional household offline. The [adapters](journal/README.md) accept supported Finanze and Open Banking Rails exports. No live account access or provider contract is included.
 
-## Ask an agent a narrow question
+## From a question to a saved dashboard
 
-1. Open **Devices and sync → Agents** in your personal workspace.
-2. Connect a local stdio MCP client. For Codex, run `codex mcp add cumulus -- /Applications/Cumulus.app/Contents/MacOS/Kontur --personal`.
-3. Select the calculations and review the time limit. Ask *Which regular expenses rose because of frequency rather than price?* Inspect recent calls and revoke the grant when you're done.
+1. **Ask.** In the sample, cooking at home for €6 per replacement meal could save €106.98 a month. Inspect the [simulation](api/habit.json) and its assumptions.
+2. **Save.** Ask the agent to track a €150 monthly delivery limit. [Preview this board](api/dashboard.json) in the app, or use the local MCP command above. It saves only in that sample process.
+3. **Check.** The October sample was €63.40 over the limit. November has an unresolved entry. Cumulus leaves it out of the hit rate until the data is ready.
 
-The example CLI above needs no personal grant. The personal companion does. For the separate local file session, use `--companion` as described in [the API example](api/). Results may reveal private patterns and amounts. Your AI client may send them to its provider and retain them after a grant ends. [See the boundaries](SECURITY.md).
+![An agent's analysis, monthly limit and category trend on Mac](assets/en/scenarios-small.webp)
+
+For your records, open **Agents → Connect an agent** in the Mac app. Choose the tools and time limit. Saving is a separate permission. Only dashboard data can change through this interface. Entries, accounts and payments are out of scope. [Review the boundaries](SECURITY.md) before sharing.
 
 ## Keep a way out
 

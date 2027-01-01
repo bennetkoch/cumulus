@@ -37,6 +37,25 @@ final class SharingTests: XCTestCase {
         XCTAssertNil(rpc.respond(notice))
         XCTAssertNotNil(rpc.respond(Data(repeating: 32, count: Transport.lineLimit + 1)))
     }
+    func testOptionalClientMetadataDoesNotGrantAccess() throws {
+        let version = "io.modelcontextprotocol/protocolVersion"
+        let capabilities = "io.modelcontextprotocol/clientCapabilities"
+        let client = "io.modelcontextprotocol/clientInfo"
+        var meta: Payload = [version: "2026-07-28", capabilities: Payload()]
+        XCTAssertNotNil(try send("server/discover", ["_meta": meta])["result"])
+        XCTAssertNotNil(try send("tools/list", ["_meta": meta])["result"])
+        let request: Payload = ["name": "spending_clusters", "_meta": meta, "arguments": Payload()]
+        let denied = try send("tools/call", request)["result"] as? Payload
+        XCTAssertEqual(denied?["isError"] as? Bool, true)
+        meta[client] = ["version": "1"]
+        let bad = try send("server/discover", ["_meta": meta])["error"] as? Payload
+        XCTAssertEqual(bad?["code"] as? Int, -32602)
+        meta[client] = nil
+        meta[capabilities] = nil
+        let missing = try send("tools/list", ["_meta": meta])["error"] as? Payload
+        XCTAssertEqual(missing?["code"] as? Int, -32602)
+    }
+
     func testExplicitOwnerGrantAndRevocation() throws {
         try start()
         XCTAssertEqual(try call("spending_clusters")["isError"] as? Bool, true)

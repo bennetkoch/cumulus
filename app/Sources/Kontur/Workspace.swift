@@ -265,7 +265,8 @@ struct Snapshot {
         feedback = nil
     }
     private func apply(_ next: Notebook, undo: Bool = false, keepPage: Bool = true) throws {
-        let snapshot = Snapshot(try next.book)
+        let selected = try next.book
+        let snapshot = Snapshot(companion ? selected : selected.reportingWindow())
         revoke()
         undoState = undo ? portfolio : nil
         hasUndo = undo
@@ -280,7 +281,7 @@ struct Snapshot {
         trialMonth = false
         markChanged()
         refresh()
-        if !keepPage { section = data.canCompare ? .plan : .spending }
+        if !keepPage { section = .plan }
     }
     private func fail(_ issue: Error) {
         error =

@@ -104,7 +104,14 @@ struct OverviewPhone: View {
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(facts.title(block) + " · " + BoardFacts.label(point.month))
                                         .font(.footnote).foregroundStyle(skin.quiet)
+                                    if let actual = point.actual, let target = block.amount, point.status != .beforeStart {
+                                        Text(facts.amount(actual) + " / " + facts.amount(target)).font(.headline)
+                                        if point.status != .partial {
+                                            BoardMeter(actual: actual, target: target, limit: block.kind == .budget)
+                                        }
+                                    }
                                     Text(facts.caption(point, block)).font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(skin.text).fixedSize(horizontal: false, vertical: true)
                                 }.accessibilityElement(children: .combine)
                             }
                         }
@@ -133,7 +140,7 @@ struct OverviewPhone: View {
         let value = s.shownRows.contains { $0.kind == .income || $0.kind == .purchase || $0.kind == .refund }
             ? s.amount(s.income - s.expenses, full: true) : "—"
         VStack(alignment: .leading, spacing: 5) {
-            Text(cm("Income after spending", "Einnahmen nach Ausgaben"))
+            Text(cm("After expenses", "Nach Ausgaben"))
                 .font(.subheadline.weight(.medium)).foregroundStyle(skin.quiet)
             HStack(alignment: .center, spacing: 4) {
                 VStack(alignment: .leading, spacing: 8) {

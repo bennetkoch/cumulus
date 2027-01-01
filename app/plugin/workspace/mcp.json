@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "cumulus-workspace": {
+      "type": "stdio",
+      "command": "./bin/Kontur",
+      "args": ["--personal"]
+    }
+  }
+}

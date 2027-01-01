@@ -59,7 +59,9 @@ public struct BoardLibrary: View {
     @State private var deleting: AgentBoard?
     @State private var busy = false
     @State private var issue: String?
-    public init(surface: BoardSurface, ask: @escaping () -> Void) {
+    @State private var progress: Bool
+    public init(surface: BoardSurface, startOnProgress: Bool = false, ask: @escaping () -> Void) {
+        _progress = State(initialValue: startOnProgress)
         self.surface = surface
         self.ask = ask
     }
@@ -86,7 +88,16 @@ public struct BoardLibrary: View {
                             .font(.footnote).foregroundStyle(skin.quiet)
                     }
                 }
-                BoardCanvas(draft: draft, facts: surface.facts, number: surface.number)
+                let goals = draft.blocks.contains(where: \.tracksGoal)
+                if goals {
+                    Picker(cm("View", "Ansicht"), selection: $progress) {
+                        Text("Dashboard").tag(false)
+                        Text(cm("Progress", "Zielverlauf")).tag(true)
+                    }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: 350)
+                        .accessibilityIdentifier("board-view")
+                }
+                BoardCanvas(draft: draft, facts: surface.facts, progress: goals && progress, number: surface.number)
+                    .id(draft.id)
                 if let item {
                     if let prior = item.previous {
                         DisclosureGroup(cm("Previous version", "Vorherige Version")) {

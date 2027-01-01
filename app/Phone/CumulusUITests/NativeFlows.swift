@@ -99,6 +99,13 @@ extension XCUIApplication {
         if !history.isHittable { app.swipeUp() }
         tap(history)
         XCTAssertTrue(app.staticTexts["October 2026"].firstMatch.waitForExistence(timeout: 8))
+        let progress = app.segmentedControls.buttons["Progress"].firstMatch
+        XCTAssertTrue(progress.waitForExistence(timeout: 8))
+        if !progress.isHittable { app.swipeDown() }
+        tap(progress)
+        XCTAssertTrue(progress.wait(for: \.isSelected, toEqual: true, timeout: 8))
+        XCTAssertFalse(history.exists)
+        XCTAssertTrue(app.staticTexts["October 2026"].firstMatch.waitForExistence(timeout: 8))
         app.selectTab("Agents")
         XCTAssertTrue(app.buttons["agent-topic-review"].waitForExistence(timeout: 10))
         tap(app.buttons["agent-topic-review"])
@@ -129,7 +136,9 @@ extension XCUIApplication {
                     print("Native audit", item.compactDescription, item.detailedDescription)
                     guard item.auditType == .contrast, let element = item.element else { return false }
                     guard !element.label.isEmpty else { return false }
-                    if element.frame.maxY > bottom - 4 {
+                    // The scroll-edge fade starts above the floating bar.
+                    // Measure the exact same label again away from that edge.
+                    if element.frame.maxY > bottom - 32 {
                         deferred[element.label] = element.elementType
                         return true
                     }
@@ -155,7 +164,7 @@ extension XCUIApplication {
                         XCTFail("Missing row after scrolling")
                         continue
                     }
-                    if node.frame.maxY >= bottom { revealRows() }
+                    if node.frame.maxY >= bottom - 32 { revealRows() }
                     XCTAssertGreaterThan(node.frame.minY, app.frame.minY)
                     XCTAssertLessThan(node.frame.maxY, bottom)
                     XCTAssertTrue(LabelContrast.recheck(node), "Unconfirmed contrast after scrolling")

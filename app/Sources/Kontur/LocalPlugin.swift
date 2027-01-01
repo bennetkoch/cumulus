@@ -88,10 +88,30 @@ enum LocalPlugin {
             return URL(fileURLWithPath: root).resolvingSymlinksInPath()
         }
     }
-    static func install() -> Outcome {
+    private static func matches(_ folder: URL, installed: URL, personal: Bool) -> Bool {
+        let skill = personal ? "cumulus-workspace" : "optimize-money"
+        let files = ["bin/Kontur", "plugin.json", "mcp.json", "skills/" + skill + "/SKILL.md"]
+        let manager = FileManager.default
+        let actual = installed.resolvingSymlinksInPath()
+        guard manager.isExecutableFile(atPath: actual.appendingPathComponent("bin/Kontur").path) else { return false }
+        return files.allSatisfy { name in
+            let copy = actual.appendingPathComponent(name)
+            return copy.path == copy.resolvingSymlinksInPath().path
+                && (try? copy.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
+                && manager.contentsEqual(atPath: folder.appendingPathComponent(name).path, andPath: copy.path)
+        }
+    }
+
+    /// The original reader remains read-only. Adding the workspace is a
+    /// separate action and it always launches without a grant.
+    static func install(personal: Bool = false) -> Outcome {
         guard let cli = executable, let root = source?.resolvingSymlinksInPath(), trusted(cli),
             !root.path.contains("/AppTranslocation/")
         else { return .unavailable }
+        let name = personal ? "cumulus-workspace" : "kontur"
+        let identifier = name + "@kontur-local"
+        let folder = root.appendingPathComponent("plugins/" + name)
+        guard matches(folder, installed: folder, personal: personal) else { return .unavailable }
         guard let existing = sources(cli) else { return .failed }
         if existing.isEmpty {
             guard run(cli, ["plugin", "marketplace", "add", root.path]) != nil else { return .failed }
@@ -99,13 +119,10 @@ enum LocalPlugin {
         guard let confirmed = sources(cli), confirmed.count == 1, confirmed.first?.path == root.path else {
             return .conflict
         }
-        guard let data = run(cli, ["plugin", "add", "kontur@kontur-local", "--json"]),
+        guard let data = run(cli, ["plugin", "add", identifier, "--json"]),
             let result = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            result["pluginId"] as? String == "kontur@kontur-local",
-            let path = result["installedPath"] as? String,
-            FileManager.default.contentsEqual(
-                atPath: root.appendingPathComponent("plugins/kontur/bin/Kontur").path,
-                andPath: URL(fileURLWithPath: path).appendingPathComponent("bin/Kontur").path)
+            result["pluginId"] as? String == identifier, let path = result["installedPath"] as? String,
+            path.hasPrefix("/"), matches(folder, installed: URL(fileURLWithPath: path), personal: personal)
         else { return .registered }
         return .success
     }

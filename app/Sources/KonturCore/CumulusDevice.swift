@@ -380,6 +380,10 @@ public enum CumulusLock {
         public var currency: String { data.currency }
         public var period: String { (data.months.first ?? "") + " – " + (data.months.last ?? "") }
         public var observedMonths: Int { data.observedMonths }
+        public var dashboardPeriod: String {
+            let rows = boards.facts.months
+            return (rows.first?.month ?? "") + " – " + (rows.last?.month ?? "")
+        }
         public var ready: Bool { !data.demo && ContinuousClock.now < reviewEnd && isCurrent() }
 
         public static func request() async throws -> Self {

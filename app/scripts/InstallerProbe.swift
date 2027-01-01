@@ -14,11 +14,13 @@ import Foundation
             print("Missing isolated profile, bundle or verified CLI.")
             exit(1)
         }
-        let status = LocalPlugin.install()
-        guard status == .success else {
-            print(status.rawValue)
-            exit(1)
+        for personal in [false, true] {
+            let status = LocalPlugin.install(personal: personal)
+            guard status == .success else {
+                print(status.rawValue)
+                exit(1)
+            }
         }
-        print("Installer verified with isolated HOME, local source and matching executable.")
+        print("Both plugins verified in an isolated HOME. Executables, manifests and skills match.")
     }
 }

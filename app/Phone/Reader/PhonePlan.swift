@@ -23,8 +23,15 @@ struct BoardsPhone: View {
     @EnvironmentObject private var flow: PhoneFlow
     @EnvironmentObject private var model: CumulusController
     let s: MobileSnapshot
+    private var startOnProgress: Bool {
+        #if DEBUG && targetEnvironment(simulator)
+            return ProcessInfo.processInfo.environment["CUMULUS_CAPTURE"] == "scenario"
+        #else
+            return false
+        #endif
+    }
     var body: some View {
-        BoardLibrary(surface: s.boardSurface(flow, model)) { flow.navigate(.agent) }
+        BoardLibrary(surface: s.boardSurface(flow, model), startOnProgress: startOnProgress) { flow.navigate(.agent) }
     }
 }
 

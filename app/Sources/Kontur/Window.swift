@@ -20,6 +20,7 @@ struct WindowView: View {
                         .font(.system(size: 13, weight: .medium)).foregroundStyle(skin.quiet).lineLimit(1)
                     }
                     Spacer()
+                    TunnelIndicator()
                     if model.book.isDemo {
                         if model.section != .plan {
                             StatusPill(text: "Demo", symbol: "circle.dotted", color: skin.quiet)
@@ -96,6 +97,13 @@ struct WindowView: View {
 private struct PrimaryNavigation: View {
     @Environment(\.konturPalette) private var skin
     @EnvironmentObject private var m: Workspace
+    private func tabs(compact: Bool) -> some View {
+        HStack(spacing: 3) {
+            ForEach([SectionID.plan, .agents, .lab, .progress, .spending, .monthly, .sources]) { id in
+                NavTab(id: id, selected: m.section == id, compact: compact) { m.section = id }
+            }
+        }.fixedSize(horizontal: true, vertical: false)
+    }
     var body: some View {
         HStack(spacing: 8) {
             Button {
@@ -107,12 +115,9 @@ private struct PrimaryNavigation: View {
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel(konturText("Cumulus · Start"))
             Spacer(minLength: 2)
-            HStack(spacing: 3) {
-                ForEach([SectionID.plan, .agents, .lab, .progress, .spending, .monthly, .sources]) { id in
-                    NavTab(id: id, selected: m.section == id, notify: false) {
-                        m.section = id
-                    }
-                }
+            ViewThatFits(in: .horizontal) {
+                tabs(compact: false)
+                tabs(compact: true)
             }
             Spacer(minLength: 2)
             KonturLanguageSwitch()
@@ -153,7 +158,7 @@ private struct NavTab: View {
     @Environment(\.konturPalette) private var skin
     let id: SectionID
     let selected: Bool
-    let notify: Bool
+    let compact: Bool
     let action: () -> Void
     @State private var over = false
     private var title: String {
@@ -169,8 +174,9 @@ private struct NavTab: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 Image(systemName: id == .plan ? "house" : id.symbol).font(.system(size: 14))
-                Text(title).font(.system(size: 13.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
-                if notify { Circle().fill(skin.accent).frame(width: 6, height: 6) }
+                if !compact || selected {
+                    Text(title).font(.system(size: compact ? 12.5 : 13.5, weight: .medium)).lineLimit(1)
+                }
             }.padding(.horizontal, 9).frame(height: 38)
                 .foregroundStyle(selected || over ? skin.text : skin.quiet)
                 .background(
@@ -180,7 +186,7 @@ private struct NavTab: View {
                     if selected { Capsule().strokeBorder(skin.text.opacity(0.06 * skin.depth), lineWidth: 1) }
                 }
                 .contentShape(Capsule())
-        }.buttonStyle(.plain).onHover { over = $0 }.help(konturText(id.rawValue)).accessibilityAddTraits(
+        }.buttonStyle(.plain).onHover { over = $0 }.help(title).accessibilityLabel(title).accessibilityAddTraits(
             selected ? .isSelected : [])
     }
 }

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cumulus-workspace",
+  "version": "0.7.0",
+  "description": "Use approved summaries on your Mac to propose a plan, save a Cumulus dashboard and check progress as records change.",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Cumulus Workspace",
+        "shortDescription": "Ask about your finances and keep the plan in Cumulus",
+        "longDescription": "Starts locked on your Mac. Choose the tools and time limit in Cumulus MCP. Saving dashboards is a separate permission. This plugin cannot edit transactions or make payments.",
+        "defaultPrompt": [
+          "Where could I spend less while keeping sport and travel? Show the evidence before saving.",
+          "Check my Cumulus dashboard. Did my grocery costs offset the fall in delivery spending?",
+          "Help me build a dashboard to track how much I have left each month."
+        ]
+      }
+    }
+  }
+}

@@ -5,8 +5,8 @@
   <key>CFBundleIdentifier</key><string>local.kontur.mac-preview</string>
   <key>CFBundleName</key><string>Cumulus</string>
   <key>CFBundleDisplayName</key><string>Cumulus</string>
-  <key>CFBundleVersion</key><string>14</string>
-  <key>CFBundleShortVersionString</key><string>0.6.1</string>
+  <key>CFBundleVersion</key><string>16</string>
+  <key>CFBundleShortVersionString</key><string>0.7.0</string>
   <key>CFBundleExecutable</key><string>Kontur</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key><array><string>en</string><string>de</string></array>

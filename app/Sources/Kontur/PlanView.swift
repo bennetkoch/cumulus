@@ -108,17 +108,17 @@ private struct BoardSummary: View {
                     ForEach(Array(goals.enumerated()), id: \.offset) { _, block in
                         if let point = facts.evaluate(block).last {
                             Rule()
-                            HStack {
+                            VStack(alignment: .leading, spacing: 5) {
                                 Text(facts.title(block)).fontWeight(.medium)
-                                Spacer()
-                                Text(facts.caption(point, block))
+                                if let actual = point.actual, let target = block.amount, point.status != .beforeStart {
+                                    Text(facts.amount(actual) + " / " + facts.amount(target)).muted(13)
+                                    if point.status != .partial {
+                                        BoardMeter(actual: actual, target: target, limit: block.kind == .budget)
+                                    }
+                                }
+                                Text(facts.caption(point, block)).font(.footnote.weight(.medium))
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .foregroundStyle(point.status == .missed ? skin.signal : skin.quiet)
-                            }
-                            if let actual = point.actual, let target = block.amount, target > 0,
-                               point.status != .beforeStart {
-                                Text(facts.amount(actual) + " / " + facts.amount(target)).muted(13)
-                                ProgressView(value: max(0, min(1, Double(actual) / Double(target))))
-                                    .tint(point.status == .missed ? skin.signal : skin.accent)
                             }
                         }
                     }

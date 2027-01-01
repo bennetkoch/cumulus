@@ -13,7 +13,7 @@ struct Panels: View {
         case .target: konturText("Monatliches Sparziel")
         case .priorities: konturText("Was ist dir wichtig?")
         case .details: m.selected.displayTitle
-        case .method: konturText("Wie dein Plan entsteht")
+        case .method: cm("How dashboards work", "So funktionieren Dashboards")
         case .access: konturText("Zusammenfassungen freigeben?")
         case .takeout: KonturLanguage.english ? "Export transactions" : "Buchungen exportieren"
         case .formats: konturText("Auszug vorbereiten")
@@ -66,30 +66,25 @@ struct Panels: View {
             .environment(\.locale, KonturLanguage.locale)
     }
     @ViewBuilder var method: some View {
-        let t = m.data.months
-        let first = m.month(t[0]) + " – " + m.month(t[2])
-        let last = m.month(t[3]) + " – " + m.month(t[5])
         Blurb(
-            title: first + konturText("  ·  Muster erkennen"),
-            copy:
-                konturText("Der mittlere der drei Monatswerte ist dein Richtwert. In Frage kommen veränderbare Kategorien, in denen du jeden Monat Geld ausgegeben hast und deren Richtwert mindestens ")
-                + m.amount(1000)
-                + konturText(" beträgt. Drei gleich hohe Einzelabbuchungen bleiben als mögliche Fixkosten außen vor. Erstattungen mindern die Ausgaben.")
+            title: cm("A question for your agent", "Eine Frage an deinen Agenten"),
+            copy: cm("In Agents, review a summary before you copy it into chat. Paste the dashboard from the reply back here. On Mac, you can also give an MCP client temporary access to your personal workspace.",
+                     "Prüfe unter Agenten die Zusammenfassung, bevor du sie in den Chat kopierst. Füge das Dashboard aus der Antwort hier ein. Am Mac kannst du einem MCP-Client auch zeitweise Zugriff auf deinen persönlichen Bereich geben.")
         )
         Blurb(
-            title: konturText("Wenige Änderungen mit möglichst wenig Aufwand"),
-            copy:
-                konturText("Cumulus prüft pro Kategorie 0, 15, 30 oder 45 Prozent, jeweils bis zur gewählten Intensität. Die Reduktion wird auf ganze Währungseinheiten abgerundet. Zuerst zählt, wie viel vom Ziel fehlt. Danach bevorzugt Cumulus wenige, kleinere Eingriffe und zuletzt die geringste Überschreitung.")
+            title: cm("The agent proposes. Cumulus measures.", "Dein Agent schlägt vor. Cumulus rechnet nach."),
+            copy: cm("The agent can write an analysis, next steps, limits and savings goals. Cumulus fills in each chart from the selected records. A dashboard cannot change entries or move money.",
+                     "Dein Agent kann Analysen, Empfehlungen, Limits und Sparziele speichern. Cumulus berechnet die Diagramme aus den gewählten Buchungen. Ein Dashboard kann weder Buchungen ändern noch Zahlungen auslösen.")
         )
         Blurb(
-            title: last + konturText("  ·  Gegenprobe"),
-            copy:
-                konturText("Diese Monate bleiben bei der Auswahl außen vor. Cumulus rechnet für jeden Monat durch, wie viel oberhalb der empfohlenen Limits lag, maximal jedoch den gewählten Prozentsatz der jeweiligen Ausgabe. Die Markierung zeigt dein Ziel.")
+            title: cm("How to read progress", "So liest du den Zielverlauf"),
+            copy: cm("Refunds reduce spending. Savings means income less spending. Transfers are excluded. Months with missing accounts, unreviewed entries or pending transactions do not count toward your results. Check that the selected records cover the full month.",
+                     "Erstattungen mindern die Ausgaben. Für das Sparziel zählt, was nach den Ausgaben von den Einnahmen bleibt. Umbuchungen zählen nicht. Monate mit fehlenden Konten, ungeklärten oder vorgemerkten Umsätzen bleiben ungewertet. Prüfe, ob die Daten den ganzen Monat abdecken.")
         )
         Blurb(
-            title: konturText("Eine Simulation mit Grenzen"),
-            copy:
-                konturText("Das Ergebnis beschreibt, was du theoretisch hättest einsparen können. Kosten für Alternativen sind nicht eingerechnet. Fehlende Buchungen und falsch erkannte Zahlungen können die Auswertung verzerren.")
+            title: cm("Keep control", "Du bestimmst den Zugriff"),
+            copy: cm("Grant dashboard writing separately. Revoke access on your Mac at any time. A chat service can retain information already shared with it.",
+                     "Gib das Schreiben von Dashboards separat frei. Den Zugriff kannst du am Mac jederzeit beenden. Bereits geteilte Informationen können beim Chatdienst verbleiben.")
         )
         HStack {
             Spacer()

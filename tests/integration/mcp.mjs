@@ -1,5 +1,5 @@
 // Compare the executable with what a client actually downloads. Always use
-// --mcp with the built-in household. No owner profile, grant or server URL.
+// --mcp or --agent-demo with the built-in household. No personal data.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
@@ -116,8 +116,8 @@ assert.equal(modern[13].error.code, -32602);
 assert.equal(modern[14].error.code, -32600);
 assert.equal(modern[15].result.resultType, "complete");
 
-// The landing page displays structuredContent, including goal, exclusions and
-// monthly observations. Every slider combination must agree with the tool.
+// The website uses a fixed scenario. Exercise the full supported parameter
+// matrix as a regression check on the API, independent of the visible UI.
 const grid = Array.from({ length: 11 * 13 }, (_, i) => {
   const cap = Math.floor(i / 13);
   const meal = i % 13;
@@ -145,11 +145,20 @@ for (const version of [protocolVersion, current]) {
     assert.deepEqual(answer(result), grid[i].reply, `Example ${i} disagrees with ${version}`);
   });
 }
-console.log("PASS sample MCP server, 8 tools and 143 website replies × 2 protocols, catalog, fixture, 5 rejected requests and recovery");
+console.log("PASS sample MCP server, 8 tools and 143 simulated results × 2 protocols, catalog, fixture, 5 rejected requests and recovery");
 
 // An explicit, process-local writer. No personal file, network endpoint or
 // permission prompt exists in this mode. Its state must disappear on exit.
 const draft = JSON.parse(asset("dashboard.json"));
+const dashboardCatalog = JSON.parse(asset("dashboard-tools.json"));
+const walk = exercise(asset("boards.ndjson"), true);
+assert.deepEqual(walk.map(r => r.id), [1, 2, 3, 4, 5]);
+assert.deepEqual(walk[0].result.serverInfo, dashboardCatalog.serverInfo);
+assert.equal(walk[0].result.protocolVersion, dashboardCatalog.protocolVersion);
+assert.deepEqual(walk[1].result.tools, dashboardCatalog.tools);
+assert.equal(answer(walk[2]).months.length, 6);
+assert.equal(answer(walk[3]).revision, answer(walk[4]).dashboard.revision);
+assert.deepEqual(answer(walk[4]).dashboard.edit, {...draft, if_revision: answer(walk[3]).revision});
 const boardRequests = [
   ["tools/list", {}],
   ["tools/call", { name: "cashflow_summary", arguments: {} }],
@@ -173,6 +182,7 @@ for (const version of [protocolVersion, current]) {
   const replies = exercise(lines.join("\n") + "\n", true).slice(version === current ? 0 : 1);
   assert.deepEqual(replies.map(r => r.id), boardRequests.map((_, i) => i + 100));
   const options = replies[0].result.tools;
+  assert.deepEqual(options, dashboardCatalog.tools);
   assert.deepEqual(options.slice(0, 8), tools);
   assert.deepEqual(options.slice(8).map(t => t.name), ["cashflow_summary", "dashboard_progress", "publish_dashboard"]);
   assert.deepEqual(options.filter(t => !t.annotations.readOnlyHint).map(t => t.name), ["publish_dashboard"]);
@@ -200,3 +210,23 @@ assert.deepEqual(answer(onlyExample[0]).dashboards.map(b => b.id), ["evenings"])
 const readOnly = exercise(request(1, "tools/call", { name: "publish_dashboard", arguments: draft }) + "\n");
 assert.equal(readOnly[0].error.code, -32602);
 console.log("PASS isolated dashboard writer and progress, 2 protocols, write boundary and session reset");
+
+// The website describes three real tool interactions. Check each published
+// field against the native response, in both languages and a fresh session.
+for (const lang of ["en", "de"]) {
+  const cells = globalThis.cumulusBoardDemo(lang);
+  const template = JSON.parse(asset(lang === "de" ? "dashboard-de.json" : "dashboard.json"));
+  assert.deepEqual(cells[1].request.params.arguments, template);
+  const calls = cells.map(({request}, index) => JSON.stringify({ jsonrpc:"2.0", id:index + 12, ...request }));
+  const lines = [...input.slice(0, 2).map(x => JSON.stringify(x)), ...calls];
+  const result = exercise(lines.join("\n") + "\n", true).slice(1).map(answer);
+  assert.deepEqual(cells[0].reply, result[0]);
+  const {revision, ...saved} = result[1];
+  assert.deepEqual(cells[1].reply, saved);
+  const {dashboard, source, scope, currency, scale} = result[2];
+  assert.equal(dashboard.revision, revision);
+  assert.deepEqual(cells[2].reply, {source, scope, currency, scale, dashboard: {
+    id: dashboard.id, title: dashboard.title, blocks: [dashboard.blocks[1]]
+  }});
+}
+console.log("PASS bilingual dashboard examples, publishing and recorded progress");
