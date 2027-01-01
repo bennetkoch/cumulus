@@ -107,6 +107,11 @@ async function run() {
         return Math.round(performance.now());
       }));
       assert.equal(await $("html").getAttribute("lang"), "en");
+      // Voice control needs the visible language code in the accessible name.
+      for (const [code, name] of [["EN", "English"], ["DE", "Deutsch"]]) {
+        const button = page.getByRole("button", { name: code + " · " + name, exact: true });
+        assert.equal(await button.innerText(), code);
+      }
       await $("[data-lang=" + lang + "]").click();
       assert.equal(await $("html").getAttribute("lang"), lang);
       assert.equal(await $("[data-lang=" + lang + "]").getAttribute("aria-pressed"), "true");
