@@ -9,6 +9,33 @@ const day = "2026-12-01";
 const bytes = (doc) => Buffer.from(JSON.stringify(doc));
 const rows = (doc, i = 0) => parseJournal(singleAccountJournal(bytes(doc), i, day)).rows;
 
+test("v2 backup preserves authored boards but journals exclude the board and its text", async () => {
+  const doc = workspace(1, 4);
+  const expected = rows(doc);
+  const member = doc.notebook.portfolio.accounts[0].id;
+  doc.format = 2;
+  doc.notebook.boardArchive = [{
+    members: [member],
+    current: { saved: doc.updated, revision: crypto.randomUUID(), draft: {
+      title: "Not in a journal", currency: "EUR", id: "sample",
+      blocks: [{ kind: "note", text: "Never send this in the journal" }],
+    } },
+  }];
+  for (const make of [synthetic, syntheticRescue]) {
+    const sample = make(doc);
+    const opened = await openPortableBackup(sample.bytes, sample.code);
+    assert.deepEqual(JSON.parse(new TextDecoder().decode(opened.bytes)), doc);
+    assert.deepEqual(rows(doc), expected);
+    const exported = singleAccountJournal(opened.bytes, 0, day);
+    assert.doesNotMatch(new TextDecoder().decode(exported), /boardArchive|Not in a journal|Never send/);
+  }
+  for (const bad of [[], [{}], [{ members: [crypto.randomUUID()] }]]) {
+    doc.notebook.boardArchive = bad;
+    const sample = synthetic(doc);
+    await assert.rejects(openPortableBackup(sample.bytes, sample.code));
+  }
+});
+
 test("choose exactly one account after opening either kind of backup", async () => {
   for (const make of [synthetic, syntheticRescue]) {
     const doc = workspace(3, 5);

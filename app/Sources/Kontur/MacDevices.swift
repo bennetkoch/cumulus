@@ -114,6 +114,10 @@ struct MacDevices: View {
             reflect()
         }
         .onChange(of: device.version) { _, _ in if !busy { reflect() } }
+        .onReceive(DistributedNotificationCenter.default().publisher(for: Notification.Name("app.cumulus.personal.dashboard"))) { _ in
+            guard !busy, !locked else { return }
+            Task { await device.refreshAgentBoards() }
+        }
         .onChange(of: device.locked) { _, value in if value { reset() } else { reflect() } }
         .onChange(of: mirror.editingRevision) { _, _ in commitMirror() }
         .onChange(of: mirror.section) { _, section in

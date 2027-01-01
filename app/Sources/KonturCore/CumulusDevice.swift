@@ -131,12 +131,18 @@ actor CumulusDevice {
     struct Record: Codable, Sendable {
         let id: UUID
         let data: DeviceWorkspace
+        // A run of board-only writes keeps its local root. A normal edit,
+        // authentication change or sync creates a new root.
+        var boardRoot: UUID? = nil
     }
     typealias Lookup = @Sendable (Bool) throws -> SymmetricKey
     let directory: URL
+    #if os(macOS)
+    private let notifyOwner: Bool
+    #endif
     private let key: Lookup
     private let eraseKey: @Sendable () throws -> Void
-    private var file: URL { directory.appendingPathComponent("personal.cmdevice") }
+    nonisolated private var file: URL { directory.appendingPathComponent("personal.cmdevice") }
     private let magic = Data("CMLOCAL1".utf8)
     private let limit = 8_000_000
     init(
@@ -149,10 +155,13 @@ actor CumulusDevice {
             if let id = simulationScope { root = root.appendingPathComponent(id, isDirectory: true) }
         #endif
         self.directory = directory ?? root
+        #if os(macOS)
+        notifyOwner = directory == nil
+        #endif
         self.key = key
         self.eraseKey = eraseKey
     }
-    private func exclusively<T>(_ block: () throws -> T) throws -> T {
+    nonisolated private func exclusively<T>(_ block: () throws -> T) throws -> T {
         let manager = FileManager.default
         try manager.createDirectory(
             at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -173,7 +182,7 @@ actor CumulusDevice {
         return try block()
     }
     func exists() -> Bool { FileManager.default.fileExists(atPath: file.path) }
-    private func read() throws -> Record? {
+    nonisolated private func read() throws -> Record? {
         let fd = Darwin.open(file.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else {
             if errno == ENOENT { return nil }
@@ -200,20 +209,26 @@ actor CumulusDevice {
         try exclusively {
             let old = try read()
             guard old?.id == expected else { throw CumulusIssue.stale }
-            let id = UUID()
-            let next = Record(id: id, data: try state.checked())
-            let clear = try JSONEncoder().encode(next)
-            guard clear.count <= limit - 36,
-                let bytes = try AES.GCM.seal(clear, using: key(old == nil), authenticating: magic).combined
-            else { throw CumulusIssue.tooLarge }
-            #if os(iOS)
-                try (magic + bytes).write(to: file, options: [.atomic, .completeFileProtection])
-            #else
-                try (magic + bytes).write(to: file, options: .atomic)
-            #endif
-            guard chmod(file.path, 0o600) == 0 else { throw CumulusIssue.locked }
-            return id
+            let next = Record(id: UUID(), data: try state.checked())
+            try writeLocked(next, creating: old == nil)
+            return next.id
         }
+    }
+    // Caller holds the same nonblocking interprocess lock used for every
+    // other mutation. Encoding and key access precede the final lease check.
+    nonisolated private func writeLocked(_ record: Record, creating: Bool,
+                                          permitted: () -> Bool = { true }) throws {
+        let clear = try JSONEncoder().encode(record)
+        guard clear.count <= limit - 36,
+              let bytes = try AES.GCM.seal(clear, using: key(creating), authenticating: magic).combined
+        else { throw CumulusIssue.tooLarge }
+        guard permitted() else { throw CumulusIssue.stale }
+        #if os(iOS)
+            try (magic + bytes).write(to: file, options: [.atomic, .completeFileProtection])
+        #else
+            try (magic + bytes).write(to: file, options: .atomic)
+        #endif
+        guard chmod(file.path, 0o600) == 0 else { throw CumulusIssue.locked }
     }
     func remove(expected: UUID) throws {
         try exclusively {
@@ -266,7 +281,58 @@ public enum CumulusLock {
         }
     }
 
+    /// Only this grant may advance its own local generation after a
+    /// successful board write. Changes from another writer close the grant.
+    private final class BoardDiskLease: @unchecked Sendable {
+        private let lock = NSLock()
+        private let disk: CumulusDevice
+        private let file: URL
+        private var generation: PersonalFileGeneration
+        private var version: UUID
+        init(_ disk: CumulusDevice, _ path: URL, _ initial: PersonalFileGeneration, _ version: UUID) {
+            self.disk = disk
+            file = path
+            generation = initial
+            self.version = version
+        }
+        func current() -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return PersonalFileGeneration(file) == generation
+        }
+        func publish(_ request: BoardRequest, until end: ContinuousClock.Instant) throws -> AgentBoard {
+            lock.lock()
+            defer { lock.unlock() }
+            let result = try disk.publishBoard(request, expected: version, generation: generation, until: end)
+            (version, generation) = (result.1, result.2)
+            return result.0
+        }
+    }
+
     extension CumulusDevice {
+        fileprivate nonisolated func publishBoard(
+            _ request: BoardRequest, expected: UUID, generation: PersonalFileGeneration, until end: ContinuousClock.Instant
+        ) throws -> (AgentBoard, UUID, PersonalFileGeneration) {
+            try exclusively {
+                guard ContinuousClock.now < end, PersonalFileGeneration(file) == generation,
+                      let old = try read(), old.id == expected, var doc = old.data.document,
+                      !doc.isExample else { throw BoardError.closed }
+                let board = try doc.notebook.publish(request)
+                if old.data.document?.notebook.boards.contains(where: { $0.revision == board.revision }) == true {
+                    return (board, expected, generation)
+                }
+                doc.updated = Date()
+                var next = old.data
+                try next.change(doc)
+                let record = Record(id: UUID(), data: try next.checked(), boardRoot: old.boardRoot ?? old.id)
+                try writeLocked(record, creating: false) {
+                    ContinuousClock.now < end && PersonalFileGeneration(file) == generation
+                }
+                guard let updated = PersonalFileGeneration(file) else { throw BoardError.closed }
+                return (board, record.id, updated)
+            }
+        }
+
         func projection() throws -> PersonalProjection {
             try exclusively {
                 let path = file
@@ -279,9 +345,21 @@ public enum CumulusLock {
                 let book = try value.notebook.book
                 let data = Rollup(book)
                 let latest = value.notebook.matching.first
+                let lease = BoardDiskLease(self, path, generation, saved.id)
+                let notify = notifyOwner
+                let boards = try BoardAccess(notebook: value.notebook) { request, until in
+                    let board = try lease.publish(request, until: until)
+                    guard notify else { return board }
+                    // The notification carries no content, handle or identifiers.
+                    DistributedNotificationCenter.default().postNotificationName(
+                        Notification.Name("app.cumulus.personal.dashboard"), object: nil, userInfo: nil,
+                        deliverImmediately: true)
+                    return board
+                }
                 return PersonalProjection(
                     data: data, goal: value.notebook.goal,
                     progress: try latest?.progress(value.notebook.portfolio, preview: false),
+                    boards: boards, boardLeaseCurrent: { lease.current() },
                     isCurrent: { PersonalFileGeneration(path) == generation })
             }
         }
@@ -293,6 +371,8 @@ public enum CumulusLock {
         let data: Rollup
         let goal: Goal
         let progress: FollowUp?
+        let boards: BoardAccess
+        let boardLeaseCurrent: @Sendable () -> Bool
         let isCurrent: @Sendable () -> Bool
         private let reviewEnd = ContinuousClock.now.advanced(by: .seconds(120))
 
@@ -311,11 +391,14 @@ public enum CumulusLock {
         }
         public func allow(_ share: AgentShare, tools: Set<String>, minutes: Int) throws {
             guard ready, [5, 15].contains(minutes), !tools.isEmpty,
-                tools.isSubset(of: Coach.toolNames)
+                tools.isSubset(of: BoardTools.allNames),
+                !tools.contains(BoardTools.publish) || tools.contains(BoardTools.progress)
             else { throw CumulusIssue.stale }
             let end = ContinuousClock.now.advanced(by: .seconds(minutes * 60))
-            let grant = share.allow(
-                data, goal: goal, progress: progress, through: end, tools: tools, whileCurrent: isCurrent)
+            let grant = share.authorize(
+                data, goal: goal, progress: progress, through: end, tools: tools,
+                whileCurrent: tools.contains(BoardTools.publish) ? boardLeaseCurrent : isCurrent,
+                boards: boards)
             guard share.grant?.id == grant else { throw CumulusIssue.stale }
         }
     }

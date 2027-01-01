@@ -128,6 +128,9 @@ public struct Notebook: Codable, Sendable {
     public var scoped: Portfolio { portfolio.limited(to: members) }
     private var goals = [String: Goal]()
     private var scenarios = [String: Routine]()
+    // Absent in pre-dashboard notebooks. Each board follows the exact set
+    // of accounts and currency to which it was written.
+    var boardArchive: [AgentBoard]?
     private var selectionKey: String {
         currency + ":"
             + scoped.selected(currency, account: account).map { $0.id.uuidString }.sorted().joined(separator: "|")
@@ -186,7 +189,7 @@ public struct Notebook: Codable, Sendable {
 extension Notebook {
     var validForTransfer: Bool {
         let ids = Set(portfolio.accounts.map(\.id))
-        guard goals.values.allSatisfy({ Goal.allowed.contains($0.target) }),
+        guard validBoards, goals.values.allSatisfy({ Goal.allowed.contains($0.target) }),
               scenarios.values.allSatisfy({ $0.valid }), commitments.count <= 2_000,
               Set(commitments.map(\.id)).count == commitments.count else { return false }
         return commitments.allSatisfy { c in

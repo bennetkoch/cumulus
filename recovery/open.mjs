@@ -48,7 +48,7 @@ function expect(v) {
 function summary(bytes) {
   expect(bytes.byteLength > 0 && bytes.byteLength <= maxClearBytes);
   const doc = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  expect(object(doc) && doc.format === 1 && string(doc.updated) &&
+  expect(object(doc) && [1, 2].includes(doc.format) && string(doc.updated) &&
     Number.isFinite(Date.parse(doc.updated)) && typeof doc.note === "string" &&
     new TextEncoder().encode(doc.note).length <= 4096);
   const book = doc.notebook;
@@ -81,6 +81,23 @@ function summary(bytes) {
     entries += ledger.rows.length;
   }
   expect(currencyFound);
+  if (doc.format === 1) expect(book.boardArchive === undefined);
+  else {
+    // Verify enough structure to identify this document. Never render notes,
+    // accept a dashboard as an instruction or reinterpret the saved JSON.
+    const boards = book.boardArchive;
+    expect(Array.isArray(boards) && boards.length >= 1 && boards.length <= 12);
+    for (const board of boards) {
+      expect(Array.isArray(board?.members) && board.members.length > 0 &&
+        board.members.every(id => uuid(id) && ids.has(id.toUpperCase())));
+      const { current, previous } = board;
+      for (const version of previous === undefined ? [current] : [current, previous]) {
+        expect(uuid(version?.revision) && string(version.saved) && string(version.draft?.id) &&
+          string(version.draft.title) && string(version.draft.currency) &&
+          Array.isArray(version.draft.blocks) && version.draft.blocks.length > 0 && version.draft.blocks.length <= 12);
+      }
+    }
+  }
   return Object.freeze({ accounts: list.length, entries });
 }
 

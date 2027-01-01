@@ -37,10 +37,10 @@ for (const [i, tool] of tools.entries()) {
   assert.equal(tool.inputSchema.additionalProperties, false);
 }
 
-function exercise(lines) {
+function exercise(lines, dashboards = false) {
   const home = mkdtempSync(join(tmpdir(), "cumulus-mcp-"));
   try {
-    const run = spawnSync(program, ["--mcp"], {
+    const run = spawnSync(program, [dashboards ? "--agent-demo" : "--mcp"], {
       cwd: home,
       env: { HOME: home, CFFIXED_USER_HOME: home, TMPDIR: home, PATH: "/usr/bin:/bin" },
       input: lines,
@@ -146,3 +146,57 @@ for (const version of [protocolVersion, current]) {
   });
 }
 console.log("PASS sample MCP server, 8 tools and 143 website replies × 2 protocols, catalog, fixture, 5 rejected requests and recovery");
+
+// An explicit, process-local writer. No personal file, network endpoint or
+// permission prompt exists in this mode. Its state must disappear on exit.
+const draft = JSON.parse(asset("dashboard.json"));
+const boardRequests = [
+  ["tools/list", {}],
+  ["tools/call", { name: "cashflow_summary", arguments: {} }],
+  ["tools/call", { name: "publish_dashboard", arguments: draft }],
+  ["tools/call", { name: "dashboard_progress", arguments: { id: draft.id } }],
+  ["tools/call", { name: "publish_dashboard", arguments: draft }],
+  ["tools/call", { name: "publish_dashboard", arguments: { ...draft, title: "Duplicate without a revision" } }],
+  ["tools/call", { name: "publish_dashboard", arguments: { ...draft, account: "unavailable" } }],
+  ["tools/call", { name: "publish_dashboard", arguments: { ...draft, id: "another", blocks: [
+    { ...draft.blocks[1], category: "sport" },
+  ] } }],
+  ["tools/call", { name: "dashboard_progress", arguments: {} }],
+  ["tools/call", { name: "delete_dashboard", arguments: { id: draft.id } }],
+  ["tools/call", { name: "transfer", arguments: {} }],
+];
+for (const version of [protocolVersion, current]) {
+  const calls = boardRequests.map(([method, params], i) => version === current
+    ? request(i + 100, method, params)
+    : JSON.stringify({ jsonrpc: "2.0", id: i + 100, method, params }));
+  const lines = version === current ? calls : [...input.slice(0, 2).map(x => JSON.stringify(x)), ...calls];
+  const replies = exercise(lines.join("\n") + "\n", true).slice(version === current ? 0 : 1);
+  assert.deepEqual(replies.map(r => r.id), boardRequests.map((_, i) => i + 100));
+  const options = replies[0].result.tools;
+  assert.deepEqual(options.slice(0, 8), tools);
+  assert.deepEqual(options.slice(8).map(t => t.name), ["cashflow_summary", "dashboard_progress", "publish_dashboard"]);
+  assert.deepEqual(options.filter(t => !t.annotations.readOnlyHint).map(t => t.name), ["publish_dashboard"]);
+  assert.equal(options.at(-1).annotations.destructiveHint, true);
+  assert.equal(options.at(-1).inputSchema.properties.blocks.items.additionalProperties, false);
+  assert.equal(answer(replies[1]).months.length, 6);
+  const saved = answer(replies[2]);
+  assert.equal(saved.status, "saved_for_this_session");
+  const board = answer(replies[3]).dashboard;
+  assert.equal(board.revision, saved.revision);
+  assert.deepEqual(board.edit, { ...draft, if_revision: saved.revision });
+  assert.equal(board.blocks[1].observations.at(-1).actual_minor, 25630);
+  assert.equal(board.blocks[1].observations.at(-1).status, "pending"); // One open transaction.
+  assert.equal(board.blocks[1].observations.at(-1).headroom_minor, undefined);
+  assert.equal(board.blocks[1].observations.at(-2).status, "missed");
+  assert.equal(board.blocks[1].observations.at(-2).headroom_minor, -6340);
+  assert.equal(answer(replies[4]).revision, saved.revision);
+  for (const r of replies.slice(5, 8)) assert.equal(r.result.isError, true);
+  assert.equal(answer(replies[8]).dashboards.length, 2);
+  assert.equal(replies[9].error.code, -32602);
+  assert.equal(replies[10].error.code, -32602);
+}
+const onlyExample = exercise(request(1, "tools/call", { name: "dashboard_progress", arguments: {} }) + "\n", true);
+assert.deepEqual(answer(onlyExample[0]).dashboards.map(b => b.id), ["evenings"]);
+const readOnly = exercise(request(1, "tools/call", { name: "publish_dashboard", arguments: draft }) + "\n");
+assert.equal(readOnly[0].error.code, -32602);
+console.log("PASS isolated dashboard writer and progress, 2 protocols, write boundary and session reset");

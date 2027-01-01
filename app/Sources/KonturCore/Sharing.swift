@@ -20,6 +20,7 @@ public final class AgentShare: @unchecked Sendable {
     public static let lifetime: Duration = .seconds(900)
     private let lock = NSLock()
     private var active: Grant?
+    private var dashboard: BoardAccess?
     // A device lease additionally binds a read to one atomic file generation.
     // This is tested when resolving a tool and again before returning its result.
     private var current: (@Sendable () -> Bool)?
@@ -27,6 +28,7 @@ public final class AgentShare: @unchecked Sendable {
     private func expireLocked() {
         if let end = active?.expires, now() >= end || current?() == false {
             active = nil
+            dashboard = nil
             current = nil
             events.removeAll()
         }
@@ -37,7 +39,7 @@ public final class AgentShare: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         expireLocked()
-        guard let grant = active, grant.id == id, Coach.toolNames.contains(tool),
+        guard let grant = active, grant.id == id, BoardTools.allNames.contains(tool),
               !allowed || grant.allowedTools.contains(tool) else { return false }
         if !grant.data.demo {
             if events.count == 20 { events.removeFirst() }
@@ -59,13 +61,30 @@ public final class AgentShare: @unchecked Sendable {
     public func allow(_ data: Rollup, goal: Goal, progress: FollowUp? = nil, through deadline: ContinuousClock.Instant? = nil,
                       tools: Set<String> = Coach.toolNames,
                       whileCurrent: (@Sendable () -> Bool)? = nil) -> UUID {
+        authorize(data, goal: goal, progress: progress, through: deadline, tools: tools,
+                  whileCurrent: whileCurrent, boards: nil)
+    }
+
+    @discardableResult
+    func authorize(_ data: Rollup, goal: Goal, progress: FollowUp?, through deadline: ContinuousClock.Instant?,
+                   tools: Set<String>, whileCurrent: (@Sendable () -> Bool)?, boards: BoardAccess?) -> UUID {
         lock.lock()
         defer { lock.unlock() }
         let id = UUID()
         events.removeAll()
         active = nil
         current = nil
-        guard !tools.isEmpty, tools.isSubset(of: Coach.toolNames), whileCurrent?() != false else { return id }
+        dashboard = nil
+        let boardTools = tools.intersection(BoardTools.names)
+        guard !tools.isEmpty, tools.isSubset(of: BoardTools.allNames), whileCurrent?() != false else { return id }
+        if !boardTools.isEmpty {
+            guard let boards, boards.facts.currency == data.currency, boards.facts.sample == data.demo,
+                  boards.facts.months.map(\.month) == data.months,
+                  !boardTools.contains(BoardTools.publish)
+                      || (boardTools.contains(BoardTools.progress) && (data.demo || boards.persist != nil))
+            else { return id }
+            dashboard = boards
+        }
         current = whileCurrent
         let cap = now().advanced(by: Self.lifetime)
         active = Grant(
@@ -73,10 +92,33 @@ public final class AgentShare: @unchecked Sendable {
             progress: progress, allowedTools: tools)
         return id
     }
+    /// Deliberately separate from --mcp so an existing read-only installation
+    /// never turns into a writer. Every invocation starts with fresh fake data.
+    public func allowDashboardExample() throws {
+        var book = Notebook(.agentExample)
+        try book.publish(BoardRequest(.example(english: true, ending: "2026-11")))
+        authorize(Rollup(try book.book), goal: book.goal, progress: nil, through: nil,
+                  tools: BoardTools.allNames, whileCurrent: nil, boards: try BoardAccess(notebook: book))
+    }
+    /// Serial with revocation. A caller cannot substitute another grant between
+    /// verifying the selection and committing the version-bound write.
+    func boardCall(_ name: String, args: Payload, id: UUID) throws -> Payload {
+        lock.lock()
+        defer { lock.unlock() }
+        expireLocked()
+        guard let grant = active, grant.id == id, grant.allowedTools.contains(name),
+              BoardTools.names.contains(name), var access = dashboard else { throw BoardError.closed }
+        let result = try access.call(name, args, grant: grant)
+        dashboard = access
+        expireLocked()
+        guard active?.id == id else { throw BoardError.closed }
+        return result
+    }
     public func revoke() {
         lock.lock()
         defer { lock.unlock() }
         active = nil
+        dashboard = nil
         current = nil
         events.removeAll()
     }

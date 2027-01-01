@@ -13,14 +13,14 @@ CORE = Path("Sources/KonturCore")
 CASES = Path("Tests/KonturCoreTests")
 
 SOURCES = """
-AgentControl AgentQuery Appearance BankSheet Camt ChatBrief Checkpoint Cloud
+AgentBoard AgentControl AgentQuery Appearance BankSheet BoardFacts BoardTools Camt ChatBrief Checkpoint Cloud
 Commitment CumulusAPI CumulusController CumulusDocument EnableClient EnablePages Habits Handoff
 Import Insights Language Ledger LedgerExchange Network ObservedExperiment
 Pairing Planner Portfolio PrivateStore QuickCheck ReaderClient ReceiptLibrary
 Routine SharedAPI SharedAnalysis SharedReport Sharing Transfers Transport
 """.split()
 APPLE_ONLY = {
-    "BankTests", "PersonalProjectionTests", "VaultTests",
+    "AgentBoardDiskTests", "BankTests", "PersonalProjectionTests", "VaultTests",
 }
 EXAMPLES = """
 bank.csv connector.json controls.json documents.json enable-page.json

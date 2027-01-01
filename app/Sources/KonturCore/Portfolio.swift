@@ -77,6 +77,10 @@ public struct Account: Identifiable, Codable, Sendable {
     }
     fileprivate func overlaps(_ incoming: Book) -> Bool {
         guard incoming.currency == book.currency else { return false }
+        // Two explicitly created, empty journals have no common transaction.
+        // Keep all overlap checks for imports and populated accounts.
+        if incoming.origin == .workspace, book.origin == .workspace,
+           incoming.rows.isEmpty, book.rows.isEmpty { return false }
         let byID = Dictionary(uniqueKeysWithValues: book.rows.map { ($0.id, $0) })
         // Formats use different reference namespaces. The same day, merchant
         // and signed amount across formats needs a source decision even if

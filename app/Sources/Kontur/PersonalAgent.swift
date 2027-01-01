@@ -28,7 +28,7 @@ import SwiftUI
         }
         let share = access.share
         DispatchQueue.global(qos: .userInitiated).async {
-            Transport(share).serve()
+            Transport(share, dashboards: true).serve()
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
     }
@@ -118,6 +118,9 @@ import SwiftUI
 struct PersonalAgentWindow: View {
     @ObservedObject var access: PersonalConsent
     @State private var tools: Set<String> = ["spending_clusters"]
+    @State private var cashflow = false
+    @State private var dashboards = false
+    @State private var write = false
     @State private var minutes = 5
     @Environment(\.konturPalette) private var skin
     var body: some View {
@@ -142,6 +145,7 @@ struct PersonalAgentWindow: View {
                             + cm(
                                 "\(scope.observedMonths) of 6 months with spending",
                                 "\(scope.observedMonths) von 6 Monaten mit Ausgaben"))
+                    boardChoices
                     ReadChoices(tools: $tools, minutes: $minutes)
                     Text(
                         cm(
@@ -154,13 +158,18 @@ struct PersonalAgentWindow: View {
                         Action(cm("Cancel", "Abbrechen"), nil, .outline) { access.end() }
                         Spacer()
                         Action(
-                            cm("Allow for \(minutes) minutes", "\(minutes) Minuten erlauben"), "lock.open", .solid
+                            write ? cm("Allow writing for \(minutes) min", "Schreiben für \(minutes) Min. erlauben")
+                                : cm("Allow for \(minutes) minutes", "\(minutes) Minuten erlauben"), "lock.open", .solid
                         ) {
-                            access.allow(tools, minutes)
-                        }.disabled(tools.isEmpty)
+                            var chosen = tools
+                            if cashflow { chosen.insert(BoardTools.summary) }
+                            if dashboards { chosen.insert(BoardTools.progress) }
+                            if write && dashboards { chosen.insert(BoardTools.publish) }
+                            access.allow(chosen, minutes)
+                        }.disabled(tools.isEmpty && !cashflow && !dashboards)
                     }
                 } else {
-                    Text(cm("Share a local summary", "Lokale Auswertung freigeben")).font(.title.bold())
+                    Text(cm("Choose what your agent can do", "Was darf dein Agent?")).font(.title.bold())
                     Text(
                         cm(
                             "Review the workspace saved on this Mac. Your client has no access until you confirm the tools and time limit.",
@@ -177,6 +186,9 @@ struct PersonalAgentWindow: View {
                     if let note = access.note { Text(note).foregroundStyle(skin.signal) }
                     if access.busy { ProgressView() }
                     Action(cm("Unlock and review", "Entsperren und prüfen"), "lock.open", .solid) {
+                        cashflow = false
+                        dashboards = false
+                        write = false
                         Task { await access.review() }
                     }.disabled(access.busy)
                 }
@@ -194,8 +206,33 @@ struct PersonalAgentWindow: View {
             if !enabled {
                 minutes = 5
                 tools = ["spending_clusters"]
+                cashflow = false
+                dashboards = false
+                write = false
             }
         }
+    }
+    private var boardChoices: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(cm("Dashboards and goals", "Dashboards und Ziele"), systemImage: "square.grid.2x2")
+                .font(.headline)
+            Toggle(toolLabel(BoardTools.summary), isOn: $cashflow)
+            Toggle(toolLabel(BoardTools.progress), isOn: $dashboards)
+                .onChange(of: dashboards) { _, enabled in if !enabled { write = false } }
+            Text(cm("Progress includes AI notes, recommendations and the underlying monthly amounts, including income.",
+                    "Der Fortschritt umfasst KI-Texte, Empfehlungen und die zugehörigen Monatsbeträge einschließlich Einnahmen."))
+                .muted(12)
+            Divider()
+            Toggle(toolLabel(BoardTools.publish), isOn: $write).disabled(!dashboards)
+            if write {
+                Text(cm("Changes save immediately and follow your sync settings. A previous version is kept. Update all devices before saving your first dashboard. No access to edit entries or bank connections.",
+                        "Änderungen werden sofort gespeichert und folgen deinen Sync-Einstellungen. Eine Vorversion bleibt erhalten. Aktualisiere vor dem ersten Dashboard alle Geräte. Buchungen und Bankzugänge können nicht geändert werden."))
+                    .font(.callout).fixedSize(horizontal: false, vertical: true)
+            } else if !dashboards {
+                Text(cm("Allow reading dashboards before enabling writes.",
+                        "Erlaube zuerst das Lesen von Dashboards, um Schreiben freizugeben.")).muted(12)
+            }
+        }.toggleStyle(.checkbox).padding(16).card(skin.tile, stroke: false)
     }
     @ViewBuilder var active: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -209,8 +246,8 @@ struct PersonalAgentWindow: View {
                     Action(cm("Revoke now", "Zugriff beenden"), "lock", .solid) { access.end() }
                     Text(
                         cm(
-                            "Closing this window, locking your Mac or changing the saved workspace ends access. Previous results may remain with your client.",
-                            "Wenn du das Fenster schließt, den Mac sperrst oder den gespeicherten Bereich änderst, endet der Zugriff. Bereits geteilte Ergebnisse können beim Client bleiben."
+                            "Closing this window, locking the Mac or saving outside this session ends access. Your client can retain earlier results.",
+                            "Schließen, Sperren oder Speichern außerhalb dieser Sitzung beendet den Zugriff. Dein Client kann frühere Ergebnisse behalten."
                         )
                     )
                     .foregroundStyle(skin.quiet).fixedSize(horizontal: false, vertical: true)
@@ -223,7 +260,8 @@ struct PersonalAgentWindow: View {
                             Text(item.time, style: .time)
                             Text(toolLabel(item.tool))
                             Spacer()
-                            Text(item.allowed ? cm("Read", "Gelesen") : cm("Blocked", "Blockiert"))
+                            Text(!item.allowed ? cm("Blocked", "Blockiert") :
+                                    (item.tool == BoardTools.publish ? cm("Saved", "Gespeichert") : cm("Read", "Gelesen")))
                         }.font(.callout)
                     }
                 }
@@ -286,8 +324,8 @@ struct PersonalAgentSetup: View {
                 ))
             Text(
                 cm(
-                    "3. Check the dates and currency. Choose tools and allow access for 5 or 15 minutes. Any save ends this permission.",
-                    "3. Prüfe Zeitraum und Währung. Wähle Werkzeuge und erlaube den Zugriff für 5 oder 15 Minuten. Jeder Speichervorgang beendet die Freigabe."
+                    "3. Review the dates and currency. Allow reading, then optionally saving dashboards, for 5 or 15 minutes. Other workspace changes end the session.",
+                    "3. Prüfe Zeitraum und Währung. Erlaube das Lesen und optional das Speichern von Dashboards für 5 oder 15 Minuten. Andere Änderungen am Bereich beenden die Sitzung."
                 ))
             Text(
                 cm(

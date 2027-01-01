@@ -4,12 +4,16 @@ import Foundation
 /// Portable financial data. No fields for sessions, bank consents or server
 /// credentials. Labels and user-entered text may still contain sensitive data.
 public struct CumulusDocument: Codable, Sendable {
-    public let format: Int
-    public var notebook: Notebook
+    // Old clients must fail closed instead of silently resaving a synced
+    // document without its dashboards. Legacy files stay at v1 until a write.
+    public private(set) var format: Int
+    public var notebook: Notebook {
+        didSet { format = notebook.boardArchive == nil ? 1 : 2 }
+    }
     public var note: String
     public var updated: Date
     public init(_ notebook: Notebook, note: String = "", updated: Date = Date()) {
-        self.format = 1
+        self.format = notebook.boardArchive == nil ? 1 : 2
         self.notebook = notebook
         self.note = note
         self.updated = updated
@@ -71,7 +75,8 @@ public struct CumulusDocument: Codable, Sendable {
     public func validated(allowExample: Bool = false) throws -> Self {
         let accounts = notebook.portfolio.accounts
         let all = Set(accounts.map(\.id))
-        guard format == 1, note.utf8.count <= 4096, (1...24).contains(accounts.count),
+        guard format == (notebook.boardArchive == nil ? 1 : 2),
+            note.utf8.count <= 4096, (1...24).contains(accounts.count),
             all.count == accounts.count, notebook.portfolio.count <= 12_000,
             allowExample || !isExample, accounts.allSatisfy({ $0.book.isDemo == isExample }),
             !notebook.scoped.selected(notebook.currency, account: notebook.account).isEmpty,

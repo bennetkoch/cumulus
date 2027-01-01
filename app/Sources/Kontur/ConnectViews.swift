@@ -310,6 +310,9 @@ struct BriefPanel: View {
 
 func toolLabel(_ name: String) -> String {
     switch name {
+    case BoardTools.summary: cm("Read monthly income and spending", "Monatliche Einnahmen und Ausgaben lesen")
+    case BoardTools.progress: cm("Read dashboards and progress", "Dashboards und Fortschritt lesen")
+    case BoardTools.publish: cm("Create and update dashboards", "Dashboards erstellen und aktualisieren")
     case "spending_clusters": konturText("Ausgaben gruppieren")
     case "explain_changes": konturText("Veränderungen erklären")
     case "recurring_costs": konturText("Fixkosten erkennen")

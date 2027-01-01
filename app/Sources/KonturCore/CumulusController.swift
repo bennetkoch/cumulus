@@ -93,6 +93,7 @@ extension CumulusIssue {
     @Published public private(set) var access: CumulusAccess?
     @Published public private(set) var step: CloudStep = .offline
     @Published public private(set) var version: UUID?
+    private var boardRoot: UUID?
     @Published public private(set) var remoteVersion: Int?
     @Published public private(set) var remoteCount: Int?
     private var epoch = UUID()
@@ -178,6 +179,7 @@ extension CumulusIssue {
         let result = try await disk.save(next, expected: version)
         try check(id)
         state = next
+        boardRoot = nil
         version = result
     }
     public func unlock() async {
@@ -188,12 +190,30 @@ extension CumulusIssue {
             let copy = try await disk.load()
             try check(id)
             state = copy?.data ?? .init()
+            boardRoot = copy?.boardRoot
             version = copy?.id
             step = state.hasCloud ? (state.cursor == nil ? .connected : .active) : .offline
             locked = false
         }
         if ok, connected { await sync(inspectOnly: !automatic) }
     }
+    #if os(macOS)
+    /// A signal is just a hint. Only accept authenticated board-only descendants
+    /// of the already unlocked document. Never unlock or select a workspace.
+    public func refreshAgentBoards() async {
+        guard !working, !starting, !locked, let version, [.offline, .active, .connected].contains(step) else { return }
+        let original = boardRoot ?? version
+        let id = epoch
+        guard let next = try? await disk.load(), next.id != version, next.boardRoot == original,
+              !locked, !working, id == epoch, self.version == version,
+              next.data.workspace == state.workspace,
+              next.data.session?.owner == state.session?.owner else { return }
+        state = next.data
+        boardRoot = original
+        self.version = next.id
+        schedule()
+    }
+    #endif
     public func lock() {
         guard !starting, !locked else { return }
         #if os(macOS)
@@ -209,6 +229,7 @@ extension CumulusIssue {
         state = DeviceWorkspace()
         access = nil
         version = nil
+        boardRoot = nil
         step = .offline
         remoteVersion = nil
         remoteCount = nil
@@ -249,6 +270,9 @@ extension CumulusIssue {
         }
     }
     public func foreground() async {
+        #if os(macOS)
+        await refreshAgentBoards()
+        #endif
         if connected, automatic, !locked, !working, step == .active { await sync() }
     }
     public func setAutomatic(_ active: Bool) async {

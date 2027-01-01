@@ -24,7 +24,9 @@ function eligible(bytes) {
   const doc = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   const book = doc?.notebook;
   const list = book?.portfolio?.accounts;
-  requireJournal(doc?.format === 1 && Array.isArray(list) && list.length > 0 && list.length <= 24);
+  const known = (doc?.format === 1 && book?.boardArchive === undefined) ||
+    (doc?.format === 2 && Array.isArray(book?.boardArchive) && book.boardArchive.length > 0 && book.boardArchive.length <= 12);
+  requireJournal(known && Array.isArray(list) && list.length > 0 && list.length <= 24);
   const ids = new Set();
   let total = 0;
   for (const a of list) {

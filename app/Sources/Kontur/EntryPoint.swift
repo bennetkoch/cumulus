@@ -70,6 +70,12 @@ import SwiftUI
             withExtendedLifetime(host) {app.run()}
             return
         }
+        if args == ["--agent-demo"] {
+            let share = AgentShare()
+            do { try share.allowDashboardExample() } catch { exit(65) }
+            Transport(share, dashboards: true).serve()
+            return
+        }
         if args == ["--mcp"] {
             let share = AgentShare()
             share.allow(Rollup(.agentExample), goal: Goal())
