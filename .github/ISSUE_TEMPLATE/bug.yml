@@ -12,7 +12,7 @@ body:
     id: version
     attributes:
       label: Version, OS and language
-      placeholder: "0.6.0, macOS 15, English"
+      placeholder: "0.7.0, macOS 15, English"
     validations:
       required: true
   - type: dropdown

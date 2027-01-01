@@ -87,6 +87,10 @@ def inspect(key, locale):
     else:
         check([d["href"] for t, d in page.tag if "data-download" in d] == [MAC, MAC], "Mac URLs")
         check(page.by_id["retry"]["href"] == MAC, "download prompt")
+        check(urljoin(address, page.by_id["open-sample"]["href"]) == SITE + "sample/?lang=" + locale, "app language")
+        offline = page.by_id["save-sample"]
+        check(urljoin(address, offline["href"]) == SITE + "sample/index.html" and
+              offline["download"] == "Cumulus-Web.html", "offline sample")
         check(re.search(r'id="checksum">[0-9a-f]{64}</code>', data), "checksum")
         check(json.loads((ROOT / "package.json").read_bytes())["version"] + " · " in data, "stale version")
         for t, d in page.tag:

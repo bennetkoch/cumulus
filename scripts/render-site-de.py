@@ -41,10 +41,11 @@ def localize(page):
     page = page.replace('rel="canonical" href="' + home + '"', 'rel="canonical" href="' + home + 'de/"')
     page = page.replace('href="./" aria-current="page"', 'href="../"')
     page = page.replace('href="de/"', 'href="./" aria-current="page"')
-    page = re.sub(r'((?:href|src)=")(assets/|style\.css|site\.js|scenarios\.js|journal/|api/)', r'\1../\2', page)
+    page = re.sub(r'((?:href|src)=")(assets/|style\.css|site\.js|scenarios\.js|journal/|api/|sample/)', r'\1../\2', page)
     page = page.replace('assets/en/', 'assets/de/').replace('srcset="assets/', 'srcset="../assets/').replace(', assets/', ', ../assets/')
     page = page.replace('Cumulus sample workspace with monthly spending and an agent dashboard.',
                         'Beispielbereich mit Monatsausgaben und einem Agenten-Dashboard.')
+    page = page.replace('href="../sample/?lang=en"', 'href="../sample/?lang=de"')
     page = page.replace('href="../api/dashboard.json"', 'href="../api/dashboard-de.json"')
     page = page.replace('Overview · Sample data', 'Übersicht · Beispieldaten')
     page = re.sub(r'>€(\d+)(?:\.(\d\d))?<', lambda m: '>' + m[1] + (',' + m[2] if m[2] else '') + ' €<', page)

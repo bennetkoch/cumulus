@@ -75,7 +75,7 @@
 }
 @media(max-width:620px){
  .hero .copy h1{font-size:clamp(2rem,8.17vw,3.15rem);line-height:1.25}
- .hero .k-art{top:12px;right:-4px;width:39%}
+ .hero .k-art{top:12px;right:0;width:39%}
  .hero .copy small{font-size:.8rem;margin:6px 0 0}
  .hero .end{margin-top:25px}
  .bd-month{font-size:.94rem}

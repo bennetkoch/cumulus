@@ -14,7 +14,9 @@
 
 Stell die Frage in deinem Chat. Gib deinem Agenten für wenige Minuten die passenden Summen frei. Lass ihn einen Vorschlag machen, ein Monatslimit speichern und die Entwicklung im Dashboard zeigen. Cumulus berechnet die Zahlen aus deinen Buchungen. Frag nächsten Monat im Chat nach oder sieh auf dem iPhone nach, wie es läuft.
 
-[Beispiel ausprobieren](https://cumulus.bennetk.com/de/#demo) · [Agent verbinden](docs/agent-boards.de.md) · [Alle elf Werkzeuge](api/dashboard-tools.json)
+[Beispiel-App öffnen](https://cumulus.bennetk.com/sample/?lang=de) · [Chat ansehen](https://cumulus.bennetk.com/de/#demo) · [Agent verbinden](docs/agent-boards.de.md) · [Alle elf Werkzeuge](api/dashboard-tools.json)
+
+**Im Browser ausprobieren** · Die [Beispiel-App](https://cumulus.bennetk.com/sample/?lang=de) nutzt sechs fiktive Monate. Wähle **Agenten → Beispielantwort** oder kopiere die Beispielfrage in einen Chat. Füge nur die JSON-Antwort wieder ein. Lade den Entwurf herunter, wenn du ihn behalten möchtest. Beim Neuladen verschwindet er. Bitte gib keine privaten Daten ein.
 
 Cumulus ist Open Source. Du kannst offline arbeiten oder deinen verschlüsselten Bereich über einen eigenen Server abgleichen. Du brauchst kein Abo bei Cumulus. Dein KI-Anbieter sieht die Informationen, die du mit ihm teilst. Aktualisiere vor dem ersten Dashboard alle Geräte auf mindestens 0.7.0 und erstelle eine Sicherung.
 
@@ -22,7 +24,7 @@ Cumulus ist Open Source. Du kannst offline arbeiten oder deinen verschlüsselten
 
 ## So startest du
 
-- **Mac** · [Signierte und von Apple notarisierte ZIP-Datei](https://github.com/bennetkoch/cumulus/releases/latest) für Apple Silicon ab macOS 14 laden. Eine ältere Version beenden, Cumulus.app nach Programme ziehen, öffnen und oben auf DE wechseln. Mit dem Beispielhaushalt kannst du sofort loslegen.
+- **Mac** · [Signierte und von Apple notarisierte ZIP-Datei](https://github.com/bennetkoch/cumulus/releases/latest) für Apple Silicon ab macOS 14 laden. Eine ältere Version beenden, Cumulus.app nach Programme ziehen, öffnen und oben auf DE wechseln. Probiere **Agenten → Beispielantwort ansehen** aus. Bevor du das erste Dashboard speicherst, aktualisiere alle Geräte auf mindestens 0.7.0 und lege eine Sicherung an.
 - **iPhone** · Native App ab iOS 17, derzeit [aus dem Quellcode mit Xcode](docs/development.md#iphone). Buchungen, Monatsansicht, Dashboards, Zielverlauf, Importe und verschlüsselter Abgleich sind enthalten. Noch kein öffentlicher TestFlight- oder App-Store-Download. Auf dem iPhone prüfst du eine Frage vor dem Teilen. Der MCP-Prozess läuft auf dem Mac.
 - **Andere Systeme** · Den [Offline-Reader](journal/Cumulus-Reader.html) und die [Beispieldaten](journal/example.json) herunterladen. Öffne die HTML-Datei und wähle die JSON-Datei. Kompatible Finanze- und Open-Banking-Rails-Exporte lassen sich lokal prüfen. Das ist keine Live-Verbindung zur Bank.
 

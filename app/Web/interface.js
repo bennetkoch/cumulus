@@ -268,7 +268,10 @@
 };
   const name='kontur.interface.language.v1';
   const read=where=>{try{return window[where].getItem(name)}catch{return null}};
-  let language=(read('sessionStorage')||read('localStorage'))==='de'?'de':'en';
+  const sample=document.documentElement.hasAttribute('data-cumulus-sample');
+  const requested=sample ? new URLSearchParams(location.search).get('lang') : null;
+  let language=['en','de'].includes(requested) ? requested :
+    (read('sessionStorage')||read('localStorage'))==='de'?'de':'en';
   const t=globalThis.KonturText=key=>language==='en' && Object.hasOwn(translations,key)?translations[key]:key;
   const apply=()=>{
     document.documentElement.lang=language;
@@ -315,6 +318,9 @@
       }catch{}
       if(!saved)try{sessionStorage.setItem(name,lang);saved=sessionStorage.getItem(name)===lang}catch{}
       if(!saved&&!after){alert(t('Sprache konnte nicht gespeichert werden. Bitte die Browsereinstellungen prüfen.'));return}
+      if(sample && requested && /^https?:$/.test(location.protocol)){
+        try{history.replaceState(null,'',location.pathname+'?lang='+lang)}catch{}
+      }
       if(after){language=lang;apply();update();after()}
       else location.reload();
     });

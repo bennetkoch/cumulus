@@ -1,6 +1,6 @@
 # Try the local MCP interface
 
-[Agent guide](../docs/agent-boards.md) · [All 11 tools](dashboard-tools.json) · [Original 8 tools](tools.json) · [Sample board](dashboard.json) · [Deutsch](../docs/agent-boards.de.md)
+[Agent guide](https://github.com/bennetkoch/cumulus/blob/main/docs/agent-boards.md) · [All 11 tools](dashboard-tools.json) · [Original 8 tools](tools.json) · [Sample board](dashboard.json) · [Deutsch](https://github.com/bennetkoch/cumulus/blob/main/docs/agent-boards.de.md)
 
 The Mac app serves the Model Context Protocol over local stdio. Version 0.7.0 can store agent dashboards with a separate write grant. Start with a fictional household and an in-memory dashboard. Run from this directory after installing the Mac app.
 

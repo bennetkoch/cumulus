@@ -122,11 +122,24 @@ async function suite(type,name,widths){
       await a('confirm');
       assert.equal(await page.locator('#choose-board').count(),0);
       await layout('restored');
-            await loc('[data-kt-lang=en]').click();
+      await loc('[data-kt-lang=en]').click();
       await nav('agent');await a('review');
       assert.match(await loc('#brief').inputValue(),/fictional Cumulus household/);
       await loc('#close').click();
       await layout('language');
+      if (width===1360) {
+        // WebKit blocks new file navigations once the context is offline.
+        // The HTTP route guard stays in place during the local navigation.
+        await ctx.setOffline(false);
+        const direct=await ctx.newPage();
+        direct.on('request',r=>{if (/^https?:/i.test(r.url())) problems.push('unexpected '+r.resourceType())});
+        await direct.goto(url+'?lang=de');
+        await ctx.setOffline(true);
+        assert.equal(await direct.locator('html').getAttribute('lang'),'de');
+        await direct.locator('[data-kt-lang=en]').click();
+        assert.equal(await direct.locator('html').getAttribute('lang'),'en');
+        assert.deepEqual(problems,[]);
+      }
       await ctx.close();
       console.log(name,width,'offline and interactive checks passed');
     }

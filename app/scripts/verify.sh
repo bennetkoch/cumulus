@@ -25,6 +25,7 @@ node --experimental-strip-types scripts/check-shared.mjs
 swiftc -parse-as-library -I .build/debug/Modules .build/debug/KonturCore.build/*.swift.o "$service/tests/Client.swift" -o .build/service-client
 node --experimental-transform-types "$service/tests/native.mjs"
 .build/debug/Kontur --verify-flow
+python3 scripts/web-pack.py --check
 node scripts/web-check.mjs
 node scripts/check-boards.mjs .build/debug/Kontur
 tmp_web="$(mktemp -d "$PWD/.build/preview.XXXXXXXX")"

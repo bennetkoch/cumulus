@@ -314,7 +314,7 @@ dialog .close .i{width:21px;height:21px}
 .journal-links{display:flex;flex-wrap:wrap;align-items:center;gap:5px 19px;margin-top:20px;font-size:14px;letter-spacing:-.018em;font-weight:560;color:#184ac1}
 .journal-links a{display:inline-flex;align-items:center;gap:7px;min-height:38px}
 .journal-links a:hover,#portable a:hover{text-decoration:underline;text-underline-offset:3px}
-.journal-links #offline{padding:0 15px;border-radius:22px;background:#edf4ff}
+.journal-links #offline,.journal-links #open-sample{padding:0 15px;border-radius:22px;background:#edf4ff}
 .journal-links .i{width:17px;height:17px}
 #portable a{color:#184ac1;font-weight:550}
 

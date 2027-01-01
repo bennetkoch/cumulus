@@ -26,7 +26,7 @@ def html():
                 license = read("fonts/" + family + "-OFL.txt").decode()
                 if "*/" in license or "</style" in license.lower():
                     raise ValueError("Bad license")
-                licenses.append(license)
+                licenses.append("\n".join(line.rstrip() for line in license.split("\n")))
                 path = "fonts/" + family + ".woff2"
                 css = css.replace('url("' + path + '")', 'url("data:font/woff2;base64,' + b64(read(path)) + '")')
             css += '\n/*\n' + "\n\n".join(licenses) + '\n*/\n'
@@ -58,6 +58,12 @@ def html():
 
 if __name__ == "__main__":
     data = html()
+    if sys.argv[1:] == ["--check"]:
+        target = root.parents[1] / "sample/index.html"
+        if target.is_symlink() or target.read_bytes() != data:
+            raise SystemExit("Rebuild sample/index.html from app/Web")
+        print("Offline sample matches the browser and release file.")
+        sys.exit(0)
     with Path(sys.argv[1]).open("xb") as file:
         file.write(data)
     print("Offline example prepared with local fonts and script hashes.")

@@ -10,11 +10,13 @@
 
 Ask your agent. Give it a time-limited view of the totals you choose. Let it propose a change, save a monthly limit and put the evidence in a dashboard. Cumulus calculates the figures from your records. Check the same goal in chat next month or glance at it on your phone.
 
-[Try the three-step example](https://cumulus.bennetk.com/#demo) · [Connect an agent](docs/agent-boards.md) · [Inspect all eleven tools](api/dashboard-tools.json)
+[Open the sample app](https://cumulus.bennetk.com/sample/?lang=en) · [See the conversation](https://cumulus.bennetk.com/#demo) · [Connect an agent](docs/agent-boards.md) · [Inspect all eleven tools](api/dashboard-tools.json)
 
 Cumulus is open-source personal finance for Mac and iPhone. The apps work offline. You can keep your data on your device or sync an encrypted workspace through a server you control. No Cumulus subscription is required. Your AI provider can see what you share with it.
 
 **Using ChatGPT?** Try the [local plugin](docs/agent-boards.md#local-desktop-plugin) on a compatible Mac, or copy a summary after reviewing it and bring back the agent’s reply. Desktop access starts locked. Permission to save dashboards is separate from permission to read them.
+
+**Try it in your browser.** The [sample](https://cumulus.bennetk.com/sample/?lang=en) uses six fictional months. Choose **Agents → Try a reply**, or copy the example question into a chat. Bring back only the JSON. Download the dashboard to keep the draft. Reloading clears it. Please leave personal information out of the sample.
 
 ## Choose how to run it
 

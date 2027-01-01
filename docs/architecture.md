@@ -49,7 +49,7 @@ The client serializes a validated document of at most 6,000,000 bytes and seals 
 
 The [controller](../app/Sources/KonturCore/CumulusController.swift) schedules sync after edits when automatic sync is enabled, on return to the foreground or by explicit request. There is no continuous background guarantee. A stale write fails. A pending local change alongside a changed remote document triggers a choice of versions. An echoed edit can acknowledge a lost success response. A deleted or replaced remote workspace cannot be silently resurrected by a stale client. [Recovery and conflict guidance](portability.md).
 
-The source after v0.6.1 checks an existing local version against four remote fields before fetching ciphertext. This saves bandwidth on unchanged syncs. A changed version costs an additional small request. The host still knows the timing and the identifiers. It can report stale metadata or withhold a newer version. Only a locally stored version and the authenticated encrypted document anchor conflict detection. The version check does not attest server honesty, replace backups or weaken the conditional write filter.
+From v0.7.0, the client checks an existing local version against four remote fields before fetching ciphertext. This saves bandwidth on unchanged syncs. A changed version costs an additional small request. The host still knows the timing and the identifiers. It can report stale metadata or withhold a newer version. Only a locally stored version and the authenticated encrypted document anchor conflict detection. The version check does not attest server honesty, replace backups or weaken the conditional write filter.
 
 ### Tenant boundary
 
