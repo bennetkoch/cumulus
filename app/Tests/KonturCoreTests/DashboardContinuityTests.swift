@@ -42,6 +42,30 @@ final class DashboardContinuityTests: XCTestCase {
         XCTAssertEqual(demo.reportingWindow(closedThrough: "2026-12").lastMonth, demo.lastMonth)
     }
 
+    func testDashboardPeriodNeedsExplicitReviewWithoutWideningLegacyRead() throws {
+        let open = Book.shift(Book.previousMonth, 1)
+        let doc = sheet([row("now", -2150, month: open)], end: Book.previousMonth)
+        let book = try doc.notebook.book
+        let roll = Rollup(book)
+        let access = try BoardAccess(notebook: doc.notebook)
+        let reviewed = access.facts.months.map(\.month)
+        let share = AgentShare()
+        XCTAssertEqual(roll.months.last, Book.previousMonth)
+        XCTAssertEqual(reviewed.last, open)
+        for period: [String]? in [nil, roll.months, Array(reviewed.dropFirst())] {
+            _ = share.authorize(roll, goal: doc.notebook.goal, progress: nil, through: nil,
+                                tools: [BoardTools.summary], whileCurrent: nil, boards: access,
+                                reviewedBoardMonths: period)
+            XCTAssertNil(share.grant)
+        }
+        let id = share.authorize(roll, goal: doc.notebook.goal, progress: nil, through: nil,
+                                 tools: [BoardTools.summary], whileCurrent: nil, boards: access,
+                                 reviewedBoardMonths: reviewed)
+        XCTAssertEqual(share.grant?.id, id)
+        XCTAssertEqual(share.grant?.data.months, roll.months)
+        XCTAssertEqual(share.grant?.allowedTools, [BoardTools.summary])
+    }
+
     func testLiveWindowKeepsPerAccountCoverage() throws {
         var data = sheet([row("a", -20000)])
         let other = sheet([row("b", 3000, .transfer)])

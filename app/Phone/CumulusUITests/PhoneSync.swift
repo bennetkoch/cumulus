@@ -91,6 +91,18 @@ import XCTest
             return item.waitForExistence(timeout: 5)
         }
 
+        func checkDashboard(_ amount: String) throws {
+            app.selectTab("Boards")
+            XCTAssertTrue(app.staticTexts["Keep one limit in sight"].firstMatch.waitForExistence(timeout: 10))
+            let progress = app.segmentedControls.buttons["Progress"].firstMatch
+            XCTAssertTrue(progress.waitForExistence(timeout: 10))
+            if !progress.isSelected { try tap(progress) }
+            XCTAssertTrue(app.staticTexts["Limit €50.00"].firstMatch.waitForExistence(timeout: 10))
+            let measured = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label CONTAINS %@", amount)).firstMatch
+            XCTAssertTrue(measured.waitForExistence(timeout: 10))
+        }
+
         print("PhoneLab stage connect")
         try tap(app.buttons["connect-existing"])
         XCTAssertTrue(app.buttons["test-connection"].waitForExistence(timeout: 24))
@@ -132,6 +144,8 @@ import XCTest
         try tap(app.buttons["Done"])
         app.selectTab("Month")
         XCTAssertTrue(hasMerchant("Fictional shop"))
+        print("PhoneLab stage agent dashboard received")
+        try checkDashboard("€12.75")
 
         print("PhoneLab stage entry")
         app.selectTab("Home")
@@ -161,6 +175,8 @@ import XCTest
         XCTAssertFalse(app.staticTexts["Your workspace is locked."].exists)
         app.selectTab("Month")
         XCTAssertTrue(hasMerchant("Paper Store"))
+        try checkDashboard("€55.75")
+        print("PhoneLab stage saved limit rechecked on device")
         if setup.closeOnPhone {
             // The disposable test host provided this flag. No app build
             // accepts a deletion command or handles the test capability.

@@ -67,7 +67,8 @@ public final class AgentShare: @unchecked Sendable {
 
     @discardableResult
     func authorize(_ data: Rollup, goal: Goal, progress: FollowUp?, through deadline: ContinuousClock.Instant?,
-                   tools: Set<String>, whileCurrent: (@Sendable () -> Bool)?, boards: BoardAccess?) -> UUID {
+                   tools: Set<String>, whileCurrent: (@Sendable () -> Bool)?, boards: BoardAccess?,
+                   reviewedBoardMonths: [String]? = nil) -> UUID {
         lock.lock()
         defer { lock.unlock() }
         let id = UUID()
@@ -79,7 +80,8 @@ public final class AgentShare: @unchecked Sendable {
         guard !tools.isEmpty, tools.isSubset(of: BoardTools.allNames), whileCurrent?() != false else { return id }
         if !boardTools.isEmpty {
             guard let boards, boards.facts.currency == data.currency, boards.facts.sample == data.demo,
-                  boards.facts.months.map(\.month) == data.months,
+                  boards.historicalMonths == data.months, boards.facts.accounts == data.accountCount,
+                  boards.facts.months.map(\.month) == (reviewedBoardMonths ?? data.months),
                   !boardTools.contains(BoardTools.publish)
                       || (boardTools.contains(BoardTools.progress) && (data.demo || boards.persist != nil))
             else { return id }

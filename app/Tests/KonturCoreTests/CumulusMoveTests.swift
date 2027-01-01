@@ -7,12 +7,95 @@ import XCTest
 /// Exercises the shipping controller against three freshly provisioned lab
 /// backends. The harness supplies only a disposable public key and a mail sink.
 @MainActor final class CumulusMoveTests: XCTestCase {
-    private func client(_ folder: URL) -> CumulusController {
+    private func testDisk(_ folder: URL) -> CumulusDevice {
         let key = SymmetricKey(size: .bits256)
-        let store = CumulusDevice(
+        return CumulusDevice(
             directory: folder.appendingPathComponent(UUID().uuidString),
             key: { _ in key }, eraseKey: {})
-        return CumulusController(disk: store, authorize: {})
+    }
+
+    private func client(_ folder: URL) -> CumulusController {
+        CumulusController(disk: testDisk(folder), authorize: {})
+    }
+
+    private func plan(_ limit: Int) -> BoardDraft {
+        BoardDraft(id: "monthly-check", title: "Keep one limit in sight", currency: "EUR", blocks: [
+            .init(.note, text: "Recheck the total after each new purchase."),
+            .init(.budget, amount: limit, start: Book.previousMonth),
+            .init(.trend, measure: .spending)
+        ])
+    }
+
+    // Exercise the Mac tool and its encrypted write path before any network
+    // activity. The Linux runner has no native Mac authorization UI.
+    private func addPlan(_ document: CumulusDocument, to model: CumulusController,
+                         on disk: CumulusDevice) async throws -> CumulusDocument {
+        guard await model.replace(with: document) else { throw model.issue ?? CumulusIssue.invalid }
+        #if os(macOS)
+            let share = AgentShare()
+            let preview = try await disk.projection()
+            try preview.allow(share, tools: [BoardTools.progress, BoardTools.publish], minutes: 5)
+            defer { share.revoke() }
+            let pipe = Transport(share, dashboards: true)
+            let handshake = #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}"#
+            _ = pipe.respond(Data(handshake.utf8))
+            func publish(_ draft: BoardDraft, prior: String? = nil) throws -> String {
+                let arguments = try XCTUnwrap(
+                    JSONSerialization.jsonObject(with: BoardRequest(draft, expected: prior ?? "new").encoded()) as? Payload)
+                let call: Payload = [
+                    "jsonrpc": "2.0", "id": prior == nil ? 2 : 3, "method": "tools/call",
+                    "params": ["name": BoardTools.publish, "arguments": arguments] as Payload
+                ]
+                let request = try JSONSerialization.data(withJSONObject: call)
+                let bytes = try XCTUnwrap(pipe.respond(request))
+                let response = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? Payload)
+                let result = try XCTUnwrap(response["result"] as? Payload)
+                let saved = try XCTUnwrap(result["structuredContent"] as? Payload)
+                XCTAssertEqual(saved["status"] as? String, "saved_on_mac")
+                return try XCTUnwrap(saved["revision"] as? String)
+            }
+            let revision = try publish(plan(6000))
+            let current = try publish(plan(5000), prior: revision)
+            await model.refreshAgentBoards()
+            XCTAssertEqual(model.document?.notebook.boards.first?.revision, current)
+        #else
+            var local = document
+            let previous = try local.notebook.publish(BoardRequest(plan(6000)))
+            _ = try local.notebook.publish(BoardRequest(plan(5000), expected: previous.revision))
+            guard await model.replace(with: local) else { throw model.issue ?? CumulusIssue.invalid }
+        #endif
+        let saved = try XCTUnwrap(model.document)
+        try checkPlan(saved, spent: 1275)
+        return saved
+    }
+
+    private func checkPlan(_ document: CumulusDocument, spent: Int) throws {
+        let board = try XCTUnwrap(document.notebook.boards.first)
+        XCTAssertEqual(board.draft, plan(5000))
+        XCTAssertEqual(board.previous?.draft, plan(6000))
+        let facts = BoardFacts(try document.notebook.book)
+        let latest = try XCTUnwrap(facts.evaluate(board.draft.blocks[1]).last)
+        XCTAssertEqual(latest.actual, spent)
+        XCTAssertEqual(latest.status, .pending)
+        XCTAssertNil(latest.difference)
+    }
+
+    func testAgentRevisionSurvivesTransferAndRecalculatesAfterLocalEntry() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let disk = testDisk(folder)
+        let model = CumulusController(disk: disk, authorize: {})
+        await model.prepare()
+        var doc = try CumulusDocument.empty()
+        let id = try XCTUnwrap(doc.notebook.portfolio.accounts.first?.id)
+        let day = Book.shift(Book.previousMonth, 1) + "-01"
+        try doc.addEntry(account: id, day: day, name: "Fictional shop", amount: -1275, kind: .purchase, category: .coffee)
+        let saved = try await addPlan(doc, to: model, on: disk)
+        let key = RecoveryKey()
+        var copy = try key.open(key.archive(saved))
+        try copy.addEntry(account: id, day: day, name: "Paper Store", amount: -4300, kind: .purchase, category: .other)
+        try checkPlan(copy, spent: 5575)
+        XCTAssertEqual(saved.notebook.boards.first?.revision, copy.notebook.boards.first?.revision)
     }
 
     private func signIn(
@@ -183,7 +266,8 @@ import XCTest
         let managed = ["free", "active", "revoked"].contains(phase)
         let endpoint = try SyncEndpoint(
             url: "http://127.0.0.1:56286", publishable: publishable, mode: managed ? .managed : .selfHosted)
-        let first = client(folder)
+        let initialDisk = testDisk(folder)
+        let first = CumulusController(disk: initialDisk, authorize: {})
         await first.prepare()
         if phase == "receive" {
             try await signIn(first, endpoint, address, mail)
@@ -196,6 +280,7 @@ import XCTest
             XCTAssertEqual(restored.notebook.goal.target, 8000)
             let entries = try restored.notebook.book.rows
             XCTAssertEqual(entries.count, 2)
+            try checkPlan(restored, spent: 5575)
             XCTAssertTrue(entries.contains { $0.merchant == "Fictional shop" && $0.amount == -1275 })
             XCTAssertTrue(entries.contains { $0.merchant == "Paper Store" && $0.amount == -4300 })
             await first.closeAccount()
@@ -213,6 +298,7 @@ import XCTest
             await first.setAutomatic(false)
             var doc = try XCTUnwrap(first.document)
             XCTAssertEqual(doc.note, "Edited in managed sync")
+            try checkPlan(doc, spent: 1275)
             doc.note = "Offline after cancellation"
             guard await first.replace(with: doc) else { throw first.issue ?? CumulusIssue.invalid }
             await first.sync()
@@ -231,7 +317,7 @@ import XCTest
             doc = try CumulusDocument.empty(name: "Fictional household")
             let account = try XCTUnwrap(doc.notebook.portfolio.accounts.first?.id)
             try doc.addEntry(
-                account: account, day: "2026-02-02", name: "Fictional shop",
+                account: account, day: Book.shift(Book.previousMonth, 1) + "-01", name: "Fictional shop",
                 amount: -1275, kind: .purchase, category: .coffee)
             doc.note = "Created on my server"
             doc.notebook.goal = Goal(target: 8000)
@@ -243,7 +329,12 @@ import XCTest
         XCTAssertEqual(doc.notebook.portfolio.count, 1)
         XCTAssertEqual(doc.notebook.goal.target, 8000)
         XCTAssertEqual(try doc.notebook.book.rows.first?.amount, -1275)
-        guard await first.replace(with: doc) else { throw first.issue ?? CumulusIssue.invalid }
+        if phase == "origin" || phase == "desktop" {
+            doc = try await addPlan(doc, to: first, on: initialDisk)
+        } else {
+            try checkPlan(doc, spent: 1275)
+            guard await first.replace(with: doc) else { throw first.issue ?? CumulusIssue.invalid }
+        }
         try await signIn(first, endpoint, address, mail)
         if phase == "free" {
             XCTAssertEqual(first.access?.write, false)
@@ -279,6 +370,7 @@ import XCTest
         XCTAssertEqual(second.revision, 1)
         let pulled = try XCTUnwrap(second.document)
         try assertSame(pulled, doc)
+        try checkPlan(pulled, spent: 1275)
         if phase == "active" {
             try Data(recovery.utf8).write(to: folder.appendingPathComponent("reopen.key"), options: .withoutOverwriting)
             await second.disconnect()

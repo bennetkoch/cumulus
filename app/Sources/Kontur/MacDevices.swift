@@ -236,14 +236,15 @@ struct MacDevices: View {
                             Label(cm("Back", "Zurück"), systemImage: "arrow.left")
                         }
                     } else {
+                        if sourceAvailable { source }
                         HStack(spacing: 18) {
                             VStack(alignment: .leading, spacing: 14) {
-                                Text(cm("One ledger for Mac and iPhone.", "Ein Buch für Mac und iPhone."))
+                                Text(cm("Your plans on Mac and iPhone.", "Deine Pläne auf Mac und iPhone."))
                                     .font(.system(size: 34, weight: .semibold)).tracking(-1.4)
                                 Text(
                                     cm(
-                                        "Start offline. Add your own server whenever you like. Your recovery key stays on your devices.",
-                                        "Starte offline und verbinde später deinen Server. Dein Wiederherstellungsschlüssel bleibt auf deinen Geräten."
+                                        "Choose a workspace for your agent’s dashboards. Start offline or open the encrypted copy from your server. You decide what to share.",
+                                        "Wähle einen Bereich für die Dashboards deines Agenten. Starte offline oder öffne die verschlüsselte Kopie von deinem Server. Du entscheidest, was du teilst."
                                     )
                                 ).foregroundStyle(skin.quiet).lineSpacing(3)
                                 HStack {
@@ -258,7 +259,6 @@ struct MacDevices: View {
                             }
                             HomeCards().frame(width: 235, height: 188)
                         }
-                        if sourceAvailable { source }
                         DeviceNewAccount(device: device).cloudSurface()
                     }
                 }

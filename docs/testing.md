@@ -110,11 +110,13 @@ npm run test:phone -- --close-on-phone
 | `test:writer` | Local TLS database, dedicated billing role and the Deno gateway. With database enrollment temporarily open, a paused gateway recognizes an existing member while a second verified user remains unregistered. Both users are then enrolled and tested for workspace isolation. No real Apple receipt or charge. |
 | `test:restore` | With fictional users on self-hosted and managed Sandbox installations, stop all database clients, copy a closed PostgreSQL cluster and simulate a later logout, account deletion and managed refund. Restore to a new directory with Auth and REST offline. Reconcile those events before reconnecting, reject stale access and refresh tokens, and recover the other user's original document with a new email login. |
 | `test:native` | macOS with Swift 6. Starts a disposable self-hosted backend, then runs the Swift device and transfer suites against it. Exercises two clients, lost writes, recovery keys and the Node-to-Swift rescue format. |
-| `test:move` | macOS with Swift 6. Moves a fictional workspace from self-hosting to a managed test installation and back to a third independent project. Checks email sign-in, a second device, revocation, offline edits, export and account deletion. While connected, it also copies the bundled owner report, waits through the automatic sync interval and verifies that the second client cannot see the change until a manual sync. Add `-- --through-gateway` after warming the frozen Deno cache to include the managed router. |
+| `test:move` | macOS with Swift 6. Moves a fictional workspace from self-hosting to a managed test installation and back to a third independent project. Checks email sign-in, a second device, an agent dashboard and its earlier revision, revocation, offline edits, export and account deletion. While connected, it also copies the bundled owner report, waits through the automatic sync interval and verifies that the second client cannot see the change until a manual sync. Add `-- --through-gateway` after warming the frozen Deno cache to include the managed router. |
 | `test:phone` | Starts a local self-hosted project. The shipping Swift controller on Mac uploads a sample entry. The iPhone UI signs in, opens it, adds a second entry, syncs and locks on restart. A fresh Mac profile verifies both entries and the plan, then deletes the test account. |
 | `test:phone -- --close-on-phone` | Opens the Mac fixture on iPhone, signs in again and cancels the first deletion. After confirmation the phone must reopen at setup. The lab checks removal of the user, sessions, refresh tokens, encrypted document and membership. A separate account must still read its own unchanged document and sign in. |
 
 The [iPhone round trip](../tests/integration/phone.mjs) needs Xcode, an installed iOS simulator and the same binaries as the other lab tests. Run it explicitly. It builds a separate Debug test target, provisions a fresh simulator and checks the XCTest summary. Only the test runner receives a one-time capability for an example.com identity on loopback. No test hooks are added to the release clients. Never upload test logs or result bundles with generated codes. Simulated unlocking cannot verify physical Face ID.
+
+The Mac creates a dashboard through the same locked MCP server code after approving a test-only device. It revises a €60 limit to €50 before transfer. Check the phone shows €12.75, then €55.75 after adding a €43 entry and reopening. The Mac checks both versions of the limit and recomputes the provisional result when it pulls the new document. Only the test target drives the phone. The normal device unlock and keychain are outside this isolated check.
 
 The [Linux job](../.github/workflows/checks.yml) runs the three platform-independent suites on every push to main and pull request. To repeat it after installing the Node dependencies, run `bash tests/integration/linux.sh` as a non-root user on Linux x86-64 with PostgreSQL and its contrib extensions, Node, Deno, curl, OpenSSL, tar and xz. The [script](../tests/integration/linux.sh) downloads the official Auth and PostgREST release archives, verifies both SHA-256 digests before extraction, and deletes its private tool directory on exit. The three native suites still require a Mac.
 
@@ -147,7 +149,21 @@ These volume checks verify the transport, permissions and exact encrypted bytes.
 
 ## 3. Apple clients
 
-The Apple job runs [the MCP contract check](../tests/integration/mcp.mjs) on its built Mac executable in sample mode. It compares all eight tool schemas, the public server version, both text and structured results, the example habit calculation and the 2025-11-25 and 2026-07-28 dialects. It also checks rejection of malformed calls and stream resynchronization after an oversized message. Separate Swift tests cover personal grants, expiry and revocation.
+The Apple job runs [the MCP contract check](../tests/integration/mcp.mjs) on its built Mac executable in sample mode. It compares the eight original tool schemas and the eleven-tool dashboard catalog, the public server version, both text and structured results, the example habit calculation and the 2025-11-25 and 2026-07-28 dialects. It also checks rejection of malformed calls and stream resynchronization after an oversized message. Separate Swift tests cover personal grants, expiry, date ranges and revocation.
+
+To test local plugin registration, start with a trusted Mac build and a compatible signed desktop CLI. From the repository root in a logged-in macOS session run
+
+```sh
+market="$(cat app/.build/product-path)/Contents/Resources/KonturMarketplace"
+node tests/integration/locked.mjs "$market/plugins/cumulus-workspace"
+app/scripts/installer-check.sh "$market"
+# Requires the compatible codex executable on PATH.
+(cd app && scripts/test-install.sh "$market")
+```
+
+These checks use disposable homes. Do not interact with the brief status items. The first check starts both personal entry points and requires all eleven calls to fail while locked. The other checks verify the two installed plugins against their source and exercise removal. They do not prove availability inside a given ChatGPT account.
+
+For the optional tunnel, `node tests/integration/chatgpt.mjs "$(cat app/.build/product-path)/Contents/MacOS/Kontur" /path/to/verified/tunnel-client` uses the pinned official client and a simulated service on loopback. Run it on a Mac with Xcode selected. No live OpenAI credentials are required.
 
 ```sh
 cd app

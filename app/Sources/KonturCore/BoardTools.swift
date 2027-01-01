@@ -58,12 +58,17 @@ public enum BoardTools {
 struct BoardAccess: Sendable {
     typealias Persist = @Sendable (BoardRequest, ContinuousClock.Instant) throws -> AgentBoard
     let facts: BoardFacts
+    // Keep the historical source window distinct from dashboard months.
+    // These are derived from the same immutable notebook selection.
+    let historicalMonths: [String]
     let selection: Set<UUID>
     var boards: [AgentBoard]
     let persist: Persist?
 
     init(notebook: Notebook, persist: Persist? = nil) throws {
-        facts = BoardFacts(try notebook.book)
+        let source = try notebook.book
+        historicalMonths = source.months
+        facts = BoardFacts(source)
         selection = notebook.boardMembers
         boards = notebook.boards
         self.persist = persist

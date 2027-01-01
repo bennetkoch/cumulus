@@ -402,7 +402,7 @@ public enum CumulusLock {
             let grant = share.authorize(
                 data, goal: goal, progress: progress, through: end, tools: tools,
                 whileCurrent: tools.contains(BoardTools.publish) ? boardLeaseCurrent : isCurrent,
-                boards: boards)
+                boards: boards, reviewedBoardMonths: boards.facts.months.map(\.month))
             guard share.grant?.id == grant else { throw CumulusIssue.stale }
         }
     }

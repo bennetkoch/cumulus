@@ -51,7 +51,9 @@ struct SharedHome:View {
             }.padding(.top,-15).padding(.bottom,6)
             Rule()
             HStack(spacing:26){
-                shortcut(.orbit,s.companion ? konturText("Agent fragen"):konturText("Agenten verwalten")){s.page = .agents}
+                shortcut(.orbit, konturText("Agent fragen")) {
+                    if s.companion { s.page = .agents } else { workspace.openDevices(at: .agents) }
+                }
                 Rectangle().fill(skin.edge).frame(width:1,height:35)
                 shortcut(.papers, s.companion ? konturText("Ausgaben") : "Dashboards") {
                     if s.companion { s.browse(.spending) } else { workspace.openDevices(at: .lab) }
