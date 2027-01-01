@@ -8,18 +8,18 @@
   <meta name="theme-color" content="#8ecbff">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'">
-  <title>Cumulus – Open-source personal finance for Mac and iPhone</title>
-  <meta name="description" content="Explore spending and test a savings plan. Download the free Mac app, build for iPhone, host encrypted sync yourself or connect an AI agent over MCP.">
+  <title>Cumulus – Your financial data, your AI agents</title>
+  <meta name="description" content="Choose what AI agents can see. Use eight read-only MCP tools on Mac, review a question on iPhone and keep your data on your device or your own server.">
   <link rel="canonical" href="https://cumulus.bennetk.com/">
   <link rel="alternate" hreflang="en" href="https://cumulus.bennetk.com/">
   <link rel="alternate" hreflang="de" href="https://cumulus.bennetk.com/de/">
   <link rel="alternate" hreflang="x-default" href="https://cumulus.bennetk.com/">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://cumulus.bennetk.com/#page","name":"Cumulus – Open-source personal finance for Mac and iPhone","url":"https://cumulus.bennetk.com/","inLanguage":"en","mainEntity":{"@id":"https://cumulus.bennetk.com/#app"}},{"@type":"SoftwareApplication","@id":"https://cumulus.bennetk.com/#app","name":"Cumulus for Mac","url":"https://cumulus.bennetk.com/","description":"Explore spending and test a savings plan. Download the free Mac app, build for iPhone, host encrypted sync yourself or connect an AI agent over MCP.","operatingSystem":"macOS 14 or later","processorRequirements":"Apple silicon (M1 or later)","applicationCategory":"FinanceApplication","inLanguage":["en","de"],"downloadUrl":"https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip","creator":{"@type":"Person","@id":"https://bennetkoch.com/#person","name":"Bennet Luis Koch","url":"https://bennetkoch.com/"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://cumulus.bennetk.com/#page","name":"Cumulus – Your financial data, your AI agents","url":"https://cumulus.bennetk.com/","inLanguage":"en","mainEntity":{"@id":"https://cumulus.bennetk.com/#app"}},{"@type":"SoftwareApplication","@id":"https://cumulus.bennetk.com/#app","name":"Cumulus for Mac","url":"https://cumulus.bennetk.com/","description":"Choose what AI agents can see. Use eight read-only MCP tools on Mac, review a question on iPhone and keep your data on your device or your own server.","operatingSystem":"macOS 14 or later","processorRequirements":"Apple silicon (M1 or later)","applicationCategory":"FinanceApplication","inLanguage":["en","de"],"downloadUrl":"https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip","creator":{"@type":"Person","@id":"https://bennetkoch.com/#person","name":"Bennet Luis Koch","url":"https://bennetkoch.com/"}}]}</script>
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_GB">
   <meta property="og:locale:alternate" content="de_DE">
-  <meta property="og:title" content="Cumulus – Open-source personal finance for Mac and iPhone">
-  <meta property="og:description" content="Explore spending and test a savings plan. Download the free Mac app, build for iPhone, host encrypted sync yourself or connect an AI agent over MCP.">
+  <meta property="og:title" content="Cumulus – Your financial data, your AI agents">
+  <meta property="og:description" content="Choose what AI agents can see. Use eight read-only MCP tools on Mac, review a question on iPhone and keep your data on your device or your own server.">
   <meta property="og:url" content="https://cumulus.bennetk.com/">
   <meta property="og:image" content="https://cumulus.bennetk.com/assets/kontur-mac.png?v=060-cover">
   <meta property="og:image:width" content="1200">
@@ -29,9 +29,9 @@
   <link rel="icon" href="assets/favicon.png?v=060-cover" type="image/png">
   <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/horizon.webp" as="image">
-  <link rel="stylesheet" href="style.css?v=060-native">
-  <script src="scenarios.js" defer></script>
-  <script src="site.js?v=061-devices" defer></script>
+  <link rel="stylesheet" href="style.css?v=061-agents">
+  <script src="scenarios.js?v=061-agents" defer></script>
+  <script src="site.js?v=061-agents" defer></script>
 </head>
 <body>
   <a class="skip" href="#inhalt" data-de="Zum Inhalt">Skip to content</a>
@@ -71,7 +71,7 @@
       <div class="sky" aria-hidden="true"></div>
       <div class="promise">
         <h1 id="headline"><span data-de="Deine Bankdaten für KI‑Agenten.">Your bank data, ready for AI agents.</span> <span data-de="Du bestimmst, was sie sehen.">You decide what they see.</span></h1>
-        <p data-de="„Wo kann ich 150 € im Monat sparen?“ Lass deinen KI-Agenten mit deinen Zahlen rechnen. Cumulus ist Open Source, API-first und läuft auch auf deinem eigenen Server.">“Where could I save €150 a month?” Ask your agent to test a plan against your spending. Open-source, API-first finance you can host yourself.</p>
+        <p data-de="Lass deinen Agenten mit deinen Zahlen rechnen, ohne ganze Kontoauszüge zu teilen. Cumulus ist Open Source, API-first und läuft auch auf deinem eigenen Server.">Ask your agent about your finances without uploading a bank statement. Cumulus is open source, API-first and yours to host.</p>
         <div class="ctas">
           <a class="button primary" href="https://github.com/bennetkoch/cumulus/releases/latest/download/Cumulus-Mac.zip" data-download><svg class="i" aria-hidden="true"><use href="#mac"/></svg><span data-de="Für Mac laden">Download for Mac</span></a>
           <a class="button glass" href="#demo"><svg class="i" aria-hidden="true"><use href="#play"/></svg><span data-de="Demo testen">Try the demo</span></a>
@@ -105,7 +105,7 @@
       <div class="story">
         <div class="eyeline"><img src="assets/dock-scenarios.svg" alt="" width="24" height="24"><span data-de="Szenario mit Beispieldaten">Try a sample scenario</span></div>
         <h2 id="demo-title" data-de="Was spare ich, wenn ich seltener bestelle?">What if I ordered less takeout?</h2>
-        <p data-de="Teste die Frage an einem fiktiven Haushalt. Cumulus berücksichtigt auch, was es kostet, stattdessen selbst zu kochen.">Try the question with a fictional household. Cumulus factors in the groceries you’d buy to cook at home.</p>
+        <p data-de="Ändere die Werte für den Beispielhaushalt. In der KI-Ansicht siehst du genau, welche Daten dein Agent als Antwort bekäme.">Try it with a fictional household. Change the numbers, then open Agent view to see exactly what your agent would receive.</p>
         <div class="controls">
           <label for="orders"><span data-de="Max. Bestellungen pro Monat">Order limit per month</span><output id="limit" for="orders">4</output></label>
           <input type="range" min="0" max="10" step="1" value="4" id="orders">
@@ -116,6 +116,7 @@
       <div class="result-card">
         <div class="segmented" role="group" aria-label="Demo view" data-label-de="Demoansicht">
           <button type="button" aria-pressed="true" aria-controls="answer" data-demo="answer" data-de="Ergebnis">Result</button>
+          <button type="button" aria-pressed="false" aria-controls="agent-view" data-demo="agent-view" data-de="KI-Ansicht">Agent view</button>
           <button type="button" aria-pressed="false" aria-controls="request" data-demo="request" data-de="API-Aufruf">API call</button>
         </div>
         <div id="answer">
@@ -128,6 +129,23 @@
           </div>
           <p class="footnote" data-de="Cumulus rechnet mit dem durchschnittlichen Bestellwert des jeweiligen Monats. Das Ergebnis ist eine Simulation.">Cumulus uses each month’s average order value. These are simulated savings.</p>
         </div>
+        <div id="agent-view" hidden>
+          <h3 data-de="Das sieht dein Agent">What your agent sees</h3>
+          <dl>
+            <div><dt data-de="Monatliche Ersparnis">Monthly savings</dt><dd><output id="agent-saving" for="orders cost" aria-live="polite">€106.98</output></dd></div>
+            <div><dt data-de="Monatliches Ziel">Monthly goal</dt><dd id="agent-goal">€150.00</dd></div>
+            <div><dt data-de="Unverändert">Keep unchanged</dt><dd data-de="Sport, Reisen">Sports, travel</dd></div>
+          </dl>
+          <p class="footnote" data-de="Die Antwort enthält auch Bestellzahlen und Monatssummen. Kontonummern, Händlernamen und Buchungstexte fehlen. Die Demo sendet nichts.">The reply includes order counts and monthly totals. Account numbers, merchant names and transaction descriptions stay out. This demo sends nothing.</p>
+          <details id="agent-details">
+            <summary data-de="Vollständige Antwort als JSON">Full response as JSON</summary>
+            <div class="response-tools">
+              <code>structuredContent</code>
+              <button type="button" data-copy="agent-response"><svg class="i" aria-hidden="true"><use href="#copy"/></svg><span data-de="Kopieren">Copy</span></button>
+            </div>
+            <pre tabindex="0" role="region" aria-label="Structured tool response" data-label-de="Strukturierte Werkzeugantwort"><code id="agent-response" lang="en"></code></pre>
+          </details>
+        </div>
         <div id="request" hidden>
           <pre><code id="rpc"></code></pre>
           <p class="footnote" data-de="Die Beispielwerte stammen aus der Mac-App. Beim Ausprobieren werden keine Daten gesendet.">These sample results were generated by the Mac app. The demo runs in your browser without sending data.</p>
@@ -137,26 +155,26 @@
     <section class="section wrap pocket" id="iphone" aria-labelledby="iphone-title">
       <div class="phone-heading">
         <div class="eyeline"><img src="assets/mark.svg?v=060-cover" alt="" width="30" height="25">Cumulus <span data-de="für iPhone">for iPhone</span></div>
-        <h2 id="iphone-title" data-de="Dein Plan für unterwegs.">Your plan, in your pocket.</h2>
-        <p data-de="Trag eine Ausgabe unterwegs ein. Öffne deinen Plan später am Mac. Beides funktioniert offline, der Abgleich ist optional.">Log an expense on your way home. Pick up your plan on Mac. Both apps work offline, with optional encrypted sync.</p>
+        <h2 id="iphone-title" data-de="Erst prüfen, dann teilen.">Read it before you share it.</h2>
+        <p data-de="Sieh auf dem iPhone genau, welche Zahlen in deiner Frage stehen. Du entscheidest, ob du den Text in einen KI-Chat kopierst.">On iPhone, see every number that goes into a question for your AI agent. You decide whether to copy it into a chat.</p>
       </div>
       <div class="pocket-stage">
         <div class="phone-body">
-          <img width="880" height="1912" src="assets/en/iphone-overview.webp" loading="lazy" decoding="async" id="phone-shot" alt="">
+          <img width="880" height="1912" src="assets/en/iphone-agent.webp?v=061-agents" loading="lazy" decoding="async" id="phone-shot" alt="">
         </div>
       </div>
       <div class="pocket-controls" id="phone-tour" aria-label="iPhone tour with sample data" data-label-de="iPhone-Rundgang mit Beispieldaten" role="group">
         <div class="page-control">
           <button type="button" class="round" data-jump="-1" aria-label="Previous iPhone screen" data-label-de="Vorherige iPhone-Ansicht"><svg class="i" aria-hidden="true"><use href="#left"/></svg></button>
-          <strong id="phone-place" aria-live="polite"><span data-de="Übersicht">Overview</span> <span aria-hidden="true">01 / 06</span></strong>
+          <strong id="phone-place" aria-live="polite"><span data-de="Agenten">Agents</span> <span aria-hidden="true">01 / 06</span></strong>
           <button type="button" class="round" data-jump="1" aria-label="Next iPhone screen" data-label-de="Nächste iPhone-Ansicht"><svg class="i" aria-hidden="true"><use href="#right"/></svg></button>
         </div>
         <div class="phone-notes" aria-live="polite" aria-atomic="true">
-          <p data-feature="overview"><span data-de="Übersicht">Overview</span> <span data-de="Vergleiche das Sparziel von 150 € mit 162 € möglicher Ersparnis. Am meisten bringt es im Beispiel, seltener Essen zu bestellen.">Compare a €150 goal with €162 in potential savings. The biggest change would come from ordering less takeout.</span></p>
+          <p data-feature="agent"><span data-de="Agenten">Agents</span> <span data-de="Wähle eine Frage, etwa „Was hat sich verändert?“. Prüfe den vollständigen Text. Kontonamen und Händler bleiben draußen.">Pick a question like “What changed?” and review the full text. Account and merchant names stay out.</span></p>
+          <p data-feature="overview" hidden><span data-de="Übersicht">Overview</span> <span data-de="Vergleiche das Sparziel von 150 € mit 162 € möglicher Ersparnis. Am meisten bringt es im Beispiel, seltener Essen zu bestellen.">Compare a €150 goal with €162 in potential savings. The biggest change would come from ordering less takeout.</span></p>
           <p data-feature="month" hidden><span data-de="Monat">Month</span> <span data-de="Sieh nach, was nach den Ausgaben übrig bleibt. Wähle eine Kategorie, um die einzelnen Buchungen zu sehen.">Check the difference between income and spending. Select a category to see the entries behind its total.</span></p>
           <p data-feature="plan" hidden><span data-de="Limits">Limits</span> <span data-de="Lege dein Ziel und Tempo fest. Lass wichtige Kategorien außen vor und prüfe, wie oft dein Plan in den letzten drei Monaten aufgegangen wäre.">Set a goal, choose a pace and protect what matters to you. See how often the plan would have worked in the last three months.</span></p>
           <p data-feature="scenario" hidden><span data-de="Was wäre, wenn?">What if?</span> <span data-de="Vier Bestellungen im Monat bleiben. Bei 6 € pro selbst gekochtem Essen hätte der Beispielhaushalt im Schnitt 106,98 € im Monat gespart.">Keep four deliveries a month. At €6 per home-cooked meal, the sample household would have saved €106.98 per month on average.</span></p>
-          <p data-feature="agent" hidden><span data-de="Agenten">Agents</span> <span data-de="Wähle eine Frage und prüfe den vollständigen Text. Du entscheidest, ob du ihn in einen KI-Chat kopierst.">Choose a question and review the exact text. Copy it to your preferred AI chat only when you’re ready.</span></p>
           <p data-feature="sync" hidden><span data-de="Sync">Sync</span> <span data-de="Öffne die Einrichtungsdatei vom Mac. Prüfe die Adresse deines Servers und melde dich an. Der Schlüssel für deine Buchungen bleibt getrennt.">Open the setup file from your Mac, check the server address and sign in. Your recovery key stays separate.</span></p>
         </div>
         <div class="journal-links">
@@ -170,8 +188,16 @@
         <div class="eyeline"><img src="assets/dock-agents.svg" alt="" width="24" height="24"><span data-de="Agenten-API">Agent API</span></div>
         <h2 id="api-title" data-de="Acht Werkzeuge direkt auf dem Mac.">Eight tools, right on your Mac.</h2>
         <p data-de="Du wählst die Werkzeuge für deinen Agenten. Cumulus rechnet mit deinen Vorgaben, etwa einem Sparziel von 150 € ohne Kürzungen bei Sport und Reisen.">You choose which tools your agent can use. Cumulus does the math with your constraints, like a €150 savings target that leaves sports and travel untouched.</p>
-        <p data-de="Für lokale Dateiimporte verbindest du Codex mit diesem Befehl. Für deinen persönlichen Bereich wählst du in „Geräte und Sync“ die Agenten aus.">For local file imports, connect Codex with this command. For your synced workspace, open Agents under Devices and sync on your Mac.</p>
-        <div class="command"><code id="command">codex mcp add cumulus-import -- /Applications/Cumulus.app/Contents/MacOS/Kontur --companion</code><button type="button" data-copy="command" aria-label="Copy command" data-label-de="Befehl kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button></div>
+        <div class="segmented source-picker" role="group" aria-label="Data for Codex" data-label-de="Daten für Codex">
+          <button type="button" aria-pressed="true" aria-controls="source-demo" data-source="demo" data-de="Beispiel">Sample</button>
+          <button type="button" aria-pressed="false" aria-controls="source-file" data-source="file" data-de="Dateiimport">File import</button>
+          <button type="button" aria-pressed="false" aria-controls="source-personal" data-source="personal" data-de="Mein Bereich">Workspace</button>
+        </div>
+        <p id="source-demo" data-de="Verbinde Codex mit dem fiktiven Haushalt. Der Befehl nutzt ausschließlich die eingebauten Beispieldaten.">Connect Codex to the fictional household. This command only uses the built-in sample data.</p>
+        <p id="source-file" hidden data-de="Öffne in der Mac-App den lokalen Dateiimport. Prüfe Werkzeuge und Dauer in „Agenten“, bevor du Zugriff erlaubst.">Open the local file import on Mac. Under Agents, review tools and duration before approving access.</p>
+        <p id="source-personal" hidden data-de="Öffne am Mac „Geräte und Sync“ und dann „Agenten“. Prüfe die Auswahl und die Dauer, bevor du den Zugriff auf deinen Bereich erlaubst.">On Mac, open Devices and sync, then Agents. Review the selection and time limit before granting access to your workspace.</p>
+        <div class="command"><code id="command">codex mcp add cumulus-sample -- /Applications/Cumulus.app/Contents/MacOS/Kontur --mcp</code><button type="button" data-copy="command" aria-label="Copy command" data-label-de="Befehl kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button></div>
+        <p class="agent-notice" data-de="Dein KI-Anbieter kann Antworten speichern. Ein Widerruf stoppt künftige Abfragen. Bereits übermittelte Ergebnisse bleiben beim Empfänger.">Your AI provider may keep results. Revoking access stops future calls. It can’t recall answers already shared.</p>
         <div class="journal-links">
           <a href="https://github.com/bennetkoch/cumulus/tree/main/api" data-de="API-Beispiele">API examples</a>
           <a href="api/tools.json" data-de="Werkzeuge als JSON">Tool schemas</a>

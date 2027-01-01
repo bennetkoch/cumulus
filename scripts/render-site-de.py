@@ -12,9 +12,9 @@ root = Path(__file__).resolve().parents[1]
 out = root / 'de' / 'index.html'
 page = (root / 'index.html').read_text(encoding='utf-8')
 home = 'https://cumulus.bennetk.com/'
-title = 'Cumulus – Open-Source-Finanz-App für Mac und iPhone'
-description = ('Verstehe Ausgaben und teste einen Sparplan. Lade die kostenlose Mac-App, '
-               'baue die iPhone-App, hoste den verschlüsselten Abgleich selbst oder nutze KI-Agenten über MCP.')
+title = 'Cumulus – Deine Finanzdaten, deine KI-Agenten'
+description = ('Bestimme, was KI-Agenten sehen. Nutze acht lesende MCP-Werkzeuge am Mac, '
+               'prüfe Fragen am iPhone und behalte deine Daten auf deinem Gerät oder deinem Server.')
 
 
 def localize(page):

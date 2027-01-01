@@ -37,7 +37,9 @@
         sessionStorage.setItem(switchKey, JSON.stringify({
           to: link.dataset.lang, created: Date.now(), current, phone,
           cap: orders.valueAsNumber, cost: cost.valueAsNumber,
-          request: !one('#request').hidden
+          view: one('[data-demo][aria-pressed=true]').dataset.demo,
+          details: one('#agent-details').open,
+          source: one('[data-source][aria-pressed=true]').dataset.source
         }));
       } catch {}
     });
@@ -132,26 +134,42 @@
   const orders = one('#orders'), cost = one('#cost');
   function compute() {
     const cap = Number(orders.value), meal = Number(cost.value);
-    const [avg, ...months] = KONTUR_SAMPLE[cap * 13 + meal];
+    const { request, reply } = cumulusExample(cap, meal);
+    const months = reply.simulation.map(row => row.effect_minor);
     const money = amount => (amount/100).toLocaleString(t('en-GB', 'de-DE'), {style:'currency', currency:'EUR'});
     one('#limit').textContent = String(cap);
     one('#price').textContent = t('€' + meal, meal + ' €');
     cost.setAttribute('aria-valuetext', one('#price').textContent);
-    one('#saving').textContent = money(avg);
+    one('#saving').textContent = money(reply.monthly_effect_minor);
+    one('#agent-saving').textContent = money(reply.monthly_effect_minor);
+    one('#agent-goal').textContent = money(reply.owner_constraints.target_minor);
+    one('#agent-response').textContent = JSON.stringify(reply, null, 2);
     all('.bars meter').forEach((bar, index) => {
       bar.value = months[index];
       bar.nextElementSibling.textContent = money(months[index]);
       bar.setAttribute('aria-valuetext', money(months[index]));
     });
-    const request = {method: 'tools/call', params: {name: 'simulate_habit', arguments: {category:'takeaway', monthly_cap:cap, replacement_minor:meal * 100}}};
     one('#rpc').textContent = JSON.stringify(request, null, 2);
   }
   for (const input of [orders, cost]) input.addEventListener('input', compute);
-  for (const button of all('[data-demo]')) button.addEventListener('click', () => {
-    for (const item of all('[data-demo]')) {
+  function choose(button, group) {
+    for (const item of group) {
       item.setAttribute('aria-pressed', String(item === button));
-      document.getElementById(item.dataset.demo).hidden = item !== button;
+      document.getElementById(item.getAttribute('aria-controls')).hidden = item !== button;
     }
+  }
+  const demoViews = all('[data-demo]');
+  for (const button of demoViews) button.addEventListener('click', () => choose(button, demoViews));
+  const sources = all('[data-source]');
+  const commands = {
+    demo: 'codex mcp add cumulus-sample -- /Applications/Cumulus.app/Contents/MacOS/Kontur --mcp',
+    file: 'codex mcp add cumulus-import -- /Applications/Cumulus.app/Contents/MacOS/Kontur --companion',
+    personal: 'codex mcp add cumulus -- /Applications/Cumulus.app/Contents/MacOS/Kontur --personal'
+  };
+  for (const button of sources) button.addEventListener('click', () => {
+    choose(button, sources);
+    one('#command').textContent = commands[button.dataset.source];
+    one('[data-copy=command] use').setAttribute('href', '#copy');
   });
   const tour = one('#phone-tour'), shot = one('#phone-shot');
   const notes = all('[data-feature]', tour), place = one('#phone-place');
@@ -162,7 +180,7 @@
     const note = notes[phone];
     const title = note.firstElementChild.textContent;
     const key = note.dataset.feature;
-    const src = base.href + 'assets/' + lang + '/iphone-' + key + '.webp' + (key === 'sync' ? '?v=061' : '');
+    const src = base.href + 'assets/' + lang + '/iphone-' + key + '.webp?v=061-agents';
     if (shot.src !== src) shot.src = src;
     shot.alt = title + t(' on iPhone, sample data.', ' auf dem iPhone, Beispieldaten.');
     place.firstElementChild.textContent = title;
@@ -222,8 +240,18 @@
   if (sample && Number.isInteger(sample.cap) && Number.isInteger(sample.cost)) {
     orders.value = String(sample.cap);
     cost.value = String(sample.cost);
-    if (sample.request === true) one('[data-demo=request]').click();
+    demoViews.find(item => item.dataset.demo === sample.view)?.click();
+    one('#agent-details').open = sample.details === true;
+    sources.find(item => item.dataset.source === sample.source)?.click();
   }
   display(current);
   compute();
+  function showAgentView() {
+    if (location.hash !== '#agent-view') return;
+    one('[data-demo=agent-view]').click();
+    one('#demo').scrollIntoView({ behavior: 'instant' });
+    history.replaceState(null, '', '#demo');
+  }
+  window.addEventListener('hashchange', showAgentView);
+  showAgentView();
 })();

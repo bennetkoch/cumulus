@@ -95,7 +95,16 @@ def inspect(key, locale):
             name = "iphone-" + d["data-feature"] + ".webp"
             raw = (ROOT / "assets" / locale / name).read_bytes()
             check(raw[:4] == b"RIFF" and raw[8:12] == b"WEBP" and len(raw) > 40_000, "check capture", name)
-        check(page.by_id["phone-shot"]["src"].endswith(f"assets/{locale}/iphone-overview.webp"), "phone locale")
+        initial = urlsplit(page.by_id["phone-shot"]["src"]).path
+        check(initial.endswith(f"assets/{locale}/iphone-agent.webp"), "phone locale")
+        for attr, values in [("data-source", ["demo", "file", "personal"]),
+                             ("data-demo", ["answer", "agent-view", "request"])]:
+            options = [d for t, d in page.tag if t == "button" and attr in d]
+            check([d[attr] for d in options] == values, attr)
+            for i, d in enumerate(options):
+                check(d["aria-pressed"] == ("true" if i == 0 else "false"), attr, i)
+                check(("hidden" in page.by_id[d["aria-controls"]]) == (i != 0), attr, i)
+        check("Kontur --mcp</code>" in data, "sample-first MCP command")
 
 
 check(len(URLS) == 10, "sitemap")
