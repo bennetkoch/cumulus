@@ -65,4 +65,6 @@ jobs:
       - run: app/scripts/check-phone.sh
       - name: Verify the shipped MCP catalog and examples against the Mac binary
         run: node tests/integration/mcp.mjs "$(cat app/.build/product-path)/Contents/MacOS/Kontur"
+      - name: Compare all offline dashboard blocks with native results
+        run: node app/scripts/check-boards.mjs "$(cat app/.build/product-path)/Contents/MacOS/Kontur"
       - run: git diff --exit-code

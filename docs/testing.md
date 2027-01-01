@@ -22,6 +22,12 @@ python3 scripts/check-docs.py
 
 These cover catalog consistency, self-hosted and managed policies in local Postgres WASM, installer behavior, pricing, mocked receipt and gateway boundaries, journal parsing, export adapters, generated files and links. npm and Deno need the package registry on first use. The tests don't authenticate to a production tenant.
 
+### Agent replies in the offline app
+
+From the repository root, build the Mac binary with `swift build --package-path app`. Run `node app/scripts/check-boards.mjs app/.build/debug/Kontur` with Node 24 or newer. This runs three fresh, fictional MCP sessions. It checks the exposed summary, dashboard definitions, monthly observations and the difference between spending-only and income-enabled questions. It also checks malformed drafts and protected categories.
+
+For browser tests, use an environment with Playwright, Chromium and WebKit. Set `CHROMIUM_PATH` and `WEBKIT_PATH` if the corresponding executables are outside Playwright's cache. From `app/`, run `python3 scripts/web-pack.py .build/Cumulus-Web.html` with an unused output path, then `node scripts/test-web.cjs .build/Cumulus-Web.html`. This opens a local file, denies network requests and tests both languages, mobile widths, inert text, goal history, export and removal.
+
 ### Offline hosting worksheet
 
 Use the [pricing instructions](pricing.md) to create the file. With Playwright installed, run `node tests/browser/planner.cjs chromium ../Cumulus-Cloud.html` and repeat with `webkit`. The test first compares the entire file to the build from the current source, then checks the rendered results against the command-line formulas, including the gross price ceiling, missing quotes, limits, language changes and reset. Set `CUMULUS_AXE=1` with axe-core installed for the Chromium accessibility checks.

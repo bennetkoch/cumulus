@@ -12,7 +12,7 @@ for(const [name,C,T] of [["legacy",Legacy,LegacyIO],["current",Client,StdioClien
     try {
         await client.connect(io);
         const tools=await client.listTools();
-        assert.equal(tools.tools.length,8);
+        assert.equal(tools.tools.length, process.argv[3] === "--personal-test" ? 11 : 8);
         if (process.argv[3]==="--personal-test") {
             for(const item of tools.tools) {
                 const answer=await client.callTool({name:item.name,arguments:{}});
@@ -20,7 +20,7 @@ for(const [name,C,T] of [["legacy",Legacy,LegacyIO],["current",Client,StdioClien
                 assert.equal(answer.structuredContent,undefined);
                 assert.match(answer.content[0].text,/Access closed/);
             }
-            console.log(name,"OK, all eight personal MCP tools start locked");
+            console.log(name,"OK, all eleven personal MCP tools start locked");
             continue;
         }
         for(const item of tools.tools) {

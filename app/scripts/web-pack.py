@@ -19,7 +19,7 @@ def b64(data):
 def html():
     template = read("index.html").decode()
     licenses = []
-    for name in ("site", "look", "horizon"):
+    for name in ("site", "look", "horizon", "boards"):
         css = read(name + ".css").decode()
         if name == "site":
             for family in ("inter", "sora"):
@@ -37,7 +37,7 @@ def html():
             raise ValueError("Bad stylesheet")
         template = template.replace('<link rel="stylesheet" href="' + name + '.css">', '<style>' + css + '</style>')
     scripts = []
-    for name in ("interface", "look", "art", "model", "demo", "app"):
+    for name in ("interface", "look", "art", "board-data", "boards", "app"):
         raw = read(name + ".js").decode().replace("\r\n", "\n")
         if name == "art":
             for image in ("horizon.webp", "cloud-morning.webp", "cloud-breeze.webp", "cloud-dusk.webp"):

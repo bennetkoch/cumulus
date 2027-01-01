@@ -1,0 +1,103 @@
+/* Cumulus offline example. Shared Horizon palette and type. */
+.bd-head,.bd-actions,.bd-line,.bd-month,.bd-check,.bd-select{display:flex;align-items:center;gap:12px}
+.bd-head,.bd-line,.bd-month{justify-content:space-between}
+.bd-head,.bd-actions,.bd-line{flex-wrap:wrap}
+.bd-head{padding:42px 0 32px;gap:24px}
+.bd-head>div:first-child{min-width:min(100%,300px);flex:1}
+.bd-head h1{font-size:clamp(2rem,4vw,3rem);text-wrap:balance;overflow-wrap:anywhere}
+.bd-tag{color:var(--kt-muted);font-size:.91rem;margin-bottom:12px}
+.bd-home,.bd-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.bd-layout,.bd-home,.bd-head{overflow-wrap:anywhere}
+.bd-home{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:clamp(28px,5vw,68px)}
+.bd-home h2{margin-bottom:4px}
+.bd-wide{grid-column:1/-1}
+.bd-block{min-width:0}
+.bd-block h2{font-size:clamp(1.13rem,1.55vw,1.42rem);margin-bottom:13px;letter-spacing:-.036em}
+.bd-block .number{font-size:clamp(2rem,4vw,3.8rem);line-height:1.13;margin:16px 0}
+.bd-foot,.bd-block p,.bd-text,.bd-history p,#sheet p{line-height:1.56}
+.bd-text{white-space:pre-wrap;overflow-wrap:anywhere;max-width:76ch}
+.bd-home h3{margin:23px 0 8px}
+.bd-home .bd-text{color:var(--kt-muted)}
+.bd-foot{font-size:.89rem;max-width:78ch;margin:26px 0;color:var(--kt-muted)}
+.bd-foot+.bd-foot{margin-top:-17px}
+.bd-line{margin-top:24px;font-size:.95rem;gap:6px}
+.bd-line span,.bd-month b,.bd-row b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:580}
+.bd-meter,.bd-track{display:block;background:var(--kt-line);border-radius:9px}
+.bd-meter{position:relative;height:9px;margin:14px 0 12px}
+.bd-meter>span,.bd-track>span{display:block;height:100%;border-radius:inherit;background:var(--kt-accent)}
+.bd-meter i{position:absolute;background:var(--kt-ink);width:2px;height:17px;border-radius:4px;top:-4px}
+.bd-month{padding:14px 0;border-top:1px solid var(--kt-line)}
+.bd-month small{margin-top:3px}
+.bd-miss,.bd-block #error{color:var(--kt-ink);font-weight:620}
+.bd-miss:before{content:'!';padding-right:7px}
+.bd-history{margin-top:18px;border-top:1px solid var(--kt-line);line-height:1.5}
+.bd-history summary{cursor:pointer;padding:15px 0 5px;font-weight:520}
+.bd-history[open] summary{padding-bottom:15px}
+.bd-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:13px;align-items:center;padding:15px 0}
+.bd-row+.bd-row{border-top:1px solid var(--kt-line)}
+.bd-symbol{height:36px;width:36px;border-radius:50%;background:var(--kt-soft);display:grid;place-items:center}
+.bd-track{margin-top:9px;height:5px}
+.bd-chart{display:flex;gap:10px;justify-content:space-between;height:122px;margin:25px 0 51px}
+.bd-chart>span{display:flex;position:relative;flex:1;justify-content:center;align-items:end;min-width:0}
+.bd-chart i{display:block;width:82%;background:#7455b7;border-radius:6px;max-width:62px}
+.bd-chart>span:last-child i{background:var(--kt-accent)}
+.bd-chart small{position:absolute;top:calc(100% + 6px);font-size:.79rem;white-space:nowrap}
+.bd-check,.bd-input{margin:18px 0 10px}
+.bd-check{min-height:44px;cursor:pointer}
+.bd-check input{width:20px;height:20px}
+.bd-block .bd-actions{margin-top:18px}
+.bd-input{font-size:.89rem;display:block;font-weight:545}
+.bd-input textarea,#brief{font:400 .94rem/1.53 ui-monospace,Menlo,monospace;padding:14px 16px;min-height:100px;resize:vertical;max-height:44svh}
+.bd-input textarea{margin-top:8px}
+.bd-select select{background:var(--kt-soft);color:var(--kt-ink);font:inherit;border:1px solid var(--kt-line);border-radius:14px;max-width:min(62vw,300px);padding:10px}
+.bd-tabs{display:inline-flex;flex-wrap:wrap;background:var(--kt-soft);border-radius:50px;padding:4px}
+.bd-tabs button,.bd-strip button{color:var(--kt-ink);background:transparent;min-height:42px;border-radius:40px;padding:9px 18px;font-size:.92rem;font-weight:540}
+.bd-tabs button[aria-pressed=true],.bd-strip button[aria-pressed=true]{background:var(--kt-surface);box-shadow:0 6px 12px #163a6718,0 1px 3px #11295e17,inset 0 1px 1px #ffffff66}
+.bd-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;padding:6px 0 28px}
+.bd-strip button{flex-direction:column;gap:1px;min-width:0;padding:12px 0;border-radius:17px;background:var(--kt-soft)}
+.bd-strip button[aria-pressed=true]{transform:translateY(-3px);outline:1px solid var(--kt-line)}
+.bd-strip button:focus-visible,.bd-select select:focus-visible{outline:2px solid var(--kt-accent);outline-offset:3px}
+.bd-preview{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.bd-preview .card{padding:18px}
+#sheet{width:min(616px,calc(100vw - 28px))}
+#sheetBody{grid-template-columns:minmax(0,1fr)}
+#sheetBody .number{font-size:clamp(1.74rem,5vw,2.7rem)}
+#sheet::backdrop{background:#20344847}
+.hero .copy h1{font-size:clamp(3.2rem,6.42vw,5.75rem)}
+@media(max-width:880px){
+ .bd-home,.bd-layout{grid-template-columns:minmax(0,1fr)}
+ .bd-head{padding:20px 0 26px;gap:19px}
+ .bd-strip{gap:5px}
+ main{padding-bottom:128px}
+ .bd-preview .bd-foot{margin:5px 0}
+ .bd-actions .btn{font-size:.9rem;gap:8px;padding:10px 15px}
+ .hero .copy h1{font-size:clamp(2.64rem,6.6vw,4.2rem)}
+}
+@media(max-width:620px){
+ .hero .copy h1{font-size:clamp(2rem,8.17vw,3.15rem);line-height:1.25}
+ .hero .k-art{top:12px;right:-4px;width:39%}
+ .hero .copy small{font-size:.8rem;margin:6px 0 0}
+ .hero .end{margin-top:25px}
+ .bd-month{font-size:.94rem}
+ .bd-row{gap:10px;font-size:.92rem}
+ .bd-row .bd-symbol{width:30px;height:30px}
+ .bd-strip button{font-size:.86rem}
+ .bd-strip small{font-size:.74rem}
+ .bd-preview .bd-chart{gap:6px}
+ .bd-check,.bd-input{margin-top:12px}
+ .bd-chart small{font-size:.73rem}
+ .bd-actions{gap:8px}
+ .bd-tabs button{font-size:.89rem}
+ #sheet{padding:18px}
+ .bd-block .number{font-size:clamp(1.9rem,8.4vw,3rem)}
+}
+@media(max-width:360px){
+ .hero .end{flex-wrap:wrap}
+ .hero .end .btn{flex:auto}
+ .bd-tabs button{padding-inline:13px}
+ .bd-row{font-size:.87rem}
+}
+@media(forced-colors:active){
+ .bd-chart i,.bd-track>span,.bd-meter>span,.bd-meter i{background:CanvasText}
+ [aria-pressed=true]{outline:2px solid Highlight}
+}

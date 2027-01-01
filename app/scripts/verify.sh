@@ -26,6 +26,7 @@ swiftc -parse-as-library -I .build/debug/Modules .build/debug/KonturCore.build/*
 node --experimental-transform-types "$service/tests/native.mjs"
 .build/debug/Kontur --verify-flow
 node scripts/web-check.mjs
+node scripts/check-boards.mjs .build/debug/Kontur
 tmp_web="$(mktemp -d "$PWD/.build/preview.XXXXXXXX")"
 python3 scripts/web-pack.py "$tmp_web/Kontur-Web.html"
 node --experimental-transform-types Service/tests/demo.mjs "$tmp_web/Kontur-Agenten.html"

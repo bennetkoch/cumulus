@@ -1,20 +1,38 @@
+// The sample uses the same declarative requests as the native app. Pasted
+// text never changes the household or becomes an executable instruction.
 'use strict';
-var ktUIText=globalThis.KonturText || String;
-// The preview is intentionally closed to imports, accounts and external agents.
 (() => {
-  const doc=document, main=doc.querySelector('main'), sheet=doc.getElementById('sheet');
-  const el=id=>doc.getElementById(id);
-  const original=globalThis.KonturExample, model=globalThis.KonturModel;
-  const data={...original,categories:original.categories.map(c=>({...c}))};
-  let names=['Jun','Jul','Aug','Sep',ktUIText('Okt'),'Nov'];
-  let views={start:ktUIText('Start'),month:ktUIText('Monat'),spend:ktUIText('Ausgaben'),plans:ktUIText('Szenarien'),agent:ktUIText('Agenten'),design:ktUIText('Design')};
-  const byKey=k=>data.categories.find(c=>c.key===k);
-  const mean=xs=>Math.trunc(xs.reduce((s,x)=>s+x,0)/xs.length);
-  let fmt=[0,2].map(d=>new Intl.NumberFormat((globalThis.KonturLocale||'de-DE'),{style:'currency',currency:'EUR',maximumFractionDigits:d,minimumFractionDigits:d}));
-  const eur=(c,always=false)=>fmt[always||c%100?1:0].format(c/100);
-  const hits=xs=>xs.filter(x=>x>=target).length;
-  const say=t=>{el('notice').textContent=t};
-  let held=null,target=15000,pace=2,view='start',protect=['sport','travel'],plan,run;
+  const ui = globalThis.KonturInterface;
+  const {parse,series,prompt} = globalThis.CumulusBoards;
+  const sample = globalThis.CumulusSample;
+  const {months} = sample.summary;
+  const latest = months.at(-1);
+  const el = id => document.getElementById(id);
+  const main = el('content'), sheet = el('sheet');
+  const t = (en,de) => ui.language==='en'?en:de;
+  const money = n => new Intl.NumberFormat(KonturLocale,{style:'currency',currency:'EUR'}).format(n/100);
+  const date = (key,short=false) => new Date(key+'-01T12:00Z').toLocaleDateString(KonturLocale,{
+    month: short?'short':'long',year:short?undefined:'numeric',timeZone:'UTC'
+  });
+  const clean = s => String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
+  const category = id => ({
+    takeaway:t('Food delivery','Lieferdienste'), groceries:t('Groceries','Lebensmittel'),
+    coffee:t('Coffee','Cafés'), dining:t('Dining out','Auswärts essen'), sport:t('Sports','Sport'),
+    shopping:'Shopping', bills:t('Bills','Rechnungen'), transit:t('Transit','Nahverkehr'),
+    taxi:t('Taxis','Taxifahrten'), home:t('Housing','Wohnen'), digital:t('Digital services','Digitales'),
+    travel:t('Travel','Reisen'), other:t('Other','Sonstiges')
+  })[id];
+  const metric = key => ({spending:t('Spending','Ausgaben'),margin:t('After expenses','Nach Ausgaben'),
+    income:t('Income','Einnahmen')})[key];
+  const views = () => ({start:t('Home','Start'),agent:t('Agents','Agenten'),plans:'Boards',
+    month:t('Month','Monat'),design:'Design'});
+  const notice = message => {el('notice').textContent=message};
+  let view='start',selected=months.length-1,progress=false,income=false,reply='',preview=null;
+  let boardIndex=0;
+  // Only transient state. Reloading clears all imported content.
+  const imports=[];
+  const dashboard = () => boardIndex ? imports[boardIndex-1] : sample[ui.language];
+  const getBoards = () => [sample[ui.language],...imports];
   const art={
     start:'M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10',
     month:'M5 21V4c5-5 9 4 16 0v10c-7 4-11-5-16 0',
@@ -42,173 +60,231 @@ var ktUIText=globalThis.KonturText || String;
   };
   const icon=k=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+art[k]+'"/></svg>';
   const btn=(action,body,cls='btn')=>'<button class="'+cls+'" data-act="'+action+'">'+body+'</button>';
-  const heading=(name,extra='')=>ktUIText('<div class="heading"><div><div class="eyebrow">Juni bis November 2026</div><h1>')+name+'</h1></div>'+extra+'</div>';
-  const changeGoal=()=>btn('goal',ktUIText('Ziel ')+eur(target)+icon('pen'));
-  const reset=()=>btn('reset',ktUIText('Beispiel zurücksetzen'),'actionlink');
-  const protectBar=()=>'<div class="fineprint"><div class="inline">'+icon('lock')+ktUIText('<span>Geschützt · ')+(protect.map(k=>byKey(k).label).join(', ')||ktUIText('Keine Auswahl'))+'</span></div>'+btn('protect',icon('plans')+ktUIText('Prioritäten'))+'</div>';
-  const paceBar=()=>'<div class="seg" role="group" aria-label="Intensität">'+[ktUIText('Sanft'),ktUIText('Ausgewogen'),ktUIText('Intensiv')].map((name,i)=>'<button data-act="pace-'+(i+1)+'" aria-pressed="'+(pace===i+1)+'">'+name+'</button>').join('')+'</div>';
-  const row=(k,text,money,cls='')=>btn('category-'+k,'<span class="badge">'+icon(k)+'</span><span><strong>'+byKey(k).label+'</strong><small>'+text+'</small></span><b class="'+cls+'">'+money+'</b>'+icon('more'),'row');
-  function chart(xs,goal,months=names.slice(3)) {
-    const top=Math.max(1,goal,...xs)*1.09;
-    return '<div class="chart">'+xs.map((n,i)=>'<div class="barline"><span class="quiet">'+months[i]+'</span><div class="track" aria-hidden="true"><i class="'+(n<goal?'missed':'')+'" style="width:'+Math.max(0,n/top*100)+'%"></i>'+(goal?'<b style="left:'+100*goal/top+'%"></b>':'')+'</div><span class="amount">'+eur(n,true)+'</span></div>').join('')+'</div>';
+  art.plans='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z';
+  art.month='M3 5h18v16H3zM3 10h18M8 3v4M16 3v4';
+  const actions=(...buttons)=>'<div class="bd-actions">'+buttons.join('')+'</div>';
+  const kicker=()=>`<div class="bd-tag">${t('Fictional household','Beispielhaushalt')} · ${date(months[0].month,true)} – ${date(latest.month,true)} 2026</div>`;
+  const heading=(title,extra='')=>`<div class="bd-head"><div>${kicker()}<h1>${clean(title)}</h1></div>${extra}</div>`;
+  const content=(title,body,wide=false)=>`<section class="card bd-block${wide?' bd-wide':''}"><h2>${title}</h2>${body}</section>`;
+  const disclosure=()=>`<p class="bd-foot">${t('This example runs on your device. It uses fictional records only. Closing or reloading this page clears the dashboards you added.','Dieses Beispiel läuft lokal mit fiktiven Daten. Beim Schließen oder Neuladen der Seite gehen hinzugefügte Dashboards verloren.')}</p>`;
+  const moneyLabel=value=>`<span class="number">${money(value)}</span>`;
+  function breakdown(row,limit=Infinity){
+    const rows=Object.entries(row.spending_by_category_minor).sort((a,b)=>b[1]-a[1]);
+    return rows.slice(0,limit).map(([id,n])=>`<div class="bd-row">
+      <span class="bd-symbol">${icon(id)}</span><span>${category(id)}
+      <span aria-hidden="true" class="bd-track"><span style="width:${100*n/rows[0][1]}%"></span></span></span>
+      <b>${money(n)}</b></div>`).join('');
   }
-  function score(xs,card=true) {
-    return '<section class="'+(card?'side':'')+ktUIText('"><div class="bar"><h3>Rückblick</h3><span class="chip">')+hits(xs)+ktUIText(' von 3 im Ziel</span></div>')+chart(xs,target)+ktUIText('<div class="meta">Simuliert pro Monat<strong class="amount">Ø ')+eur(mean(xs),true)+'</strong></div></section>';
+  function status(point,block){
+    if(point.status==='before_start')return t('Starts ','Ab ')+date(block.start_month);
+    if(point.status==='pending')return t('Provisional','Vorläufig');
+    if(point.status==='missing')return t('No data','Keine Daten');
+    if(point.status==='partial')return t('Partial','Unvollständig');
+    if(point.status==='observed')return t('Recorded','Erfasst');
+    const met=point.status==='met',label=met?t('On target','Ziel erreicht'):t('Missed','Ziel verfehlt');
+    const gap=Math.abs(point.headroom_minor);
+    return gap?label+' · '+money(gap)+(met?t(' to spare',' Spielraum'):t(' off',' Abweichung')):label;
   }
-  function shortcuts(){
-    const actions=[['agent','journal',ktUIText('Agent fragen'),'Agent'],['plans','documents',ktUIText('Pläne vergleichen'),ktUIText('Vergleich')],['mix','coins',ktUIText('Kombination finden'),ktUIText('Kombinieren')]];
-    return '<div class="shortcuts">'+actions.map(([dest,art,full,short])=>btn(dest,'<span data-art="'+art+'"></span><span class="full-label">'+full+'</span><span class="compact-label">'+short+'</span>'+icon('up'),'shortcut')).join('')+'</div>';
+  function meter(block,point){
+    const n=point.actual_minor,limit=block.amount_minor;
+    const max=Math.max(1,n,limit)*1.12;
+    return `<div class="bd-meter" aria-hidden="true"><span style="width:${Math.max(n,0)*100/max}%"></span>
+             <i style="left:${limit*100/max}%"></i></div>`;
   }
-  function limits() {
-    return '<div class="list">'+plan.steps.map(s=>row(s.key,ktUIText('Typisch ')+eur(s.baseline)+' · Limit '+eur(s.cap),'−'+eur(s.reduction),'money')).join('')+'</div>'+
-      (plan.steps.length?'':ktUIText('<p class="caption">Alle veränderbaren Bereiche sind geschützt. Du kannst die Auswahl unter Prioritäten ändern.</p>'));
+  function history(points,b,expanded){
+    return `<details class="bd-history" ${expanded?'open':''}><summary>${t('See all months','Alle Monate anzeigen')}</summary>
+      ${[...points].reverse().map(p=>`<div class="bd-month"><span>${date(p.month)}
+        <small class="${p.status==='missed'?'bd-miss':''}">${status(p,b)}</small></span><b>${money(p.actual_minor)}</b></div>`).join('')}</details>`;
   }
-  function rememberButton(){
-    return held?btn('month',ktUIText('Mein Monat ')+icon('arrow'),'btn main'):
-      plan.steps.length?btn('pin',ktUIText('Für Dezember merken ')+icon('arrow'),'btn main'):btn('protect',ktUIText('Prioritäten ändern'),'btn main');
+  function goalTitle(b){
+    const title=b.kind==='budget'?t('Monthly limit','Monatslimit'):t('Monthly savings goal','Monatliches Sparziel');
+    return title+(b.category?' · '+category(b.category):'');
   }
-  function month() {
-    const top=ktUIText('<div class="heading"><div><div class="eyebrow">Fiktives Monatsende · Dezember 2026</div><h1>Mein Monat</h1></div></div>');
-    if(!held) return top+ktUIText('<div class="panel stack"><p>Halte die Limits fest und vergleiche sie mit den Ausgaben im Beispielmonat. Dein Plan bleibt bis zum Neuladen auch dann erhalten, wenn du weitere Varianten ausprobierst.</p>')+limits()+'<div class="inline">'+rememberButton()+btn('start',ktUIText('Zurück zum Plan'))+'</div></div>';
-    const gap=held.difference-held.target;
-    const lines=held.lines.map(s=>'<div class="body-row"><span><strong>'+byKey(s.key).label+'</strong><small>'+eur(s.spent)+ktUIText(' ausgegeben · Limit ')+eur(s.cap)+'</small></span><b>'+eur(Math.abs(s.spent-s.cap))+(s.spent>s.cap?ktUIText(' darüber'):s.spent===s.cap?ktUIText(' Differenz'):ktUIText(' übrig'))+'</b></div>').join('');
-    return top+ktUIText('<div class="columns"><section><div class="bar"><h2>Festgehaltene Limits</h2></div><div class="list">')+lines+ktUIText('</div><p class="caption note">Das Ergebnis vergleicht die Ausgaben in diesen Bereichen mit den typischen Werten von Juni bis August. Es sagt nichts über den Kontostand aus.</p></section><aside class="card"><h3>Veränderung</h3><strong class="number">')+eur(Math.abs(held.difference),true)+(held.difference<0?ktUIText(' mehr'):ktUIText(' weniger'))+'</strong><p>'+(gap<0?ktUIText('Zum Ziel fehlen ')+eur(-gap)+'.':gap===0?ktUIText('Ziel erreicht.'):eur(gap)+ktUIText(' über dem Ziel.'))+ktUIText('</p><div class="caption meta">Monatsziel<strong>')+eur(held.target)+ktUIText('</strong></div><div class="meta">Geplant<strong>')+eur(held.planned)+'</strong></div></aside></div><div class="fineprint">'+btn('unpin',ktUIText('Beispielplan lösen'),'actionlink')+btn('start',ktUIText('Zurück zum Plan ')+icon('arrow'),'btn main')+'</div>';
+  const tracking = b=>b.kind==='savings'||b.kind==='budget';
+  function block(b,expanded=false){
+    if(b.kind==='note'||b.kind==='action')return content(b.kind==='note'?t('Agent analysis','Analyse des Agenten'):t('Suggested step','Empfehlung'),
+      `<p class="bd-text" dir="auto">${clean(b.text)}</p>`,true);
+    if(b.kind==='breakdown')return content(t('By category','Nach Kategorie')+' · '+date(latest.month),breakdown(latest),true);
+    const points=series(b),point=points.at(-1);
+    const month=`<small>${date(point.month)} · ${status(point,b)}</small>`;
+    if(tracking(b)){
+      const seen=points.filter(p=>p.status==='met'||p.status==='missed');
+      const count=seen.filter(p=>p.status==='met').length;
+      const summary=seen.length?t('Met in '+count+' of '+seen.length+' assessed months',count+' von '+seen.length+' gewerteten Monaten erreicht'):t('No assessed month yet','Noch kein gewerteter Monat');
+      return content(goalTitle(b),month+moneyLabel(point.actual_minor)+
+        `<p>${b.kind==='budget'?t('Limit','Limit'):t('Goal','Ziel')} ${money(b.amount_minor)}</p>`+
+        (point.status==='before_start'?'':meter(b,point))+`<p>${summary}</p>`+history(points,b,expanded));
+    }
+    const max=Math.max(1,...points.map(p=>Math.abs(p.actual_minor)));
+    const chart=points.map(p=>`<span><i style="height:${Math.abs(p.actual_minor)*100/max}%"></i>
+      <small>${date(p.month,true)}</small></span>`).join('');
+    return content(b.category?category(b.category):metric(b.measure),month+moneyLabel(point.actual_minor)+
+      (b.kind==='trend'?`<div class="bd-chart" aria-hidden="true">${chart}</div>`:'')+history(points,b,false));
   }
+  const basis=()=>`<p class="bd-foot">${t('Amounts come from the selected records. November has an unresolved entry and stays provisional. Transfers and pending items are excluded. Income less spending is not a bank balance.','Die Beträge stammen aus den ausgewählten Buchungen. Wegen eines offenen Postens bleibt November vorläufig. Umbuchungen und Vormerkungen zählen separat. Die Differenz ist kein Kontostand.')}</p>`;
   function start(){
-    const diff=plan.planned-target;
-    return ktUIText('<section class="hero"><div class="copy"><div class="eyebrow">Monatliches Sparpotenzial</div><h1>')+eur(plan.planned)+'</h1><p class="fine">'+
-      (diff===0?ktUIText('Genau im Ziel'):eur(Math.abs(diff))+(diff>0?ktUIText(' über Ziel'):ktUIText(' bis zum Ziel')))+'<br>'+plan.steps.length+(plan.steps.length===1?ktUIText(' Bereich'):ktUIText(' Bereiche'))+ktUIText(' · bis ')+pace*15+ktUIText(' %</p><small>Simulation für Juni bis November 2026</small><div class="end">')+rememberButton()+changeGoal()+'</div></div><span data-art="notes"></span></section>'+
-      shortcuts()+ktUIText('<div class="columns"><section><div class="bar"><h2>Monatslimits</h2>')+paceBar()+'</div>'+limits()+'</section>'+score(plan.replay)+'</div>'+
-      protectBar()+'<div class="fineprint">'+btn('method',ktUIText('Wie wird das berechnet?'),'actionlink')+reset()+'</div>';
+    const d=dashboard(), note=d.blocks.find(b=>b.kind==='note'),goals=d.blocks.filter(tracking);
+    const links=[['agent','journal',t('Ask agent','Agent fragen')],['plans','documents','Dashboards'],['month','coins',t('This month','Dieser Monat')]];
+    return `<section class="hero"><div class="copy">
+      <div class="eyebrow">${metric('margin')}</div>
+      <h1>${money(latest.margin_minor)}</h1>
+      <p class="fine">${date(latest.month)}</p><small>${t('Sample data · Provisional','Beispieldaten · Vorläufig')}</small>
+      <div class="end">${btn('agent',icon('agent')+t('Ask agent','Agent fragen'),'btn main')}${btn('month',t('This month','Dieser Monat'))}</div></div>
+      <span data-art="cards"></span></section>
+      <div class="shortcuts">${links.map(([id,image,title])=>btn(id,'<span data-art="'+image+'"></span>'+title+icon('up'),'shortcut')).join('')}</div>
+      <section class="bd-home"><div>
+      <div class="bar"><h2>${t('Latest analysis','Letzte Analyse')}</h2>${btn('plans',t('Open','Öffnen')+icon('up'),'actionlink')}</div>
+      <h3>${clean(d.title)}</h3>
+      ${note?`<p class="bd-text">${clean(note.text)}</p>`:''}
+      ${goals.slice(0,3).map(b=>{const p=series(b).at(-1);return `<div class="bd-line">
+        <b>${goalTitle(b)}</b><span>${money(p.actual_minor)} / ${money(b.amount_minor)}</span></div>
+        ${p.status==='before_start'?'':meter(b,p)}<small>${status(p,b)}</small>`}).join('')}
+      </div>${content(metric('spending')+' · '+date(latest.month),breakdown(latest,4))}</section>
+      ${disclosure()}`;
   }
-  function spend(){
-    const totals=names.map((_,i)=>data.categories.reduce((n,c)=>n+c.net[i],0));
-    return heading(ktUIText('Ausgaben'),btn('protect',icon('plans')+ktUIText('Prioritäten')))+ktUIText('<div class="columns"><section><div class="bar"><h2>Nach Bereich</h2><span class="quiet">Ø pro Monat</span></div><div class="list">')+
-      data.categories.slice().sort((a,b)=>mean(b.net)-mean(a.net)).map(c=>row(c.key,protect.includes(c.key)?ktUIText('Geschützt'):c.eligible?ktUIText('Für Limits verfügbar'):ktUIText('Im Plan unverändert'),eur(mean(c.net),true))).join('')+
-      ktUIText('</div></section><aside class="stack"><div class="side"><div class="bar"><h3>Ausgaben</h3><span class="chip">6 Monate</span></div>')+chart(totals,0,names)+ktUIText('<div class="meta">Pro Monat<strong>')+eur(mean(totals),true)+ktUIText('</strong></div></div><p class="note">Ausgaben nach Erstattungen. Wähle einen Bereich, um die einzelnen Monate zu vergleichen.</p></aside></div>');
+  function boards(){
+    const d=dashboard(),numbers=d.blocks.filter(tracking),selected=progress&&numbers.length>0;
+    const controls=`<div class="bd-tabs">${['Dashboard',t('Progress','Zielverlauf')].map((s,i)=>
+        `<button data-act="layout-${i}" aria-pressed="${Boolean(i)===Boolean(selected)}">${s}</button>`).join('')}</div>`;
+    return heading(d.title,actions(btn('download',icon('copy')+t('Download JSON','JSON laden')),btn('agent',t('Ask agent','Agent fragen'),'btn main')))+
+      `<div class="bar">${numbers.length?controls:'<span></span>'}
+      ${imports.length?`<label class="bd-select">Board <select id="choose-board">${getBoards().map((d,i)=>`<option value="${i}" ${i===boardIndex?'selected':''}>${clean(d.title)}</option>`).join('')}</select></label>`:''}</div>
+      <div class="bd-layout">${(selected?numbers:d.blocks).map(b=>block(b,selected)).join('')}</div>
+      ${basis()}${disclosure()}${boardIndex?btn('remove',t('Remove this sample board','Dieses Beispiel-Board entfernen'),'actionlink'):''}`;
   }
-  function swaps(){
-    return '<div class="list">'+run.changes.map(s=>row(s.key,ktUIText('Ersatz je ')+eur(s.cost)+' · '+eur(s.count*s.cost)+ktUIText(' im Monat'),s.count+' ×')).join('')+'</div>'+
-      (run.count?ktUIText('<p class="note">Im schwächsten der ersten drei Monate wären ')+eur(run.minimum,true)+ktUIText(' geblieben. Die Ersatzkosten sind abgezogen.</p>'):ktUIText('<p class="note">Keine passende Kombination für diese Prioritäten.</p>'));
+  function month(){
+    const row=months[selected];
+    return heading(date(row.month))+`<div class="bd-strip">${months.map((m,i)=>
+      `<button data-act="date-${i}" aria-pressed="${i===selected}">${date(m.month,true)}<small>2026</small></button>`).join('')}</div>
+      <div class="bd-home">
+      ${content(t('Spending after refunds','Ausgaben nach Erstattungen'),moneyLabel(row.spending_minor)+
+        ['income','margin'].map(key=>`<div class="bd-month"><span>${metric(key)}</span><b>${money(row[key+'_minor'])}</b></div>`).join('')+
+        `<small>${row.pending_or_review_excluded?t('Provisional · One entry to review','Vorläufig · Ein Posten offen'):t('Based on posted entries','Auf Basis gebuchter Umsätze')}</small>`)}
+      <div><h2>${t('By category','Nach Kategorie')}</h2>${breakdown(row)}</div></div>`+basis();
   }
-  function plans(){
-    return heading(ktUIText('Pläne vergleichen'),changeGoal())+ktUIText('<div class="bar"><p class="note">Zwei Wege für dasselbe Ziel. Beide setzen an denselben Ausgaben an. Ihre Effekte lassen sich deshalb nicht addieren.</p>')+paceBar()+ktUIText('</div><div class="pair"><section class="card"><div><h3>Monatslimits</h3><b class="number">')+eur(plan.planned)+ktUIText('</b><small>Geplantes Sparpotenzial pro Monat</small></div>')+
-      limits()+score(plan.replay,false)+ktUIText('</section><section class="card"><div><h3>Gewohnheiten</h3><b class="number">')+run.count+ktUIText(' Wechsel</b><small>Pro Monat, höchstens zehn</small></div>')+
-      swaps()+score(run.net,false)+'</section></div>'+protectBar()+'<div class="fineprint">'+btn('method',ktUIText('Wie wird das berechnet?'),'actionlink')+btn('agent',ktUIText('Agent fragen ')+icon('arrow'),'btn main')+'</div>';
+  function agent(){
+    const t1=t('Where could I save?','Wo könnte ich sparen?');
+    return heading(t('Start with a question','Stell eine Frage'))+
+      `<div class="bd-layout">
+      ${content(t1,`<p>${t('Take a reviewed summary to ChatGPT or another agent. Try it with six fictional months and a question about delivery costs.','Nimm eine geprüfte Zusammenfassung mit zu ChatGPT oder einem anderen Agenten. Teste es mit sechs Beispielmonaten und einer Frage zu Lieferdiensten.')}</p>
+         <label class="bd-check"><input id="include-income" type="checkbox" ${income?'checked':''}>${t('Include income','Einnahmen einbeziehen')}</label>
+         ${actions(btn('review',icon('copy')+t('Review before copying','Vor dem Kopieren prüfen'),'btn main'))}`)}
+      ${content(t('Bring back a dashboard','Antwort als Dashboard'),`<p>${t('Try a sample reply, or paste just the JSON from your chat. Use fictional data only.','Probiere eine Beispielantwort aus oder füge nur den JSON-Teil aus dem Chat ein. Nutze ausschließlich fiktive Daten.')}</p>
+         <label class="bd-input">${t('Dashboard JSON','Dashboard-JSON')}<textarea id="reply" rows="5" spellcheck="false" maxlength="20480" autocorrect="off" placeholder="{ … }"></textarea></label>
+         <p id="error" role="alert"></p>${actions(btn('sample',t('Try a reply','Beispielantwort'),'btn main'),btn('preview',t('Preview JSON','JSON prüfen')))}`)}
+      </div>${disclosure()}
+      <details class="bd-history"><summary>${t('Connect a local agent on Mac','Lokalen Agenten am Mac verbinden')}</summary>
+      <p>${t('In the Mac app open Your data and choose Agents. Add Cumulus Workspace to a compatible desktop client or choose Local MCP. Use the menu bar to enable only the summaries you need. Saving dashboards is a separate permission.','Öffne in der Mac-App Eigene Daten und dann Agenten. Richte Cumulus Workspace in einem kompatiblen Desktop-Client ein oder wähle Lokales MCP. Gib über die Menüleiste nur die gewünschten Auswertungen frei. Zum Speichern von Dashboards ist eine eigene Freigabe nötig.')}</p></details>`;
   }
-  function mix(){
-    return heading(ktUIText('Kombination finden'),changeGoal())+'<div class="columns"><section><div class="bar"><h2>'+run.count+ktUIText(' Wechsel pro Monat</h2></div>')+swaps()+'<div class="end">'+btn('plans',ktUIText('Beide Pläne vergleichen ')+icon('arrow'),'btn main')+'</div></section>'+score(run.net)+ktUIText('</div><div class="fineprint"><p class="note">Wie viele Bestellungen, Fahrten oder Restaurantbesuche möchtest du höchstens ersetzen? Die Ersatzkosten werden pro Wechsel berechnet.</p>')+
-      btn('options',ktUIText('Ersatzkosten ändern'))+'</div>'+protectBar();
-  }
-  function brief() {
-    const result=xs=>xs.map(x=>eur(x,true)).join(' / ')+' (Ø '+eur(mean(xs),true)+ktUIText(', Ziel ')+hits(xs)+ktUIText(' von 3 Mal erreicht)');
-    return [ktUIText('Fiktive Monatsdaten aus Cumulus. Mein Ziel ist, ')+eur(target)+ktUIText(' im Monat zu sparen.'),
-      ktUIText('Geschützt bleiben ')+(protect.map(k=>byKey(k).label).join(', ')||ktUIText('keine Bereiche'))+'.',
-      ktUIText('Für die folgenden Alternativen wurden Juni bis August 2026 zur Auswahl verwendet und September bis November getrennt simuliert.'),
-      ktUIText('A · Monatslimits. ')+(plan.steps.map(s=>byKey(s.key).label+' '+eur(s.cap)).join(', ')||ktUIText('Kein Limit'))+ktUIText('. Ergebnis ')+result(plan.replay)+'.',
-      ktUIText('B · Je Monat ersetzen. ')+(run.changes.map(s=>s.count+' × '+byKey(s.key).label+ktUIText(' durch eine Alternative für je ')+eur(s.cost)).join(', ')||ktUIText('Keine Wechsel'))+ktUIText('. Ergebnis ')+result(run.net)+'.',
-      ktUIText('Vergleiche beide Wege, ohne ihre Effekte zu addieren. Welche Annahme macht den größten Unterschied? Schlage ein kleines Experiment für die kommende Woche vor, das meine Prioritäten wahrt. Trenne Schätzung und gesicherte Beobachtung.')].join('\n\n');
-  }
-  function agent() {
-    return heading(ktUIText('Agent fragen'),changeGoal())+ktUIText('<div class="columns"><div class="stack"><label for="brief">Dein Auftrag mit den aktuellen Beispielwerten</label><textarea readonly id="brief" spellcheck="false"></textarea><div class="inline">')+btn('copy',icon('copy')+ktUIText('Auftrag kopieren'),'btn main')+ktUIText('<span id="copyResult" role="status"></span></div></div><aside class="side stack"><h3>Was wird geteilt?</h3><p class="note">Der Auftrag enthält dein Ziel, die Bereiche und die simulierten Ergebnisse. Du entscheidest, ob du ihn in einen Chat einfügst.</p><p class="note">Diese Vorschau bleibt offline. Für den direkten Lesezugriff auf eigene Daten gibt es die lokale Mac-App mit MCP.</p>')+btn('plans',ktUIText('Pläne ansehen ')+icon('arrow'))+'</aside></div>';
-  }
-  const options=data.options.map(x=>({...x}));
-  function modal(title,html) {
+  function dialog(title,body){
     el('sheetTitle').textContent=title;
-    el('sheetBody').innerHTML=html;
+    el('sheetBody').innerHTML=body;
     sheet.showModal();
     sheet.scrollTop=0;
   }
-  function openItem(k) {
-    const c=byKey(k),s=plan.steps.find(s=>s.key===k);
-    modal(c.label,ktUIText('<div class="meta">Ø pro Monat<strong>')+eur(mean(c.net),true)+'</strong></div>'+
-      chart(c.net,0,names)+(s?ktUIText('<p>Monatslimit ')+eur(s.cap)+ktUIText(' bei bisher ')+eur(s.baseline)+'. '+c.hint+'.</p>':'')+
-      (c.eligible||protect.includes(k)?btn('toggle-'+k,protect.includes(k)?ktUIText('Schutz aufheben'):ktUIText('Bereich schützen')):ktUIText('<p class="note">Dieser Bereich bleibt bei der Berechnung unverändert.</p>')));
+  function inspect(raw){
+    let draft;
+    try{draft=parse(raw)}catch{
+      el('error').textContent=t('Use a new EUR dashboard with up to 12 valid blocks. Check the ID, categories and dates.','Nutze ein neues EUR-Dashboard mit bis zu 12 gültigen Blöcken. Prüfe Kennung, Kategorien und Daten.');
+      el('reply').focus();return;
+    }
+    preview=draft;
+    dialog(t('Review the reply','Antwort prüfen'),
+      `<div class="bd-preview"><h3>${clean(draft.title)}</h3>
+      <p>${t('Read suggestions critically. This example calculates the figures. Saving adds a separate temporary copy in this tab.','Prüfe Empfehlungen kritisch. Die Beträge berechnet die Beispiel-App. Beim Speichern entsteht eine eigene temporäre Kopie in diesem Tab.')}</p>
+      ${draft.blocks.map(b=>block(b)).join('')}${basis()}
+      ${imports.length<11?actions(btn('cancel',t('Cancel','Abbrechen')),btn('save',t('Save in this tab','Im Tab speichern'),'btn main')):t('Remove a temporary board first.','Entferne zuerst ein temporäres Board.')}</div>`);
   }
-  function goal() {
-    modal(ktUIText('Monatsziel'),ktUIText('<label for="target" class="sr">Monatsziel in Euro</label><output class="number" id="amount" for="target">')+eur(target)+'</output><input id="target" type="range" step="10" min="50" max="320" value="'+(target/100)+ktUIText('"><div class="meta"><span>50 €</span><span>320 €</span></div><p class="note" id="estimate"></p>')+btn('saveGoal',ktUIText('Ziel übernehmen'),'btn main'));
-    const change=()=>{
-      const n=el('target').valueAsNumber*100;
-      el('amount').textContent=eur(n);
-      const preview=model.plan(data,n,pace,protect);
-      el('estimate').textContent=ktUIText('Mit deinen aktuellen Prioritäten sind ')+eur(preview.planned)+ktUIText(' im Monat im Modell erreichbar.');
-    };
-    el('target').oninput=change; change();el('target').focus();
-  }
-  function protection() {
-    modal(ktUIText('Prioritäten'),ktUIText('<p class="note">Hier markierte Bereiche bleiben in beiden Plänen unangetastet.</p><div>')+data.categories.filter(c=>c.eligible||['sport','travel'].includes(c.key)).map(c=>
-      '<label class="setting-row">'+c.label+'<input type="checkbox" value="'+c.key+'" '+(protect.includes(c.key)?'checked':'')+'></label>').join('')+'</div>'+btn('saveProtection',ktUIText('Übernehmen'),'btn main'));
-  }
-  function optionsDialog() {
-    modal(ktUIText('Wechsel planen'),ktUIText('<p class="note">Maximale Wechsel pro Monat und die Kosten für jeweils eine Alternative.</p><div class="stack">')+options.map((x,i)=>
-      '<section><h3>'+byKey(x.key).label+ktUIText('</h3><label class="slider-label">Anzahl <output id="n')+i+'">'+x.max+'</output><input type="range" min="0" max="10" value="'+x.max+'" id="max'+i+ktUIText('"></label><label class="slider-label">Pro Ersatz <output id="e')+i+'">'+eur(x.cost)+'</output><input type="range" min="0" max="2500" step="10" value="'+x.cost+'" id="cost'+i+'"></label></section>').join('')+'</div>'+btn('saveOptions',ktUIText('Neu berechnen'),'btn main'));
-    options.forEach((x,i)=>{
-      el('max'+i).oninput=e=>{el('n'+i).textContent=e.target.value};
-      el('cost'+i).oninput=e=>{el('e'+i).textContent=eur(e.target.valueAsNumber)};
-    });
-  }
-  function render(jump=false) {
-    plan=model.plan(data,target,pace,protect);
-    run=model.optimize({...data,options},target,protect);
-    main.innerHTML=({start,month,plans,agent,spend,mix,design:()=>heading(ktUIText('Design'))+'<div id="look"></div>'})[view]();
-    if (view==='design') window.KonturDesign.mount(el('look'));
-    if (view==='agent') el('brief').value=brief();
+  function close(){ sheet.close();preview=null;el('sheetBody').replaceChildren(); }
+  function render(jump){
+    const labels=views();
+    const nav=Object.keys(labels).filter(name=>name!=='design');
+    el('nav').innerHTML=nav.map(k=>btn(k,icon(k)+labels[k],'')).join('');
+    for(const node of document.querySelectorAll('header [data-act]')){
+      if(node.dataset.act===view)node.setAttribute('aria-current','page');
+      else node.removeAttribute('aria-current');
+    }
+    document.title='Cumulus · '+labels[view]+t(' · Sample data',' · Beispieldaten');
+    main.innerHTML=({start,agent,plans:boards,month,design:()=>heading(t('Appearance','Darstellung'))+'<div id="look"></div>'})[view]();
     main.querySelectorAll('[data-art]').forEach(n=>n.replaceWith(window.konturDrawing(n.dataset.art)));
-    const active=view==='mix'?'plans':view;
-    doc.title='Cumulus · '+views[active]+ktUIText(' · Beispieldaten');
-    doc.querySelectorAll('header [data-act]').forEach(b=>{if (b.dataset.act===active) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current')});
-    if(jump) { main.focus({preventScroll:true}); window.scrollTo(0,0) }
+    if(view==='agent')el('reply').value=reply;
+    if(view==='design')globalThis.KonturDesign.mount(el('look'));
+    if(jump){main.focus({preventScroll:true});window.scrollTo(0,0)}
   }
-  function commit() {
-    sheet.close();render();
-    say(ktUIText('Neuer Plan für ')+eur(target)+ktUIText(' mit ')+eur(plan.planned)+ktUIText(' Potenzial.'));
+  function go(next){view=next;render(true);}
+  function choose(action,kind){
+    const n=Number(action.split('-')[1]);
+    if(kind==='date')selected=n;else progress=n===1;
+    render(false);
+    main.querySelector('[data-act="'+action+'"]')?.focus({preventScroll:true});
   }
-  function method(){
-    modal(ktUIText('So rechnet Cumulus'),ktUIText('<p>Für die Monatslimits wird der mittlere der drei Monatswerte von Juni bis August verwendet. Je nach Intensität sinkt er um bis zu 15, 30 oder 45 Prozent, abgerundet auf ganze Euro.</p><p>Der zweite Plan sucht möglichst wenige Wechsel, die das Ziel in jedem dieser drei Monate erreichen. Für eine ausgefallene Ausgabe gilt der durchschnittliche Kaufpreis abzüglich der Ersatzkosten.</p><p>Der Rückblick spielt die Pläne für September bis November durch. Die Linie zeigt dein Ziel. Bei den Limits zählt nur der Anteil über dem Limit, höchstens der gewählte Prozentsatz. Die Simulation ist keine Zusage.</p>')+btn('done',ktUIText('Verstanden'),'btn main'));
-  }
-  el('home').onclick=()=>{view='start';render(true)};
-  function translateDemo(){
-    names=['Jun','Jul','Aug','Sep',ktUIText('Okt'),'Nov'];
-    views={start:ktUIText('Start'),month:ktUIText('Monat'),spend:ktUIText('Ausgaben'),plans:ktUIText('Szenarien'),agent:ktUIText('Agenten'),design:ktUIText('Design')};
-    fmt=[0,2].map(d=>new Intl.NumberFormat((globalThis.KonturLocale||'de-DE'),{style:'currency',currency:'EUR',maximumFractionDigits:d,minimumFractionDigits:d}));
-    data.categories.forEach((c,i)=>{c.label=ktUIText(original.categories[i].label);c.hint=ktUIText(original.categories[i].hint)});
-    el('nav').innerHTML=Object.entries(views).filter(([id])=>id!=='design').map(([id,title])=>btn(id,icon(id)+title,'')).join('');
-  }
-  translateDemo();
-  globalThis.KonturInterface?.connect(()=>!sheet.open,()=>{translateDemo();render()});
-  el('settings').innerHTML=icon('design');el('settings').dataset.act='design';
-  el('close').innerHTML=icon('close');el('close').onclick=()=>sheet.close();
-  doc.addEventListener('click',async e=>{
-    const a=e.target.closest('button[data-act]')?.dataset.act;
-    if (!a) return;
-    if (Object.hasOwn(views,a)||a==='mix') {view=a;render(true);return}
-    if (a.startsWith('pace-')) {
-      pace=Number(a.slice(5));render();
-      main.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
-      say(ktUIText('Geplantes Sparpotenzial ')+eur(plan.planned));return;
-    }
-    if (a.startsWith('category-')) return openItem(a.slice(9));
-    if (a.startsWith('toggle-')) {
-      const k=a.slice(7);protect=protect.includes(k)?protect.filter(x=>x!==k):[...protect,k];commit();return;
-    }
-    switch(a){
-      case 'done':return sheet.close();
-      case 'method':return method();
-      case 'goal':return goal();
-      case 'protect':return protection();
-      case 'options':return optionsDialog();
-      case 'saveOptions':options.forEach((x,i)=>{x.max=el('max'+i).valueAsNumber;x.cost=el('cost'+i).valueAsNumber});return commit();
-      case 'saveGoal': target=el('target').valueAsNumber*100;return commit();
-      case 'saveProtection':protect=Array.from(sheet.querySelectorAll('input:checked'),n=>n.value);return commit();
-      case 'pin':held=model.remember(data,plan,target);view='month';return render(true);
-      case 'unpin':held=null;view='start';return render(true);
-      case 'reset':held=null;target=15000;pace=2;protect=['sport','travel'];options.forEach((x,i)=>Object.assign(x,data.options[i]));view='start';return render(true);
-      case 'copy':{
-        const field=el('brief'),label=el('copyResult');
-        try{await navigator.clipboard.writeText(field.value);label.textContent=ktUIText('Kopiert.')}
-        catch{field.focus();field.select();label.textContent=ktUIText('Text ausgewählt. Jetzt kopieren.')}
+  async function copy(){
+    const field=el('brief');
+    try{
+      await navigator.clipboard.writeText(field.value);
+      if(sheet.open && el('copied'))el('copied').textContent=t('Copied. Paste into the chat you trust.','Kopiert. Füge den Text im Chat deines Vertrauens ein.');
+    }catch{
+      if(sheet.open && el('copied')){
+        field.focus();field.select();
+        el('copied').textContent=t('Text selected. Copy it now.','Text ausgewählt. Jetzt kopieren.');
       }
     }
+  }
+  function download(){
+    const a=document.createElement('a');
+    const url=URL.createObjectURL(new Blob([JSON.stringify(dashboard())],{type:'application/json'}));
+    a.href=url;
+    a.download='Cumulus-'+dashboard().id+'.json';
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+  ui.connect(()=>!sheet.open,()=>render(false));
+  el('home').addEventListener('click',()=>go('start'));
+  el('settings').innerHTML=icon('design');
+  el('settings').dataset.act='design';
+  el('close').innerHTML=icon('close');
+  el('close').addEventListener('click',close);
+  sheet.addEventListener('cancel',e=>{e.preventDefault();close()});
+  document.addEventListener('input',e=>{
+    if(e.target.id==='reply'){reply=e.target.value;el('error').textContent=''}
+    if(e.target.id==='include-income')income=e.target.checked;
   });
-  render();
+  document.addEventListener('change',e=>{
+    if(e.target.id==='choose-board'){
+      boardIndex=Number(e.target.value);progress=false;
+      render(false);el('choose-board').focus();
+    }
+  });
+  document.addEventListener('click',e=>{
+    const action=e.target.closest('button[data-act]')?.dataset.act;
+    if(!action)return;
+    if(Object.hasOwn(views(),action))return go(action);
+    if(/^date-[0-5]$/.test(action))return choose(action,'date');
+    if(/^layout-[01]$/.test(action))return choose(action,'layout');
+    switch(action){
+    case 'review':
+      dialog(t('What you share','Das gibst du weiter'),
+        `<p>${t('The text below contains fictional monthly totals. Your AI provider can retain what you send.','Der folgende Text enthält fiktive Monatssummen. Dein KI-Anbieter kann gesendete Inhalte speichern.')}</p>
+        <textarea readonly id="brief" rows="12" aria-label="${t('Question and summary','Frage und Auswertung')}"></textarea>
+        ${actions(btn('copy',icon('copy')+t('Copy question and summary','Frage und Auswertung kopieren'),'btn main'))}<p role="status" id="copied"></p>`);
+      el('brief').value=prompt(ui.language,income);return;
+    case 'copy':return copy();
+    case 'sample':return inspect(JSON.stringify(sample[ui.language]));
+    case 'preview':return inspect(reply);
+    case 'save':
+      if(!preview || imports.length>=11)return;
+      imports.push(preview);boardIndex=imports.length;reply='';progress=false;
+      close();go('plans');notice(t('Saved in this tab.','Im Tab gespeichert.'));return;
+    case 'remove':
+      if(!boardIndex)return;
+      dialog(t('Remove this dashboard?','Dashboard entfernen?'),
+        `<p>${clean(dashboard().title)}</p>`+actions(btn('cancel',t('Cancel','Abbrechen')),btn('confirm',t('Remove','Entfernen'),'btn main')));return;
+    case 'confirm':
+      if(!boardIndex || view!=='plans')return;
+      imports.splice(boardIndex-1,1);boardIndex=0;progress=false;close();go('plans');return;
+    case 'download':return download();
+    case 'cancel':return close();
+    }
+  });
+  render(false);
 })();
