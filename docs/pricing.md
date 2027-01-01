@@ -2,6 +2,17 @@
 
 Cumulus is free to use on-device and with your own server. The proposed managed price is **€2.99 per month including applicable tax**. There is no active sale. The iPhone purchase flow accepts a monthly EUR product up to €5. Optional AI tools and commercial bank connections aren't included.
 
+## Compare Cumulus Cloud options offline
+
+The [worksheet](../operator/planner/) uses the same assumptions and formulas as `npm run hosting`. Open the generated file locally and switch between English and German. Try different subscriber counts, backup sizes and support costs. No installation, account, API key or connection to a billing provider is required to use the file.
+
+```sh
+node operator/planner/build.mjs --write ../Cumulus-Cloud.html
+node operator/planner/build.mjs --check ../Cumulus-Cloud.html
+```
+
+The builder needs Node 22.15 or later and refuses to overwrite an existing file. Changes stay in the current page. The estimate pauses if bank connections lack a price, backups are disabled or the modeled tier is out of capacity.
+
 ## A checkable estimate
 
 ```sh

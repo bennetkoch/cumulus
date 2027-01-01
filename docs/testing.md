@@ -22,6 +22,10 @@ python3 scripts/check-docs.py
 
 These cover catalog consistency, self-hosted and managed policies in local Postgres WASM, installer behavior, pricing, mocked receipt and gateway boundaries, journal parsing, export adapters, generated files and links. npm and Deno need the package registry on first use. The tests don't authenticate to a production tenant.
 
+### Offline hosting worksheet
+
+Use the [pricing instructions](pricing.md) to create the file. With Playwright installed, run `node tests/browser/planner.cjs chromium ../Cumulus-Cloud.html` and repeat with `webkit`. The test first compares the entire file to the build from the current source, then checks the rendered results against the command-line formulas, including the gross price ceiling, missing quotes, limits, language changes and reset. Set `CUMULUS_AXE=1` with axe-core installed for the Chromium accessibility checks.
+
 ### Swift on Linux
 
 After the Node install, `python3 tests/portable/check.py` builds an isolated test package from the [shared sources](../app/Sources/KonturCore/). The [Linux instructions](../tests/portable/) explain dependency pins and platform differences. Use `--services` for both Swift sync tests on the local backend described below. `--services --move /path/to/deno-cache` also runs the transfer through the managed gateway with an already warmed dependency cache. Keep the existing Xcode and native Apple checks.

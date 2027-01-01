@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{HASH}}'; style-src 'sha256-{{STYLE}}'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Cumulus Cloud · Hosting costs</title>
+<link rel="icon" href="{{MARK}}">
+<style>{{CSS}}</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="{{MARK}}" width="44" height="44" alt="">Cumulus Cloud</div>
+  <nav aria-label="Language / Sprache">
+    <button lang="en" aria-label="EN · English" data-lang="en" aria-pressed="true">EN</button>
+    <button lang="de" aria-label="DE · Deutsch" data-lang="de" aria-pressed="false">DE</button>
+  </nav>
+</header>
+<noscript>Open this file locally with JavaScript enabled. <span lang="de">Öffne die Datei lokal mit aktiviertem JavaScript.</span></noscript>
+<main>
+  <section class="intro">
+    <p class="kicker" data-text="kicker"></p>
+    <h1 data-text="title"></h1>
+    <p data-text="about"></p>
+  </section>
+  <div class="result" aria-live="polite" aria-atomic="true">
+    <div><h2 data-text="balance"></h2><strong id="balance"></strong><small id="headnote"></small></div>
+    <div><h2 data-text="floor"></h2><strong id="floor"></strong><small id="floor-note"></small></div>
+    <div><h2 data-text="target"></h2><strong id="target"></strong><small id="target-note"></small></div>
+  </div>
+  <div class="workspace">
+    <form id="parameters" autocomplete="off" novalidate>
+      <div class="topline"><h2 data-text="parameters"></h2><button class="plain" id="reset" type="button" data-text="reset"></button></div>
+      <div class="fields">
+        <label><span data-text="channel"></span><select id="channel">
+          <option value="apple" data-text="apple"></option>
+          <option value="reduced" data-text="reduced"></option>
+          <option value="web" data-text="web"></option>
+        </select></label>
+        <label><span data-text="plan"></span><select id="plan"><option value="pro">Supabase Pro</option><option value="free">Supabase Free</option></select></label>
+      </div>
+      <div id="primary" class="fields"></div>
+      <div id="extra"></div>
+      <p class="note" data-text="noInfo"></p>
+    </form>
+    <div class="story">
+      <p role="alert" id="alert" hidden></p>
+      <div id="output">
+        <h2 data-text="outlook"></h2>
+        <p id="verdict"></p>
+        <div class="chart">
+          <table><caption data-text="table"></caption>
+            <thead><tr><th scope="col" data-text="count"></th><th scope="col" data-text="threshold"></th><th scope="col" data-text="net"></th></tr></thead>
+            <tbody id="compare"></tbody>
+          </table>
+        </div>
+        <p class="note" data-text="limits"></p>
+        <h2 data-text="channels"></h2>
+        <dl id="comparison"></dl>
+        <p class="note" data-text="eligibility"></p>
+        <h2 data-text="ledger"></h2>
+        <dl id="items"></dl>
+        <h2 data-text="volume"></h2>
+        <dl id="capacity"></dl>
+        <p class="note" data-text="costNote"></p>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>
+  <h2 data-text="links"></h2>
+  <p data-text="caveat"></p>
+  <div class="links">
+    <a href="https://github.com/bennetkoch/cumulus/blob/main/docs/pricing.md" data-text="model"></a>
+    <a href="https://supabase.com/pricing">Supabase</a>
+    <a href="https://resend.com/pricing">Resend</a>
+    <a href="https://developer.apple.com/app-store/subscriptions/">App Store</a>
+    <a href="https://developer.apple.com/app-store/small-business-program/">Small Business Program</a>
+    <a href="https://stripe.com/de/pricing">Stripe</a>
+    <a href="https://enablebanking.com/docs/faq/">Enable Banking</a>
+  </div>
+  <details><summary data-text="font"></summary><pre>{{LICENSE}}</pre></details>
+</footer>
+<script>{{JS}}</script>
+</body>
+</html>
