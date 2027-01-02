@@ -131,10 +131,13 @@ async function mcp(request,env){
  guard(rpc.jsonrpc==='2.0'&&typeof rpc.method==='string'&&(rpc.id==null||typeof rpc.id==='string'||Number.isSafeInteger(rpc.id)))
  const message={jsonrpc:'2.0',id:rpc.id??null}
  if(rpc.id==null)return new Response(null,{status:202,headers})
+ const meta=rpc.params?._meta,ns='io.modelcontextprotocol/'
+ const modern=meta?.[ns+'protocolVersion']==='2026-07-28'
+ const serverInfo={name:'Kontur',version:'0.4.0'}
  let result
  switch(rpc.method){
   case 'server/discover':result={supportedVersions:['2026-07-28'],capabilities:{tools:{}}};break
-  case 'initialize':result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25','2026-07-28'].includes(rpc.params?.protocolVersion)?rpc.params.protocolVersion:'2026-07-28',capabilities:{tools:{}},serverInfo:{name:'Kontur',version:'0.4.0'}};break
+  case 'initialize':result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25','2026-07-28'].includes(rpc.params?.protocolVersion)?rpc.params.protocolVersion:'2026-07-28',capabilities:{tools:{}},serverInfo};break
   case 'ping':result={};break
   // Sites refreshes tool discovery at deployment, independent of the current profile.
   // Each call still rechecks the owner's grant. No access is activated by discovery.
@@ -144,6 +147,13 @@ async function mcp(request,env){
    catch(e){result={isError:true,content:[{type:'text',text:e?.message==="snapshot_changed"?"Datenstand geändert. Bitte bei Seite eins beginnen.":toolNames.includes(rpc.params?.name)?"Dieses Werkzeug benötigt ein aktives ChatGPT-Profil in Kontur. Bitte dessen Freigaben und Eingaben prüfen.":"Privater Abruf nicht bestätigt. Anmeldung, Freigabe und Eingabe prüfen."}]}}
    break
   default:return reply({...message,error:{code:-32601,message:'Unknown method'}})
+ }
+ if(modern){
+  result={...result,resultType:'complete',_meta:{[ns+'serverInfo']:serverInfo}}
+  if(rpc.method==='server/discover'||rpc.method==='tools/list'){
+   result.ttlMs=0
+   result.cacheScope='private'
+  }
  }
  return reply({...message,result})
 }

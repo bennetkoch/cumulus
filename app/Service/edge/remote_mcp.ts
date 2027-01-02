@@ -129,7 +129,10 @@ export async function remoteMcp(req: Request, invoke: Read): Promise<Response> {
   }
   const reply = (result: Dict) => respond(200, {
     jsonrpc: "2.0", id,
-    result: current ? { ...result, resultType: "complete", _meta: { [metadata + "serverInfo"]: serverInfo } } : result,
+    result: current ? {
+      ...result, resultType: "complete", _meta: { [metadata + "serverInfo"]: serverInfo },
+      ...(method === "server/discover" || method === "tools/list" ? { ttlMs: 0, cacheScope: "private" } : {}),
+    } : result,
   });
   const unknownMethod = () => error(-32601, "Method not found", current ? 404 : 200);
   const listed = async () => {

@@ -68,6 +68,8 @@ For a first try, use the preview and paste steps above. It works without a tunne
 
 ### Local desktop plugin
 
+Use Mac 0.7.1 or later. If a previous Cumulus plugin is installed, close the current grant and update the app at the same path. Run **Install plugin** again so the client gets the new copy. Restart the client and open a fresh chat. If an old copy still reports a missing `ttlMs`, remove that Cumulus plugin in the client and install it again.
+
 For ChatGPT Desktop and Codex versions that support local plugins, try the **Cumulus Workspace** plugin. You don't need an OpenAI Platform tunnel key for this route. Check your client's local plugin support and your AI plan. A successful local installation does not guarantee that a specific account or chat has access.
 
 1. Keep the signed app in a stable location. In your personal Mac workspace, choose **Agents → Desktop plugin**. Check the box and select **Install plugin**. This registers the bundled local source in your default profile using the signed desktop CLI. It installs no banking session.
@@ -110,8 +112,14 @@ A positive `headroom_minor` is good for either goal. The app subtracts spending 
 ```sh
 binary="$(swift build --package-path app --show-bin-path)/Kontur"
 node tests/integration/mcp.mjs "$binary"
+# Optional on Mac with a compatible ChatGPT desktop app
+node tests/integration/desktop.mjs "$binary"
+# On a logged-in Mac with a trusted, complete app bundle, also verify the plugin
+node tests/integration/desktop.mjs /Applications/Cumulus.app/Contents/MacOS/Kontur --locked-plugin
 # Optional on Mac with the pinned, separately obtained official executable
 node tests/integration/chatgpt.mjs "$binary" /path/to/tunnel-client
 ```
 
-The optional test runs the real helper with an ephemeral loopback control plane and a synthetic credential. It checks startup, readiness, tools, storage in sample memory, stale and malformed writes, compatibility and shutdown. It never signs in to ChatGPT. For responsible disclosure see [SECURITY.md](../SECURITY.md).
+The desktop check uses an isolated profile, the signed desktop runtime and the fictional household. It checks discovery, reads six months and updates English and German dashboards. It rejects stale edits. It sends no prompt to a model. The optional plugin check installs Cumulus Workspace in a separate temporary profile. Leave its menu item closed. It checks all eleven tools deny access until the owner grants it. The temporary profile is removed on exit.
+
+The tunnel check runs the real helper with an ephemeral loopback control plane and a synthetic credential. It checks startup, readiness, tools, storage in sample memory, stale and malformed writes, compatibility and shutdown. It never signs in to ChatGPT. For responsible disclosure see [SECURITY.md](../SECURITY.md).

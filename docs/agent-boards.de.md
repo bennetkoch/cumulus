@@ -27,6 +27,8 @@ Für den Weg über die Zwischenablage brauchst du keinen Tunnel. Bei einer Antwo
 
 ### Lokales Desktop-Plugin
 
+Installiere auf dem Mac mindestens Version 0.7.1. Hattest du das Plugin schon eingerichtet? Beende die Freigabe und ersetze die App am selben Speicherort. Klicke erneut auf **Plugin installieren**. Starte deinen Client neu und öffne einen neuen Chat. Meldet eine ältere Kopie weiter ein fehlendes Feld `ttlMs`, entferne das betreffende Cumulus-Plugin im Client und installiere es erneut.
+
 Wenn deine Version von ChatGPT Desktop oder Codex lokale Plugins unterstützt, kannst du **Cumulus Workspace** direkt auf dem Mac einrichten. Für diesen Weg brauchst du keinen Tunnel-Schlüssel. Die Installation allein sagt noch nichts darüber aus, ob dein Konto oder ein bestimmter Chat lokale Plugins verwenden kann.
 
 1. Lass die signierte App an ihrem festen Speicherort. Öffne im persönlichen Bereich **Agenten → Desktop-Plugin**. Bestätige die Einrichtung im Standardprofil und wähle **Plugin installieren**. Cumulus registriert seine lokale Quelle über die signierte Desktop-CLI. Eine Bankverbindung wird dabei nicht eingerichtet.
@@ -35,6 +37,16 @@ Wenn deine Version von ChatGPT Desktop oder Codex lokale Plugins unterstützt, k
 4. Lass den Agenten die gespeicherte Version zur Kontrolle erneut lesen. Öffne **Boards** in Cumulus. Für die Anzeige auf dem iPhone prüfe den Abgleich auf beiden Geräten.
 
 Zum Entfernen beendest du zuerst die Freigabe. Deinstalliere **Cumulus Workspace** im Client oder nutze im selben Profil `codex plugin remove cumulus-workspace@kontur-local`. Deine Dashboards und das ältere Plugin bleiben erhalten. Nur wenn du beide Plugins entfernt hast, kannst du die lokale Quelle mit `codex plugin marketplace remove kontur-local` löschen. Starte den Client neu. Installiere das Plugin nach einem App-Update erneut, um seine eigene Programmversion zu aktualisieren.
+
+#### Verbindung offline testen
+
+Mit der passenden ChatGPT-Desktop-App und einer geprüften Cumulus-Installation kannst du im Quellverzeichnis die Verbindung testen. Der erste Aufruf nutzt Beispieldaten. Der zweite installiert das Plugin in einem temporären Profil und prüft, dass alle elf Werkzeuge gesperrt bleiben. Lass das zusätzliche Menü dabei geschlossen. Beide Tests verwenden eine Netzwerksperre und senden keine Nachricht an ein Modell.
+
+```sh
+binary=/Applications/Cumulus.app/Contents/MacOS/Kontur
+node tests/integration/desktop.mjs "$binary"
+node tests/integration/desktop.mjs "$binary" --locked-plugin
+```
 
 ### Privater ChatGPT-Tunnel
 

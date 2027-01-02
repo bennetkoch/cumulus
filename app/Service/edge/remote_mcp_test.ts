@@ -83,7 +83,12 @@ Deno.test("HTTP MCP discovery and current requests use per-request version, head
   assert.ok(info.supportedVersions.includes(current));
   assert.deepEqual(info.capabilities, { tools: {} });
   const tools = await test(rpc("tools/list", { _meta: meta }), { ...version, "mcp-method": "tools/list" });
-  assert.deepEqual((await tools.json()).result.tools, listData.tools);
+  const listing = (await tools.json()).result;
+  assert.deepEqual(listing.tools, listData.tools);
+  for (const result of [info, listing]) {
+    assert.equal(result.ttlMs, 0);
+    assert.equal(result.cacheScope, "private");
+  }
   for (const name of ["get_data_quality", "=?base64?" + btoa("get_data_quality") + "?="]) {
     const args = { currency: "EUR" };
     const result = await test(rpc("tools/call", {
@@ -94,6 +99,8 @@ Deno.test("HTTP MCP discovery and current requests use per-request version, head
     assert.equal(body.id, 0);
     assert.equal(body.result.isError, false);
     assert.equal(body.result.resultType, "complete");
+    assert.equal(body.result.ttlMs, undefined);
+    assert.equal(body.result.cacheScope, undefined);
     assert.deepEqual(body.result.structuredContent, output);
     assert.deepEqual(JSON.parse(body.result.content[0].text), output);
     assert.deepEqual(seen.at(-1), ["get_data_quality", args]);

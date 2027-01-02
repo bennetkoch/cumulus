@@ -24,7 +24,7 @@ Cumulus ist Open Source. Du kannst offline arbeiten oder deinen verschlüsselten
 
 ## So startest du
 
-- **Mac** · [Signierte und von Apple notarisierte ZIP-Datei](https://github.com/bennetkoch/cumulus/releases/latest) für Apple Silicon ab macOS 14 laden. Eine ältere Version beenden, Cumulus.app nach Programme ziehen, öffnen und oben auf DE wechseln. Probiere **Agenten → Beispielantwort ansehen** aus. Bevor du das erste Dashboard speicherst, aktualisiere alle Geräte auf mindestens 0.7.0 und lege eine Sicherung an.
+- **Mac** · [Signierte und von Apple notarisierte ZIP-Datei](https://github.com/bennetkoch/cumulus/releases/latest) für Apple Silicon ab macOS 14 laden. Eine ältere Version beenden, Cumulus.app nach Programme ziehen, öffnen und oben auf DE wechseln. Probiere **Agenten → Beispielantwort ansehen** aus. Nutze für das [Desktop-Plugin](docs/agent-boards.de.md#lokales-desktop-plugin) mindestens Mac 0.7.1. Wähle nach dem Update erneut **Plugin installieren**. Bevor du das erste Dashboard speicherst, aktualisiere alle Geräte auf mindestens 0.7.0 und lege eine Sicherung an.
 - **iPhone** · Native App ab iOS 17, derzeit [aus dem Quellcode mit Xcode](docs/development.md#iphone). Buchungen, Monatsansicht, Dashboards, Zielverlauf, Importe und verschlüsselter Abgleich sind enthalten. Noch kein öffentlicher TestFlight- oder App-Store-Download. Auf dem iPhone prüfst du eine Frage vor dem Teilen. Der MCP-Prozess läuft auf dem Mac.
 - **Andere Systeme** · Den [Offline-Reader](journal/Cumulus-Reader.html) und die [Beispieldaten](journal/example.json) herunterladen. Öffne die HTML-Datei und wähle die JSON-Datei. Kompatible Finanze- und Open-Banking-Rails-Exporte lassen sich lokal prüfen. Das ist keine Live-Verbindung zur Bank.
 

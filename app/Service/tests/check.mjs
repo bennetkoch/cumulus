@@ -53,6 +53,16 @@ try{
  const root=await (await site('/')).text()
  need(root.includes('Cumulus')&&!root.includes(token)&&!root.includes(env.PF_OWNER))
  const listing=(await json(site('/mcp',{jsonrpc:'2.0',id:3,method:'tools/list'}))).result
+ need(!('ttlMs' in listing)&&!('cacheScope' in listing))
+ const meta={'io.modelcontextprotocol/protocolVersion':'2026-07-28','io.modelcontextprotocol/clientCapabilities':{}}
+ for(const method of ['server/discover','tools/list','ping']){
+  const current=(await json(site('/mcp',{jsonrpc:'2.0',id:4,method,params:{_meta:meta}}))).result
+  need(current.resultType==='complete'&&current._meta['io.modelcontextprotocol/serverInfo'].name==='Kontur')
+  if(method==='ping')need(!('ttlMs' in current)&&!('cacheScope' in current))
+  else need(current.ttlMs===0&&current.cacheScope==='private')
+  if(method==='tools/list')assert.deepEqual(current.tools,listing.tools)
+ }
+ console.log('PASS · current discovery is private and expires immediately')
  need(listing.tools.length===12&&listing.tools.every(t=>t.annotations.readOnlyHint===true))
  need((await rpc('get_accounts')).isError&&(await rpc('finance_overview')).isError)
  const {key,point,signedWindow}=mock

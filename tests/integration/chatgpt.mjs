@@ -18,6 +18,10 @@ const draft = JSON.parse(readFileSync(new URL("../../api/dashboard.json", import
 const key = "offline-fixture-not-a-runtime-credential";
 const tid = "tunnel_" + "0".repeat(32);
 const call = (name, args = {}) => ["tools/call", { name, arguments: args }];
+const discoveryMeta = {
+  "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+  "io.modelcontextprotocol/clientCapabilities": {},
+};
 const commands = [
   ["initialize", { protocolVersion: "2025-11-25", capabilities: {},
                     clientInfo: { name: "Cumulus local integration fixture", version: "1" } }],
@@ -29,10 +33,8 @@ const commands = [
   call("publish_dashboard", {...draft, title:"Concurrently updated"}),
   call("publish_dashboard", {...draft, blocks: [{kind:"invalid"}]}),
   call("dashboard_progress"),
-  ["server/discover", {_meta: {
-    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-    "io.modelcontextprotocol/clientCapabilities": {},
-  }}],
+  ["server/discover", {_meta: discoveryMeta}],
+  ["tools/list", {_meta: discoveryMeta}],
 ];
 const dir = mkdtempSync("/tmp/cumulus-chat-");
 const result = [];
@@ -125,6 +127,11 @@ try {
   assert(result[7].result?.isError || result[7].error);
   assert(data[8].dashboards.some(b => b.id === draft.id && b.revision === data[4].revision));
   assert(result[9].result.supportedVersions.includes("2026-07-28"));
+  assert.deepEqual(result[10].result.tools, result[2].result.tools);
+  for (const {result: reply} of result.slice(9)) {
+    assert.equal(reply.ttlMs, 0);
+    assert.equal(reply.cacheScope, "private");
+  }
   console.log("PASS local reference tunnel. 11 tools, six months, save, read, reject stale and invalid writes, stop.");
 } finally {
   clearTimeout(deadline);

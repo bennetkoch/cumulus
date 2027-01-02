@@ -26,9 +26,15 @@ final class SharingTests: XCTestCase {
             "io.modelcontextprotocol/clientCapabilities": Payload(),
         ]
         XCTAssertNotNil(try send("tools/list")["error"])
-        let result = try send("server/discover", ["_meta": meta])["result"] as? Payload
-        XCTAssertEqual(result?["resultType"] as? String, "complete")
-        XCTAssertNotNil(try send("tools/list", ["_meta": meta])["result"])
+        for method in ["server/discover", "tools/list"] {
+            let result = try XCTUnwrap(try send(method, ["_meta": meta])["result"] as? Payload)
+            XCTAssertEqual(result["resultType"] as? String, "complete")
+            XCTAssertEqual(result["ttlMs"] as? Int, 0)
+            XCTAssertEqual(result["cacheScope"] as? String, "private")
+        }
+        let pong = try XCTUnwrap(try send("ping", ["_meta": meta])["result"] as? Payload)
+        XCTAssertNil(pong["ttlMs"])
+        XCTAssertNil(pong["cacheScope"])
         let bad =
             try send("server/discover", ["_meta": ["io.modelcontextprotocol/protocolVersion": "x"]])["error"]
             as? Payload

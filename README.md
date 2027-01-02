@@ -26,7 +26,7 @@ Cumulus is open-source personal finance for Mac and iPhone. The apps work offlin
 | Your own sync server | A dedicated Supabase project, email codes and a recovery key. | Free from Cumulus. Your provider may charge. [Install →](docs/self-hosting.md) |
 | Cumulus Cloud | Managed hosting for the same encrypted document. | Planned at €2.99/month. **Registration and purchases are closed.** [Cost model →](docs/pricing.md) |
 
-**Mac** · [Download the signed and Apple-notarized ZIP](https://github.com/bennetkoch/cumulus/releases/latest) for Apple silicon and macOS 14+. Quit an older copy before replacing it. Move Cumulus.app to Applications. Try **Agents → Preview a sample reply**. Before saving boards, use version 0.7.0 or later on every device and keep a backup.
+**Mac** · [Download the signed and Apple-notarized ZIP](https://github.com/bennetkoch/cumulus/releases/latest) for Apple silicon and macOS 14+. Quit an older copy before replacing it. Move Cumulus.app to Applications. Try **Agents → Preview a sample reply**. For the [desktop plugin](docs/agent-boards.md#local-desktop-plugin), use Mac 0.7.1 or later and run **Install plugin** again after updating. Before saving boards, use version 0.7.0 or later on every device and keep a backup.
 
 **iPhone** · Native SwiftUI, iOS 17+. [Build in Xcode](docs/development.md#iphone) to try offline entry, agent dashboards, goal history, file import and encrypted sync. There is no public App Store or TestFlight link yet. Preview a message, paste a dashboard reply and follow your progress. The MCP companion runs on Mac.
 

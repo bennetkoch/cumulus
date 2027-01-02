@@ -68,7 +68,15 @@ function answer(message) {
   return structuredContent;
 }
 
+// The current desktop transport parses discovery and list cache hints
+// strictly. No list may be reused across independent access grants.
+function cacheHints(message, required) {
+  if (!message.result) return;
+  assert.equal(message.result.ttlMs, required ? 0 : undefined);
+  assert.equal(message.result.cacheScope, required ? "private" : undefined);
+}
 const legacy = exercise(example);
+legacy.forEach(reply => cacheHints(reply, false));
 assert.deepEqual(legacy.map((r) => r.id), input.filter((r) => "id" in r).map((r) => r.id));
 assert.deepEqual(legacy[0].result.serverInfo, serverInfo);
 assert.equal(legacy[0].result.protocolVersion, protocolVersion);
@@ -99,6 +107,7 @@ const modern = exercise([
   request(15, "ping"),
 ].join("\n") + "\n");
 assert.deepEqual(modern.map((r) => r.id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, null, 15]);
+modern.forEach((reply, index) => cacheHints(reply, index < 2));
 assert(modern[0].result.supportedVersions.includes(current));
 assert(modern[0].result.supportedVersions.includes(protocolVersion));
 for (const reply of modern.slice(0, 10)) {
@@ -181,6 +190,7 @@ for (const version of [protocolVersion, current]) {
   const lines = version === current ? calls : [...input.slice(0, 2).map(x => JSON.stringify(x)), ...calls];
   const replies = exercise(lines.join("\n") + "\n", true).slice(version === current ? 0 : 1);
   assert.deepEqual(replies.map(r => r.id), boardRequests.map((_, i) => i + 100));
+  replies.forEach((reply, i) => cacheHints(reply, version === current && i === 0));
   const options = replies[0].result.tools;
   assert.deepEqual(options, dashboardCatalog.tools);
   assert.deepEqual(options.slice(0, 8), tools);

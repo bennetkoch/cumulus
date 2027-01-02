@@ -7,7 +7,7 @@ public final class Transport {
     private static let current = "2026-07-28"
     private static let legacy = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
     // Keep the registered server name stable for existing clients.
-    private static let info = ["name": "kontur", "title": "Cumulus", "version": "0.7.0"]
+    private static let info = ["name": "kontur", "title": "Cumulus", "version": "0.7.1"]
     private static let instructions =
         "Read-only spending analysis. Always identify fictional data, incomplete imports and simulations. Use minor units and preserve protected categories. No payments, investment or account actions."
     private let share: AgentShare
@@ -84,6 +84,11 @@ public final class Transport {
             var answer = body
             if modern {
                 answer["resultType"] = "complete"
+                if method == "server/discover" || method == "tools/list" {
+                    // A local grant can expire or be revoked between requests.
+                    answer["ttlMs"] = 0
+                    answer["cacheScope"] = "private"
+                }
                 answer["_meta"] = ["io.modelcontextprotocol/serverInfo": Self.info]
             }
             return encode(["jsonrpc": "2.0", "id": id, "result": answer])
