@@ -50,7 +50,9 @@ For a new server you administer, the optional [dedicated host check](operations.
 
 ## 3. Enable email codes
 
-In **Authentication**, enable email sign-in, confirmation and new accounts for the intended users. Disable anonymous access and unrelated providers. Put [this bilingual template](../supabase/templates/code.html) in both **Confirm signup** and **Magic link**. Keep `{{ .Token }}`. Cumulus accepts a 6–10 digit email code. Don't use a sign-in URL as the only option.
+In **Authentication**, enable email sign-in, confirmation and new accounts for the intended users. Disable anonymous access and unrelated providers. Put [this bilingual template](../supabase/templates/code.html) in both **Confirm signup** and **Magic link**. Keep `{{ .Token }}`. Cumulus accepts a 6–10 digit email code. Keep codes enabled for older clients.
+
+If the field says **Code or sign-in link**, you can also copy the link in your own confirmation or sign-in email without opening it. Paste it directly into Cumulus. Only a direct HTTPS link to the configured project at `/auth/v1/verify` works. Cumulus submits the single-use token to that project and ignores the redirect. Never share the link, paste it into chat or use a password reset email.
 
 Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a verified sending domain before inviting anyone else. Default Supabase mail has restricted recipients and rates. Set expiry, resend and abuse limits. For a private project restrict signups at the Auth boundary. The app's public key is intentionally public. An accessible signup service with no allowlist can enroll others and consume your quota.
 
@@ -58,7 +60,7 @@ Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a 
 
 1. Use a disposable, fictional entry in a new **personal** workspace. The built-in demo cannot be synced.
 2. On Mac open **Devices and sync → Sync**. On iPhone choose **Data → Sync and account** or **Connect an existing workspace** during setup.
-3. If the hosting picker is visible, select **My server**. Enter the reference or HTTPS URL and the publishable key. Choose **Test connection**. Verify the host before sending a code.
+3. If the hosting picker is visible, select **My server**. Enter the reference or HTTPS URL and the publishable key. Choose **Test connection**. Check the host before requesting the sign-in email.
 4. Confirm your email. Choose **Create recovery key**. Save the entire key separately from the app and confirm the last six characters. Only then start sync.
 5. Check the revision and the last successful sync. A connection test alone doesn't prove a write succeeded.
 
@@ -76,8 +78,8 @@ Use the same project, public key and email on both devices. Enter the saved reco
 | --- | --- |
 | Setup refuses the project | Review the catalog and Auth directory. Use a separate project instead of clearing an existing one. |
 | Status check fails | Check the HTTPS host, public key, exposed schema, REST schema reload and service availability. |
-| No email or only a link | Check both templates, SMTP recipient restrictions, rate limits, spam and the latest code. |
+| No email or a rewritten link | Check both templates, SMTP recipient restrictions, rate limits, spam and the latest code. |
 | Login succeeds but data won't open | The login code and recovery key serve different purposes. Check the host, email and original key. A new key can't open an existing copy. |
 | Two versions appear | Export the local changes first. Review which copy you want to keep. There is no automatic merge. |
 
-The sign-in flow currently supports email codes. If the server requires an additional verified MFA factor, access remains blocked until a compatible authentication flow is available. Do not disable existing account security to work around it.
+Sign in by email using a code or a supported link on your own server. If the server requires an additional verified MFA factor, access remains blocked until a compatible authentication flow is available. Do not disable existing account security to work around it.

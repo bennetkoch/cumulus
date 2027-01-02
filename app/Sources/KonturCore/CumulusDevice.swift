@@ -14,10 +14,12 @@ struct DeviceWorkspace: Codable, Sendable {
     var workspace = UUID()
     var pending: UUID?
     var automatic = false
+    var reportFollow: ReportFollow?
     var savedKey = false
     var syncedAt: Date?
     var hasCloud: Bool { session != nil }
     mutating func disconnect() {
+        reportFollow = nil
         session = nil
         cursor = nil
         pending = nil
@@ -30,6 +32,7 @@ struct DeviceWorkspace: Codable, Sendable {
     mutating func change(_ doc: CumulusDocument) throws {
         _ = try doc.exportJSON()
         document = doc
+        if let current = reportFollow, (try? ReportFollow.scope(self)) != current.scope { reportFollow = nil }
         if hasCloud { pending = UUID() }
     }
     func checked() throws -> Self {

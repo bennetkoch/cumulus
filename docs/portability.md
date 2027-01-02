@@ -4,7 +4,7 @@ A safe migration starts while the original still works. Move one device first. L
 
 ## Before saving a dashboard
 
-Update every device to at least 0.7.0 and make an encrypted backup first. A full workspace backup includes the saved dashboards and their previous versions. The single-account journal omits those texts and goals. Dashboard visibility depends on the selected accounts and currency. Check that selection before assuming data is missing. Removing a board in the app removes its previous version as well. It cannot delete copies kept in backups or chat transcripts.
+Make an encrypted backup first. Dashboards require at least 0.7.0 on every device. Optional report details require 0.7.4 on every device. Earlier clients reject format 3 to prevent a lossy rewrite. A full workspace backup includes the saved dashboards and their previous versions. The single-account journal omits those texts and goals. Dashboard visibility depends on the selected accounts and currency. Check that selection before assuming data is missing. Removing a board in the app removes its previous version as well. It cannot delete copies kept in backups or chat transcripts.
 
 ## Choose the right file
 
@@ -25,7 +25,7 @@ On the Mac, open the report in the original window and choose **Devices and sync
 
 For a later report opened from the same Mac profile, choose **Check for new entries**. Review the counts and select **Update local copy**. This preserves the local account identities, corrections, labels, dashboard layouts and their previous versions. Only the same set of source accounts and currencies can be updated. New entries and pending entries that have posted under the same ID are eligible. Cumulus rejects missing or conflicting rows, ambiguous new entries matching a manual amount on the same day, a stale document, and older copies without a profile binding. It never silently switches sources. Keep both backups and inspect any mismatch before replacing anything.
 
-The owner-report transfer copies accounts and entries, including names. It leaves the original report, bank connections, sign-in permissions, attachments and agent grants in their own system. Importing an ordinary Mac notebook also includes its saved plans and boards. Copying a new report over an existing document replaces its boards. The copy on this Mac is independent. Check the accounts and totals before using **Sync now** or turning automatic sync back on. Copying a report does not enroll anyone in the original service.
+The owner-report transfer copies accounts and entries, including names. A format 3 workspace also carries original categories, balances, budgets, goals, recurring items, assets and receipt counts. Full JSON and encrypted backups preserve these details. A CSV export does not. The snapshot cannot schedule payments or grant agents access. It leaves the original report, bank connections, sign-in permissions, attachments and agent grants in their own system. Importing an ordinary Mac notebook also includes its saved plans and boards. Copying a new report over an existing document replaces its boards. The copy on this Mac is independent. Check the accounts and totals before using **Sync now** or turning automatic sync back on. Copying a report does not enroll anyone in the original service.
 
 ## Check a single account without a server
 

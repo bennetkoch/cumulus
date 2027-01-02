@@ -4,6 +4,10 @@
 
 **Ist dein Mac bereits registriert?** Öffne Kontur und wähle **Entsperren**. Bestätige den macOS-Dialog. Nach dem Abgleich zeigt **Start** deine Daten. „Abgeglichen“ bezieht sich auf den Server. Wie alt die Bankdaten sind, steht unter **Konten**.
 
+## Vom gekoppelten Bericht zum Agentenboard
+
+Ab dem Quellcode für 0.7.3 kannst du in **Geräte und Sync → Daten** nach der ersten bestätigten Übernahme **Boards automatisch aus diesem Bericht aktualisieren** wählen. Prüfe die Zieladresse im Dialog. Beide Ansichten müssen geöffnet und entsperrt sein. Bei einer Abweichung prüfst du den Stand erneut. **Beenden** stoppt diese Übernahme. Dein Server und seine Abrufe bleiben dabei unverändert. [Übernahme, Geräteabgleich und Grenzen](../../docs/personal-sync.de.md)
+
 ## Parallel arbeiten
 
 - **Im Web öffnen** führt zur konfigurierten privaten Website. Melde dich dort mit deinem bestehenden Webzugang an. Kontur übergibt keine Anmeldedaten an Safari.

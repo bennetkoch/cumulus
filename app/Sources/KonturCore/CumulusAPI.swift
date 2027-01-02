@@ -254,22 +254,48 @@ public struct CumulusAPI: Sendable {
             token: t.access_token, refresh: t.refresh_token, owner: t.user.id,
             expires: Date().addingTimeInterval(Double(t.expires_in)), endpoint: endpoint)
         guard next.matches(endpoint) else { throw CumulusIssue.credential }
-        let reply = try await call("/auth/v1/user", session: next)
-        guard let u = try? JSONDecoder().decode(User.self, from: reply.data),
-            u.id == t.user.id, u.email_confirmed_at != nil, email == nil || email == u.email?.lowercased()
-        else {
-            throw CumulusIssue.account
+        do {
+            let reply = try await call("/auth/v1/user", session: next)
+            guard let u = try? JSONDecoder().decode(User.self, from: reply.data),
+                u.id == t.user.id, u.email_confirmed_at != nil, email == nil || email == u.email?.lowercased()
+            else { throw CumulusIssue.account }
+            return next
+        } catch {
+            // A pasted link can belong to a different address. Never retain that session.
+            if email != nil { try? await signOut(next) }
+            throw error
         }
-        return next
+    }
+    /// Extract only the one-time token. Never visit, forward or persist a pasted URL.
+    func verificationPayload(_ address: String, code: String) throws -> [String: String] {
+        guard code.utf8.count <= 3072 else { throw CumulusIssue.code }
+        let value = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.range(of: #"^[0-9]{6,10}\z"#, options: .regularExpression) != nil {
+            return ["type": "email", "email": address, "token": value]
+        }
+        guard endpoint.mode == .selfHosted, endpoint.origin.hasPrefix("https://"),
+            value.hasPrefix(endpoint.origin + "/auth/v1/verify?"),
+            value.utf8.allSatisfy({ $0 > 32 && $0 < 127 }),
+            !value.contains("\\"), !value.contains("#"),
+            let url = URLComponents(string: value, encodingInvalidCharacters: false),
+            let items = url.queryItems, (2...3).contains(items.count)
+        else { throw CumulusIssue.code }
+        var fields: [String: String] = [:]
+        for item in items {
+            guard ["token", "type", "redirect_to"].contains(item.name), fields[item.name] == nil,
+                let text = item.value else { throw CumulusIssue.code }
+            fields[item.name] = text
+        }
+        guard let kind = fields["type"], ["signup", "magiclink", "email"].contains(kind),
+            let hash = fields["token"],
+            hash.range(of: #"^[A-Za-z0-9_-]{32,160}\z"#, options: .regularExpression) != nil
+        else { throw CumulusIssue.code }
+        return ["type": "email", "token_hash": hash]
     }
     public func verify(_ address: String, code: String) async throws -> SyncSession {
         let address = try email(address)
-        let digits = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard digits.range(of: #"^[0-9]{6,10}\z"#, options: .regularExpression) != nil else {
-            throw CumulusIssue.code
-        }
-        let r = try await call(
-            "/auth/v1/verify", "POST", json: ["type": "email", "email": address, "token": digits])
+        let payload = try verificationPayload(address, code: code)
+        let r = try await call("/auth/v1/verify", "POST", json: payload)
         let next = try await session(r.data, email: address)
         do {
             let result = try await call(root + "rpc/cumulus_enroll", "POST", session: next, json: [:])

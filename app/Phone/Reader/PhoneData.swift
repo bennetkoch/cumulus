@@ -47,6 +47,7 @@ struct DataPhone: View {
                     ).font(.subheadline)
                 }
             }.cloudSurface()
+            if !s.isDemo, let details = s.document.reportDetails { ReportDetailsView(details) }
             VStack(spacing: 0) {
                 if !s.isDemo {
                     row(

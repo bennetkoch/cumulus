@@ -61,7 +61,7 @@ extension CumulusIssue {
                 "Cloud hosting isn't configured on this build.",
                 "Cloud-Hosting ist in diesem Build noch nicht eingerichtet.")
         case .email: cm("Check the email address.", "Prüfe die E-Mail-Adresse.")
-        case .code: cm("This code is invalid or has expired.", "Dieser Code ist ungültig oder abgelaufen.")
+        case .code: cm("This code or link is invalid or has expired.", "Dieser Code oder Link ist ungültig oder abgelaufen.")
         case .throttled, .rate:
             cm("Please wait before requesting another code.", "Warte vor der nächsten Code-Anfrage etwas.")
         case .pending: cm("Finish the current action first.", "Schließe die laufende Aktion zuerst ab.")
@@ -141,6 +141,7 @@ extension CumulusIssue {
     public var connected: Bool { state.session != nil }
     public var dirty: Bool { state.pending != nil }
     public var automatic: Bool { state.automatic }
+    public var followsReport: Bool { state.reportFollow != nil }
     public var revision: Int? { state.cursor?.revision }
     public var syncedAt: Date? { state.syncedAt }
     public var keyToSave: String? { step == .saveKey ? state.recovery : nil }
@@ -266,10 +267,53 @@ extension CumulusIssue {
             background = nil
             var next = state
             next.automatic = false
+            next.reportFollow = nil
             try next.change(doc)
             try await save(next, id)
         }
     }
+    #if os(macOS)
+    public var bankDestination: String {
+        Importer.digest([state.workspace.uuidString, state.session?.owner.uuidString ?? "",
+                         state.session?.endpoint.origin ?? "", automatic ? "sync" : "local"])
+    }
+    public func acceptBankImport(_ update: PersonalBankImport) async -> Bool {
+        guard !starting, !locked, !working, !followsReport, [.active, .offline].contains(step),
+              update.expected == version, !Task.isCancelled else { return false }
+        if update.added == 0 { return true }
+        return await replace(with: update.document)
+    }
+
+    public func stopFollowingReport() async {
+        await doWork { id in
+            var next = state
+            next.reportFollow = nil
+            try await save(next, id)
+        }
+    }
+
+    /// Derive the new document from the live version. No bank/network capability
+    /// crosses into this path. Disk writes still use the normal revision check.
+    public func followReport(_ report: SharedReport, profile: String, expected: UUID,
+                             enable: Bool, valid: @MainActor () -> Bool) async -> CumulusDocument.ReportChanges? {
+        var result: CumulusDocument.ReportChanges?
+        let ok = await doWork { id in
+            guard expected == version, [.active, .offline].contains(step),
+                  enable != followsReport, valid() else { throw CumulusIssue.stale }
+            let input = try CumulusDocument.importing(report, profile: profile,
+                includeDetails: state.document?.reportDetails != nil)
+            var next = state
+            let changes = try next.follow(input, revision: report.revision, enable: enable)
+            guard valid() else { throw CumulusIssue.expired }
+            try check(id)
+            if next.reportFollow != state.reportFollow || !changes.isEmpty { try await save(next, id) }
+            result = changes
+        }
+        if ok, let result, !result.isEmpty { schedule() }
+        return ok ? result : nil
+    }
+    #endif
+
     private func schedule() {
         guard state.automatic, step == .active else { return }
         background?.cancel()
@@ -279,6 +323,14 @@ extension CumulusIssue {
             await self.sync()
         }
     }
+    /// Only observe while a clean, active workspace is visible. Never
+    /// turn an unsent local change into a new background push.
+    public func refreshVisibleWorkspace() async {
+        guard !starting, !locked, !working, automatic, connected, !dirty, step == .active,
+              issue == nil, !Task.isCancelled else { return }
+        await sync()
+    }
+
     public func foreground() async {
         #if os(macOS)
         await refreshAgentBoards()
@@ -289,6 +341,7 @@ extension CumulusIssue {
         let ok = await doWork { id in
             guard state.cursor != nil else { throw CumulusIssue.pending }
             var next = state
+            if active != next.automatic { next.reportFollow = nil }
             next.automatic = active
             try await save(next, id)
         }
@@ -304,6 +357,7 @@ extension CumulusIssue {
                 if let previous = state.session, previous.owner != fresh.owner { throw CumulusIssue.account }
                 var next = state
                 next.session = fresh
+                next.reportFollow = nil
                 try await save(next, id)
                 step = .connected
             } catch {
@@ -335,6 +389,7 @@ extension CumulusIssue {
         next.cursor = row.cursor
         next.pending = nil
         next.workspace = row.workspace_id
+        if let grant = next.reportFollow, (try? ReportFollow.scope(next)) != grant.scope { next.reportFollow = nil }
         next.savedKey = true
         next.recovery = key.code
         next.syncedAt = Date()

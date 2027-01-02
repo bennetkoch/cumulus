@@ -126,7 +126,7 @@ import XCTest
         XCTAssertTrue(email.wait(for: \.isEnabled, toEqual: true, timeout: 20))
         XCTAssertTrue(email.wait(for: \.isHittable, toEqual: true, timeout: 20))
         email.typeText(setup.address + "\n")
-        try tap(app.buttons["Send code"])
+        try tap(app.buttons["sync-send-email"])
         let code = try await fetch("code", as: Delivery.self).code
         guard code.range(of: #"^[0-9]{6,10}\z"#, options: .regularExpression) != nil else { throw LabError.malformed }
         let challenge = app.secureTextFields["sync-code"]
@@ -196,7 +196,7 @@ import XCTest
             try reveal(again)
             try tap(again)
             try enter(app.textFields["sync-email"], setup.address + "\n")
-            try tap(app.buttons["Send code"])
+            try tap(app.buttons["sync-send-email"])
             let nextCode = try await fetch("renew", as: Delivery.self).code
             guard nextCode.range(of: #"^[0-9]{6,10}\z"#, options: .regularExpression) != nil else {
                 throw LabError.malformed

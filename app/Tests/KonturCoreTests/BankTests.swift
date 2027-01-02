@@ -89,13 +89,14 @@
                     let q = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
                     func value(_ name: String) -> String? { q.first(where: { $0.name == name })?.value }
                     XCTAssertEqual(value("date_from"), "2024-09-01")
-                    XCTAssertEqual(value("date_to"), "2025-02-28")
+                    XCTAssertEqual(value("date_to"), mode == "liveWindow" ? "2025-03-19" : "2025-02-28")
                     XCTAssertEqual(value("transaction_status"), "BOOK")
                     let cursor = value("continuation_key")
                     let row: Payload = [
                         "transaction_amount": ["amount": "5.00", "currency": "EUR"],
                         "entry_reference": cursor == nil ? "one" : "two",
-                        "booking_date": mode == "old" ? "2024-08-31" : "2025-02-18", "credit_debit_indicator": "DBIT",
+                        "booking_date": mode == "old" ? "2024-08-31" :
+                            (mode == "liveWindow" && cursor != nil ? "2025-03-19" : "2025-02-18"), "credit_debit_indicator": "DBIT",
                         "status": "BOOK", "creditor": ["name": "Coffee"],
                     ]
                     if cursor == nil { return try response(["transactions": [row], "continuation_key": "A+B/=?&x"]) }
@@ -225,6 +226,31 @@
             let active = try await api.connect(mock.session)
             XCTAssertEqual(active.accounts.count, 1)
         }
+        func testPersonalWindowRefreshAndRevocation() async throws {
+            let mock = try Stub()
+            let client = try mock.client("liveWindow")
+            let link = try await client.connect(mock.session)
+            let choice = try await client.identify(link.accounts[0])
+            let now = try XCTUnwrap(Calendar(identifier: .gregorian)
+                .date(from: DateComponents(year: 2025, month: 3, day: 19, hour: 12)))
+            let book = try await client.recent(choice, now: now)
+            XCTAssertEqual(book.rows.count, 2)
+            XCTAssertEqual(book.lastMonth, "2025-02")
+            XCTAssertEqual(book.reportingWindow(closedThrough: "2025-02").lastMonth, "2025-03")
+            let initial = try PersonalBankImport(book: book, binding: choice.binding, current: nil, version: nil)
+            let copied = try PersonalBankImport(book: book, binding: choice.binding, current: initial.document,
+                version: UUID(), refreshOnly: initial.accountID)
+            XCTAssertEqual(copied.added, 0)
+            XCTAssertEqual(try copied.document.exportJSON(), try initial.document.exportJSON())
+            for mode in ["paused", "expired", "different", "work", "biz"] {
+                let revoked = try mock.client(mode)
+                do {
+                    _ = try await revoked.refresh(choice, session: link.sessionID)
+                    XCTFail("Unverified access was accepted")
+                } catch is BankIssue {}
+            }
+        }
+
         func testReadOnlyFlow() async throws {
             let mock = try Stub()
             let api = try mock.client()

@@ -65,6 +65,8 @@ private struct RememberedBank: Identifiable, Codable {
     @Published var saved: [RememberedBank]?
     @Published var selectedSession: UUID?
     @Published var acknowledged = false
+    @Published var preview: PersonalBankImport?
+    @Published var automatic = false
     private var client: EnableClient?
     private var task: Task<Void, Never>?
     var appID: UUID? { UUID(uuidString: application.trimmingCharacters(in: .whitespacesAndNewlines)) }
@@ -91,6 +93,7 @@ private struct RememberedBank: Identifiable, Codable {
             }
             do { try await work() } catch is CancellationError {} catch let issue as BankIssue {
                 self.error = konturText(issue.rawValue)
+            } catch let issue as CumulusIssue { self.error = issue.text
             } catch let issue as ImportFailure { self.error = konturText(issue.rawValue) } catch let issue as VaultIssue {
                 self.error = konturText(issue.rawValue)
             } catch { self.error = konturText(BankIssue.provider.rawValue) }
@@ -212,6 +215,29 @@ private struct RememberedBank: Identifiable, Codable {
             page = .statement
         }
     }
+    func prepare(_ target: BankDelivery) {
+        guard let client, let account, target.available() else { return }
+        let version = target.device.version
+        run { [self] in
+            let book = try await client.recent(account)
+            try Task.checkCancellation()
+            guard target.available(), version == target.device.version else { throw CumulusIssue.stale }
+            preview = try PersonalBankImport(book: book, binding: account.binding,
+                current: target.device.document, version: version)
+        }
+    }
+    func save(_ target: BankDelivery) {
+        guard let preview, let client, let account, let link, target.available() else { return }
+        run { [self] in
+            guard target.available(), link.validUntil > Date(),
+                  await target.device.acceptBankImport(preview) else { throw CumulusIssue.stale }
+            try Task.checkCancellation()
+            if automatic, target.available() {
+                target.window.begin(client, account, link, preview.accountID, target.device.bankDestination)
+            }
+            target.finish(preview.added)
+        }
+    }
     func retrieve(_ workspace: Workspace) {
         guard let client, let account, !workspace.companion else { return }
         run {
@@ -223,6 +249,8 @@ private struct RememberedBank: Identifiable, Codable {
     }
     func close() {
         task?.cancel()
+        preview = nil
+        automatic = false
         request = nil
         file = nil
         client = nil
@@ -236,6 +264,7 @@ private struct RememberedBank: Identifiable, Codable {
 }
 
 struct BankPanel: View {
+    var delivery: BankDelivery? = nil
     @Environment(\.konturPalette) private var skin
     @StateObject private var room = BankRoom()
     @EnvironmentObject var m: Workspace
@@ -440,7 +469,8 @@ struct BankPanel: View {
     }
     @ViewBuilder var statement: some View {
         if let account = room.account {
-            let previous = m.portfolio.accounts.first { $0.recognizes(account.binding) }
+            let accounts = delivery?.device.document?.notebook.portfolio.accounts ?? m.portfolio.accounts
+            let previous = accounts.first { $0.recognizes(account.binding) }
             Text(room.link?.bank.name ?? "Bank").subheading()
             Text([account.type, account.currency, account.tail].filter { !$0.isEmpty }.joined(separator: " · ")).font(
                 .system(size: 19, weight: .medium))
@@ -449,17 +479,50 @@ struct BankPanel: View {
             } else {
                 Text(konturText("Noch keine eindeutige Zuordnung vorhanden.")).muted()
             }
-            Text(
-                konturText("Cumulus fragt nur gebuchte Umsätze aus den letzten sechs abgeschlossenen Monaten ab. Der tatsächlich verfügbare Zeitraum hängt von deiner Bank ab.")
-            ).fixedSize(horizontal: false, vertical: true).lineSpacing(3)
+            if let delivery, let preview = room.preview {
+                Label(cm("\(preview.added) new entries for \(preview.label)", "\(preview.added) neue Buchungen für \(preview.label)"),
+                      systemImage: "checkmark.circle").font(.headline)
+                if preview.newAccount {
+                    Text(cm("Creates a separate account. Existing dashboards keep their selected accounts.",
+                            "Legt ein separates Konto an. Bestehende Boards behalten ihre Kontenauswahl."))
+                }
+                if delivery.device.automatic, let endpoint = delivery.device.endpoint {
+                    Text(cm("Encrypted sync to \(endpoint.host) is enabled.",
+                            "Verschlüsselter Abgleich mit \(endpoint.host) ist aktiv."))
+                } else {
+                    Text(cm("Only on this Mac until you sync.", "Bis zum Abgleich nur auf diesem Mac."))
+                }
+                Toggle(cm("Refresh this account every 8 hours", "Dieses Konto alle 8 Stunden aktualisieren"),
+                       isOn: $room.automatic)
+                    .accessibilityIdentifier("bank-session-refresh")
+                    .disabled((room.link?.validUntil.timeIntervalSinceNow ?? 0) <= 28_800)
+                Text(cm("Optional for up to 24 hours while this workspace is open, active and unlocked. The signing key stays in memory. Locking or closing ends access.",
+                        "Optional für höchstens 24 Stunden im offenen, aktiven und entsperrten Bereich. Der Signaturschlüssel bleibt im Arbeitsspeicher. Sperren oder Schließen beendet den Zugriff."))
+                    .font(.footnote).foregroundStyle(skin.quiet)
+            } else if delivery != nil {
+                Text(cm("Preview booked entries from the last six full months through today. Your bank may return a shorter period.",
+                        "Prüfe gebuchte Umsätze der letzten sechs vollen Monate bis heute. Deine Bank kann einen kürzeren Zeitraum liefern."))
+            } else {
+                Text(konturText("Cumulus fragt nur gebuchte Umsätze aus den letzten sechs abgeschlossenen Monaten ab. Der tatsächlich verfügbare Zeitraum hängt von deiner Bank ab."))
+                    .fixedSize(horizontal: false, vertical: true).lineSpacing(3)
+            }
             HStack {
                 Action(konturText("Anderes Konto"), "chevron.left", .light) {
                     room.account = nil
+                    room.preview = nil
+                    room.automatic = false
                     room.page = .accounts
                     room.error = nil
                 }
                 Spacer()
-                Action(konturText("Umsätze lesen"), "arrow.down", .solid) { room.retrieve(m) }
+                if let delivery, room.preview != nil {
+                    Action(cm("Confirm import", "Übernahme bestätigen"), "checkmark", .solid) { room.save(delivery) }
+                        .accessibilityIdentifier("bank-confirm-personal")
+                } else {
+                    Action(konturText("Umsätze lesen"), "arrow.down", .solid) {
+                        if let delivery { room.prepare(delivery) } else { room.retrieve(m) }
+                    }
+                }
             }
         }
     }

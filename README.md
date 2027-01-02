@@ -36,6 +36,10 @@ Cumulus is open-source personal finance for Mac and iPhone. The apps work offlin
   <img src="assets/en/iphone-agent.webp" width="29%" alt="Review a question before sharing">
 </p>
 
+## Get your own data into a board
+
+**Mac 0.7.4.** Open **Devices and sync → Data** on the Mac. Start with a file, or bring your own eligible personal Enable Banking application. Review the selected account before import. With an existing paired report, start from that report instead. Keep its collector running and approve the changes you want to bring across. [Choose a route and check the result](docs/personal-sync.md).
+
 ## Set up sync without a terminal
 
 Open the [guided setup](https://cumulus.bennetk.com/setup/) alongside a **new, dedicated Supabase project**. The guide shows the [read-only check](setup/check.sql) and [transactional installer](setup/install.sql) for the SQL Editor. It never takes your credentials. Read the SQL and check the project name before running anything. You can also [use the CLI](docs/self-hosting.md).

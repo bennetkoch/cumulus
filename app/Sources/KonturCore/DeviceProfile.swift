@@ -72,6 +72,24 @@ public struct DeviceProfile: Codable,Sendable {
         guard key.publicKey.x963Representation==publicPoint else{throw SharedIssue.configuration}
         return key
     }
+    /// Offer a local setup file only for the already paired project's exact origin.
+    /// This does not open a session or make a network request.
+    public func suggestedServer() -> SyncEndpoint? {
+        let path = Self.base.appendingPathComponent("cumulus-server-v1.json")
+        do {
+            try Self.verify(Self.base, directory: true)
+            try Self.verify(path, directory: false)
+            let data = try Data(contentsOf: path)
+            let endpoint = try ServerSettingsFile(reading: data).endpoint
+            return try Self.checkServer(endpoint, for: target)
+        } catch { return nil }
+    }
+    static func checkServer(_ endpoint: SyncEndpoint, for target: WorkspaceTarget) throws -> SyncEndpoint {
+        _ = try target.validatedURL()
+        guard endpoint.mode == .selfHosted, endpoint.origin == "https://" + target.project + ".supabase.co"
+        else { throw CumulusIssue.endpoint }
+        return endpoint
+    }
     public func checkBinding()throws {
         let ctx=LAContext()
         ctx.interactionNotAllowed=true

@@ -148,7 +148,12 @@ public struct CumulusConnection: View {
             }
         }
     }
-    public init(model: CumulusController) { self.model = model }
+    private let suggestedServer: SyncEndpoint?
+    @State private var useSuggestion = true
+    public init(model: CumulusController, suggestedServer: SyncEndpoint? = nil) {
+        self.model = model
+        self.suggestedServer = suggestedServer?.mode == .selfHosted ? suggestedServer : nil
+    }
     private var managed: SyncEndpoint? { SyncEndpoint.managed() }
     public var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -157,7 +162,25 @@ public struct CumulusConnection: View {
             } else if model.connected && !relogin {
                 linked
             } else {
-                if model.endpoint == nil {
+                if model.endpoint == nil, let server = suggestedServer, useSuggestion, check == nil {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label(cm("From your paired Mac", "Von deinem gekoppelten Mac"), systemImage: "lock.icloud")
+                            .font(.headline)
+                        Text(verbatim: server.origin).font(.body.monospaced()).textSelection(.enabled)
+                        Text(cm("Check the address. This tests the server without uploading your data.",
+                                "Prüfe die Adresse. Der Verbindungstest lädt keine Daten hoch."))
+                        Button(cm("Test my server", "Meinen Server prüfen")) {
+                            run {
+                                let status = try await CumulusAPI(server).status()
+                                guard !status.write, !status.registered, status.new_accounts == false else {
+                                    throw CumulusIssue.incompatible
+                                }
+                                check = server
+                            }
+                        }.cloudPrimary().accessibilityIdentifier("sync-check-paired")
+                        Button(cm("Choose another server", "Anderen Server wählen")) { useSuggestion = false }
+                    }.cloudSurface()
+                } else if model.endpoint == nil {
                     chooseHost
                 } else {
                     Label(model.endpoint?.host ?? "", systemImage: "person.crop.circle").font(.headline)
@@ -327,6 +350,7 @@ public struct CumulusConnection: View {
                             Label(cm("API keys for this project", "API-Schlüssel für dieses Projekt"),
                                   systemImage: "arrow.up.right.square").frame(minHeight: 44)
                         }.accessibilityIdentifier("project-keys")
+                        ProjectSetupLinks(reference: ref) { activeField = nil }
                     }
                 } else if url.isEmpty {
                     Text(cm("You can also paste your Supabase project dashboard URL.",
@@ -355,11 +379,11 @@ public struct CumulusConnection: View {
                 Text(cm("Verify your email", "E-Mail bestätigen")).font(.headline)
                 CumulusGuideButton(.server)
             }
-            Text(
-                cm(
-                    "A code goes to your email. Continuing creates an account on this server if needed.",
-                    "Du erhältst einen Code per E-Mail. Beim Fortfahren wird bei Bedarf ein Konto auf diesem Server erstellt."
-                )
+            Text(e.mode == .selfHosted
+                ? cm("Your server will email a code or sign-in link. It may create an account if needed.",
+                     "Dein Server sendet dir einen Code oder Anmeldelink. Bei Bedarf legt er ein Konto an.")
+                : cm("A code goes to your email. Continuing creates an account on this server if needed.",
+                     "Du erhältst einen Code per E-Mail. Beim Fortfahren wird bei Bedarf ein Konto auf diesem Server erstellt.")
             ).font(.footnote)
             TextField(cm("Email address", "E-Mail-Adresse"), text: $address,
                 prompt: hint(cm("Email address", "E-Mail-Adresse")))
@@ -370,12 +394,19 @@ public struct CumulusConnection: View {
                 #endif
                 .accessibilityIdentifier("sync-email").disabled(pending != nil)
             if let pending {
-                SecureField(cm("Email code", "E-Mail-Code"), text: $code,
-                    prompt: hint(cm("Email code", "E-Mail-Code")))
+                let label = pending.mode == .selfHosted
+                    ? cm("Code or sign-in link", "Code oder Anmeldelink") : cm("Email code", "E-Mail-Code")
+                if pending.mode == .selfHosted {
+                    Text(cm("Enter the code or copy the link from your own email without opening it and paste it here. Never share it.",
+                            "Gib den Code ein oder kopiere den Link aus deiner eigenen E-Mail, ohne ihn zu öffnen, und füge ihn hier ein. Teile ihn mit niemandem."))
+                        .font(.footnote)
+                }
+                SecureField(label, text: $code, prompt: hint(label))
                     .focused($activeField, equals: .code)
                     .cloudInput()
                     #if os(iOS)
-                        .keyboardType(.numberPad).textContentType(.oneTimeCode)
+                        .keyboardType(pending.mode == .selfHosted ? .asciiCapable : .numberPad)
+                        .textContentType(.oneTimeCode)
                         .toolbar {
                             ToolbarItemGroup(placement: .keyboard) {
                                 if activeField == .code {
@@ -388,8 +419,10 @@ public struct CumulusConnection: View {
                     #endif
                     .accessibilityIdentifier("sync-code")
                 Button(cm("Verify and connect", "Bestätigen und verbinden")) {
+                    let credential = code
+                    code = ""
                     run {
-                        if await model.connect(to: pending, address: address, code: code) {
+                        if await model.connect(to: pending, address: address, code: credential) {
                             reset()
                             url = ""
                             publicKey = ""
@@ -402,12 +435,12 @@ public struct CumulusConnection: View {
                     code = ""
                 }
             } else {
-                Button(cm("Send code", "Code senden")) {
+                Button(e.mode == .selfHosted ? cm("Send email", "E-Mail senden") : cm("Send code", "Code senden")) {
                     run {
                         try await CumulusAPI(e).requestCode(address)
                         pending = e
                     }
-                }.cloudPrimary().controlSize(.large)
+                }.cloudPrimary().controlSize(.large).accessibilityIdentifier("sync-send-email")
             }
         }.cloudSurface()
     }
@@ -681,8 +714,60 @@ enum ProjectShortcut {
         } else { id = v }
         return id.range(of: #"^[a-z0-9]{20}\z"#, options: .regularExpression) != nil ? id : nil
     }
-    static func keys(_ text: String) -> URL? {
+    enum Destination: String, CaseIterable {
+        case keys = "settings/api-keys"
+        case query = "sql/new"
+        case templates = "auth/templates"
+        case smtp = "auth/smtp"
+    }
+    static func link(_ text: String, _ destination: Destination) -> URL? {
         guard let id = reference(text) else { return nil }
-        return URL(string: "https://supabase.com/dashboard/project/\(id)/settings/api-keys")
+        return URL(string: "https://supabase.com/dashboard/project/\(id)/\(destination.rawValue)")
+    }
+    static func keys(_ text: String) -> URL? { link(text, .keys) }
+}
+
+private struct ProjectSetupLinks: View {
+    let reference: String
+    let finishEditing: () -> Void
+    @State private var expanded = false
+    var body: some View {
+        // Keep the header and links as independent accessibility elements.
+        Button {
+            finishEditing()
+            expanded.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                Text(cm("Setting up for the first time?", "Erste Einrichtung?"))
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    .font(.caption).accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.medium)).frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityValue(expanded ? cm("Expanded", "Ausgeklappt") : cm("Collapsed", "Eingeklappt"))
+        .accessibilityIdentifier("project-shortcuts")
+        .onChange(of: reference) { _, _ in expanded = false }
+        if expanded {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(cm("Only for an empty project. Use the setup assistant to check it first. If you already have a workspace, skip installation.",
+                        "Nur für ein leeres Projekt. Prüfe es zuerst im Einrichtungsassistenten. Überspringe die Installation bei einem bestehenden Bereich."))
+                    .font(.footnote).fixedSize(horizontal: false, vertical: true)
+                shortcut(.query, cm("Open SQL editor", "SQL-Editor öffnen"), "chevron.left.forwardslash.chevron.right")
+                Text(cm("For email codes, set both Confirm signup and Magic link to the template from the assistant.",
+                        "Hinterlege die Code-Vorlage aus dem Assistenten bei Confirm signup und Magic link."))
+                    .font(.footnote).fixedSize(horizontal: false, vertical: true)
+                shortcut(.templates, cm("Email templates", "E-Mail-Vorlagen"), "envelope")
+                shortcut(.smtp, cm("Email delivery settings", "Mailversand einrichten"), "paperplane")
+            }.padding(.top, 6)
+        }
+    }
+    @ViewBuilder private func shortcut(_ route: ProjectShortcut.Destination, _ title: String, _ icon: String) -> some View {
+        if let url = ProjectShortcut.link(reference, route) {
+            Link(destination: url) {
+                Label(title, systemImage: icon).frame(minHeight: 44)
+            }.accessibilityIdentifier("project-" + route.rawValue)
+        }
     }
 }

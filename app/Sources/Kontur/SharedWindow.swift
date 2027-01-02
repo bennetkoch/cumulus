@@ -6,6 +6,7 @@ struct SharedWindow:View {
     @Environment(\.konturPalette) private var skin
     @ObservedObject var s:SharedSession
     @ObservedObject var model:Workspace
+    @State private var reviewAfterUnlock = false
     var body:some View {
         ZStack{
             skin.desktopCanvas.ignoresSafeArea().allowsHitTesting(false)
@@ -34,7 +35,14 @@ struct SharedWindow:View {
         .sheet(isPresented:$model.showDevices,onDismiss:{model.secureDevices()}) {
             OwnerDevices(session:s, parent:model).konturAppearance()
         }
-        .onChange(of:s.locked) { _,isLocked in if isLocked {model.secureDevices()} }
+        .onChange(of:s.locked) { _,isLocked in
+            defer { reviewAfterUnlock = false }
+            if isLocked { model.secureDevices() }
+            else if reviewAfterUnlock && !s.companion && !s.hidden && s.validateTime() {
+                model.openDevices(at: .sources)
+            }
+        }
+        .onChange(of:s.issue) { _,issue in if issue != nil { reviewAfterUnlock = false } }
         .environmentObject(s).environmentObject(model).font(.system(size:14)).foregroundStyle(skin.text)
         .tint(skin.accent).environment(\.locale,KonturLanguage.locale)
     }
@@ -62,10 +70,23 @@ struct SharedWindow:View {
                         .lineSpacing(4).foregroundStyle(skin.quiet).fixedSize(horizontal:false,vertical:true)
                     if let issue=s.issue{Text(issue).foregroundStyle(skin.signal).fixedSize(horizontal:false,vertical:true)}
                     HStack(spacing:15){
-                        Action(s.working ? konturText("Wird geöffnet …") : konturText("Entsperren"),"lock.open",.solid){s.unlock()}
+                        Action(s.working ? konturText("Wird geöffnet …") : konturText("Entsperren"),"lock.open",.solid){reviewAfterUnlock = false; s.unlock()}
                             .disabled(s.working||s.profile==nil).keyboardShortcut(.defaultAction)
                         if s.working{ProgressView().controlSize(.small)}
                     }.padding(.top,10)
+                    if !s.companion && s.profile != nil {
+                        Button {
+                            reviewAfterUnlock = true
+                            s.unlock()
+                        } label: {
+                            Label(cm("Review private import", "Privatbericht übernehmen"),
+                                  systemImage: "arrow.down.doc")
+                                .font(.body.weight(.medium)).frame(minHeight: 34)
+                        }.buttonStyle(.plain).foregroundStyle(skin.accent).disabled(s.working)
+                            .accessibilityIdentifier("review-private-import")
+                            .help(cm("Unlock and preview the transfer. Nothing is copied until you confirm.",
+                                     "Entsperren und Übernahme prüfen. Kopiert wird erst nach Bestätigung."))
+                    }
                 }.frame(width:369,alignment:.leading)
                 HomeCards().frame(width:385,height:307)
             }.padding(.horizontal,40)

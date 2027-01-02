@@ -246,7 +246,40 @@ public enum BankIssue: String, LocalizedError {
                 let range = cal.range(of: .day, in: .month, for: date)
             else { throw BankIssue.provider }
             let last = through + "-" + String(range.count)
-            let book = try await EnablePages.collect(through: through) { cursor in
+            return try await read(choice, first: first, last: last, closed: through)
+        }
+
+        /// Recheck the live grant, application and selected resource before every
+        /// refresh. A replacement UID or a different account hash needs review.
+        public func refresh(_ choice: Selected, session: UUID) async throws -> Book {
+            let link = try await connect(session)
+            try Task.checkCancellation()
+            guard let resource = link.accounts.first(where: { $0.id == choice.resource.id }),
+                  resource.source == choice.resource.source, resource.app == choice.resource.app
+            else { throw BankIssue.account }
+            let verified = try await identify(resource)
+            guard verified.binding == choice.binding, verified.currency == choice.currency,
+                  verified.type == choice.type else { throw BankIssue.account }
+            return try await recent(verified)
+        }
+
+        public func recent(_ choice: Selected) async throws -> Book {
+            try await recent(choice, now: Date())
+        }
+
+        func recent(_ choice: Selected, now: Date) async throws -> Book {
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withFullDate]
+            formatter.timeZone = TimeZone.current
+            let today = formatter.string(from: now)
+            let closed = Book.shift(String(today.prefix(7)), -1)
+            guard !closed.isEmpty else { throw BankIssue.unexpected }
+            return try await read(choice, first: Book.shift(closed, -5) + "-01", last: today, closed: closed)
+        }
+
+        private func read(_ choice: Selected, first: String, last: String, closed: String) async throws -> Book {
+            guard choice.resource.app == provider, choice.resource.expires > Date() else { throw BankIssue.consent }
+            let book = try await EnablePages.collect(through: String(last.prefix(7))) { cursor in
                 guard choice.resource.expires > Date() else { throw BankIssue.consent }
                 var q = [
                     URLQueryItem(name: "date_from", value: first), URLQueryItem(name: "date_to", value: last),
@@ -257,6 +290,13 @@ public enum BankIssue: String, LocalizedError {
             }
             guard book.currency == choice.currency else { throw BankIssue.account }
             guard book.rows.allSatisfy({ $0.date >= first && $0.date <= last }) else { throw BankIssue.unexpected }
+            guard choice.resource.expires > Date() else { throw BankIssue.consent }
+            // Only a dashboard may display the open month. Do not silently
+            // widen the six closed months of an existing legacy grant.
+            if book.lastMonth > closed {
+                return Book(origin: .enable, currency: book.currency, rows: book.rows,
+                            duplicates: book.duplicates, lastMonth: closed)
+            }
             return book
         }
 

@@ -180,6 +180,16 @@ private struct CumulusRoot: View {
         } message: {
             Text(flow.issue ?? "")
         }
+        .task(id: phase) {
+            guard phase == .active else { return }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(90)) } catch { return }
+                guard ready, !demoOnly, !hidden, !flow.showOnboarding, flow.sheet == nil,
+                      flow.selectedEntry == nil, flow.issue == nil,
+                      [.overview, .month, .boards].contains(flow.tab) else { continue }
+                await model.refreshVisibleWorkspace()
+            }
+        }
         .onChange(of: phase) { _, next in
             hidden = next != .active
             if next == .background && !demoOnly {

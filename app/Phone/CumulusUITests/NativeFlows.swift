@@ -57,6 +57,33 @@ extension XCUIApplication {
         XCTAssertFalse(app.staticTexts["checked-server"].exists)
     }
 
+    func testProjectLinksStayLocalUntilSelected() {
+        let app = start(capture: "month")
+        tap(app.buttons["cloud-control"])
+        let url = app.textFields["self-url"]
+        let all = app.descendants(matching: .any)
+        XCTAssertFalse(all["project-shortcuts"].firstMatch.exists)
+        tap(url)
+        let reference = String(repeating: "a", count: 20)
+        url.typeText(reference)
+        let host = all["project-preview"].firstMatch
+        XCTAssertTrue(host.waitForExistence(timeout: 8))
+        XCTAssertEqual(host.label, reference + ".supabase.co")
+        let header = app.buttons["project-shortcuts"]
+        let links = ["project-sql/new", "project-auth/templates", "project-auth/smtp"]
+        XCTAssertFalse(all[links[0]].firstMatch.exists)
+        tap(header)
+        XCTAssertEqual(header.value as? String, "Expanded")
+        for id in links {
+            XCTAssertTrue(all[id].firstMatch.waitForExistence(timeout: 5), "Missing shortcut: \(id)")
+        }
+        tap(header)
+        XCTAssertEqual(header.value as? String, "Collapsed")
+        for id in links { XCTAssertFalse(all[id].firstMatch.exists) }
+        XCTAssertFalse(all["checked-server"].firstMatch.exists)
+        XCTAssertFalse(app.textFields["sync-email"].exists)
+    }
+
     func testGermanWelcomeAtLargestTextSize() {
         let app = start("de", arguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
@@ -147,20 +174,28 @@ extension XCUIApplication {
             let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
             // Measure color while the layout is still at its original size.
             // The remaining audits temporarily change the device's text size.
-            for checks: XCUIAccessibilityAuditType in [.contrast, .all.subtracting(.contrast)] {
-                try app.performAccessibilityAudit(for: checks) { item in
-                    print("Native audit", item.compactDescription, item.detailedDescription)
-                    guard item.auditType == .contrast, let element = item.element else { return false }
-                    guard !element.label.isEmpty else { return false }
-                    // The scroll-edge fade starts above the floating bar.
-                    // Measure the exact same label again away from that edge.
-                    if element.frame.maxY > bottom - 32 {
-                        deferred[element.label] = element.elementType
-                        return true
-                    }
-                    return LabelContrast.recheck(element)
+            // Synchronous queries and pixel checks inside Apple's callback can
+            // exceed the audit timeout. Keep the screen still until every
+            // reported element has been checked, then run the remaining audits.
+            var flagged = [XCUIElement]()
+            try app.performAccessibilityAudit(for: .contrast) { item in
+                guard item.auditType == .contrast, let element = item.element else { return false }
+                flagged.append(element)
+                return true
+            }
+            for element in flagged {
+                let snapshot = try element.snapshot()
+                guard !snapshot.label.isEmpty else {
+                    XCTFail("Unlabelled element failed Apple's contrast audit")
+                    continue
+                }
+                if snapshot.frame.maxY > bottom - 32 {
+                    deferred[snapshot.label] = snapshot.elementType
+                } else {
+                    XCTAssertTrue(LabelContrast.recheck(element), "Unconfirmed contrast: \(snapshot.label)")
                 }
             }
+            try app.performAccessibilityAudit(for: .all.subtracting(.contrast))
             if !deferred.isEmpty {
                 // XCTest's app.swipeUp() starts in the centre. On the Month
                 // screen a horizontal picker can capture that gesture. Drag

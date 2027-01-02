@@ -38,7 +38,9 @@ Für einen eigenen neuen Server kannst du zusätzlich die [Datenbankstruktur pr�
 
 ## 3. Anmeldecodes einrichten
 
-Aktiviere unter Authentication die Anmeldung und Bestätigung per E-Mail. Erlaube die Registrierung nur für die gewünschte Zielgruppe. Schalte anonyme Zugänge und ungenutzte Anmeldeverfahren ab. Kopiere die [zweisprachige Vorlage](../supabase/templates/code.html) in **Confirm signup** und **Magic link**. Der Platzhalter `{{ .Token }}` liefert den sechs- bis zehnstelligen Code.
+Aktiviere unter Authentication die Anmeldung und Bestätigung per E-Mail. Erlaube die Registrierung nur für die gewünschte Zielgruppe. Schalte anonyme Zugänge und ungenutzte Anmeldeverfahren ab. Kopiere die [zweisprachige Vorlage](../supabase/templates/code.html) in **Confirm signup** und **Magic link**. Der Platzhalter `{{ .Token }}` liefert den sechs- bis zehnstelligen Code. Behalte diese Möglichkeit für ältere Versionen bei.
+
+Steht im Feld **Code oder Anmeldelink**, kannst du auch den Link aus deiner eigenen Bestätigungs- oder Anmeldemail kopieren, ohne ihn zu öffnen. Füge ihn direkt in Cumulus ein. Nur ein direkter HTTPS-Link zu `/auth/v1/verify` auf dem eingerichteten Server funktioniert. Cumulus sendet nur den Einmalnachweis an diesen Server und ignoriert die Weiterleitung. Teile den Link mit niemandem, füge ihn in keinen Chat ein und verwende keine Mail zum Zurücksetzen des Passworts.
 
 Vor dem ersten externen Nutzer brauchst du normalerweise [eigenes SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Die Standardzustellung ist beschränkt. Setze Grenzen für Anmeldeversuche und erneuten Versand. Ein öffentlicher Schlüssel schützt nicht vor fremden Registrierungen.
 
@@ -47,7 +49,7 @@ Vor dem ersten externen Nutzer brauchst du normalerweise [eigenes SMTP](https://
 1. Erstelle einen persönlichen Bereich mit einer fiktiven Testbuchung. Der Beispielbereich kann nicht hochgeladen werden.
 2. Öffne am Mac **Geräte und Sync → Sync** oder auf dem iPhone **Daten → Sync und Konto**. Wenn die Auswahl erscheint, wähle **Eigener Server**.
 3. Trage Projektreferenz oder HTTPS-Adresse und den öffentlichen Schlüssel ein. Die Adresse darf keinen zusätzlichen Pfad oder eine Weiterleitung enthalten. Wähle **Verbindung prüfen** und kontrolliere die Domain.
-4. Fordere den Code an und bestätige die E-Mail-Adresse. Erzeuge den Wiederherstellungsschlüssel. Bewahre ihn vollständig an einem zweiten sicheren Ort auf. Bestätige die letzten sechs Zeichen und starte den Abgleich.
+4. Fordere die Anmeldemail an und bestätige die E-Mail-Adresse. Erzeuge den Wiederherstellungsschlüssel. Bewahre ihn vollständig an einem zweiten sicheren Ort auf. Bestätige die letzten sechs Zeichen und starte den Abgleich.
 5. Kontrolliere die Revision und den letzten erfolgreichen Abgleich. Der erste Verbindungstest prüft noch keinen Schreibzugriff.
 
 ## 5. Zweites Gerät prüfen
@@ -60,4 +62,4 @@ Für das Terminal kannst du lokal `CUMULUS_PUBLISHABLE_KEY` setzen. Ergänze `np
 
 Melde dich am zweiten Gerät mit derselben Projektadresse, demselben öffentlichen Schlüssel und deiner E-Mail-Adresse an. Öffne die Serverkopie mit dem Wiederherstellungsschlüssel. Vergleiche Testbuchung und Revision. Ändere eine Buchung auf dem ersten Gerät, starte den Abgleich und prüfe das Ergebnis auf dem anderen. Ein zweiter Testnutzer mit anderer E-Mail-Adresse muss in einem eigenen, leeren Bereich landen.
 
-Fehlt der Code, kontrolliere beide Vorlagen, Empfängerbeschränkungen und Versandgrenzen. Ein E-Mail-Code ersetzt keinen verlorenen Schlüssel. Erscheinen zwei Versionen, sichere deine Änderungen vor der Auswahl. Cumulus führt sie nicht automatisch zusammen. Teste auch eine Wiederherstellung, bevor du dich auf den Server verlässt. Derzeit wird die Anmeldung mit E-Mail-Code unterstützt. Bei zusätzlicher verpflichtender Mehrfaktor-Anmeldung bleibt der Zugriff gesperrt. Lass bestehende Schutzmaßnahmen aktiviert.
+Fehlt der Code, kontrolliere beide Vorlagen, Empfängerbeschränkungen und Versandgrenzen. Ein E-Mail-Code ersetzt keinen verlorenen Schlüssel. Erscheinen zwei Versionen, sichere deine Änderungen vor der Auswahl. Cumulus führt sie nicht automatisch zusammen. Teste auch eine Wiederherstellung, bevor du dich auf den Server verlässt. Auf deinem eigenen Server kannst du dich per E-Mail-Code oder mit einem unterstützten Link anmelden. Bei zusätzlicher verpflichtender Mehrfaktor-Anmeldung bleibt der Zugriff gesperrt. Lass bestehende Schutzmaßnahmen aktiviert.

@@ -7,8 +7,12 @@ public struct CumulusDocument: Codable, Sendable {
     // Old clients must fail closed instead of silently resaving a synced
     // document without its dashboards. Legacy files stay at v1 until a write.
     public private(set) var format: Int
+    public private(set) var reportDetails: ReportDetails? {
+        didSet { format = documentFormat }
+    }
+    private var documentFormat: Int { reportDetails != nil ? 3 : (notebook.boardArchive == nil ? 1 : 2) }
     public var notebook: Notebook {
-        didSet { format = notebook.boardArchive == nil ? 1 : 2 }
+        didSet { format = documentFormat }
     }
     public var note: String
     public var updated: Date
@@ -29,7 +33,8 @@ public struct CumulusDocument: Codable, Sendable {
     }
     /// Explicit local copy from an already open owner report. Never registers
     /// the new device against the original service or copies its access grants.
-    public static func importing(_ report: SharedReport, profile: String? = nil) throws -> Self {
+    public static func importing(_ report: SharedReport, profile: String? = nil, includeDetails: Bool = false) throws -> Self {
+        guard !includeDetails || profile != nil else { throw CumulusIssue.account }
         func binding(_ id: String) throws -> String {
             // A legacy copy without a profile remains usable, but cannot be
             // silently rebound to a connected owner or a different device.
@@ -79,23 +84,27 @@ public struct CumulusDocument: Codable, Sendable {
             }
         }
         guard let n = output, n.portfolio.count == report.body.entries.count else { throw CumulusIssue.invalid }
-        return try Self(n).validated()
+        var copy = Self(n)
+        if includeDetails { copy.reportDetails = try ReportDetails(report, portfolio: n.portfolio) }
+        return try copy.validated()
     }
     public struct ReportChanges: Sendable, Equatable {
         public let added: Int
         public let settled: Int
-        public var isEmpty: Bool { added == 0 && settled == 0 }
+        public var detailsChanged = false
+        public var isEmpty: Bool { added == 0 && settled == 0 && !detailsChanged }
     }
 
     /// Build a local candidate only. Never fetch, upload or join the owner
     /// service here. A confirmation passes only counts and a checked revision.
     /// The caller recomputes from the open report when saving.
-    public func updating(from report: SharedReport, profile: String) throws
+    public func updating(from report: SharedReport, profile: String, includeDetails: Bool = false) throws
         -> (document: Self, changes: ReportChanges) {
-        try mergingOwnerSnapshot(Self.importing(report, profile: profile))
+        try mergingOwnerSnapshot(Self.importing(report, profile: profile,
+            includeDetails: reportDetails != nil || includeDetails))
     }
 
-    func mergingOwnerSnapshot(_ incoming: Self) throws -> (document: Self, changes: ReportChanges) {
+    func mergingOwnerSnapshot(_ incoming: Self, unattended: Bool = false) throws -> (document: Self, changes: ReportChanges) {
         _ = try validated()
         _ = try incoming.validated()
         let old = notebook.portfolio.accounts
@@ -122,6 +131,10 @@ public struct CumulusDocument: Codable, Sendable {
                 guard let next = byID[row.id] else { throw CumulusIssue.stale }
                 if next != row {
                     guard row.kind == .pending, next.kind != .pending else { throw CumulusIssue.stale }
+                    if unattended {
+                        guard row.amount == next.amount, row.normalized == next.normalized,
+                              next.kind != .review else { throw CumulusIssue.stale }
+                    }
                     settled += 1
                 }
             }
@@ -131,7 +144,17 @@ public struct CumulusDocument: Codable, Sendable {
             }
             try candidate.notebook.portfolio.merge(source.book, into: account.id, binding: key)
         }
-        let changes = ReportChanges(added: added, settled: settled)
+        if let prior = reportDetails {
+            guard let next = incoming.reportDetails,
+                  next.revision.seq >= prior.revision.seq, next.revision.base >= prior.revision.base,
+                  next.revision.edition >= prior.revision.edition, next.revision.day >= prior.revision.day,
+                  next.revision != prior.revision || next == prior else { throw CumulusIssue.stale }
+        } else if unattended && incoming.reportDetails != nil {
+            throw CumulusIssue.account
+        }
+        let changed = incoming.reportDetails != reportDetails
+        candidate.reportDetails = incoming.reportDetails
+        let changes = ReportChanges(added: added, settled: settled, detailsChanged: changed)
         if changes.isEmpty { return (self, changes) }
         guard candidate.notebook.portfolio.count == notebook.portfolio.count + added,
               candidate.notebook.boardArchive == notebook.boardArchive,
@@ -144,7 +167,7 @@ public struct CumulusDocument: Codable, Sendable {
     public func validated(allowExample: Bool = false) throws -> Self {
         let accounts = notebook.portfolio.accounts
         let all = Set(accounts.map(\.id))
-        guard format == (notebook.boardArchive == nil ? 1 : 2),
+        guard format == documentFormat, reportDetails == nil || !isExample,
             note.utf8.count <= 4096, (1...24).contains(accounts.count),
             all.count == accounts.count, notebook.portfolio.count <= 12_000,
             allowExample || !isExample, accounts.allSatisfy({ $0.book.isDemo == isExample }),
@@ -173,6 +196,7 @@ public struct CumulusDocument: Codable, Sendable {
                 else { throw CumulusIssue.invalid }
             }
         }
+        try reportDetails?.check(notebook)
         return self
     }
     public func exportJSON() throws -> Data {
