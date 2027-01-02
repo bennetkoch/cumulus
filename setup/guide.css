@@ -9,6 +9,10 @@
 .configure aside p,.configure .help,.configure .file-status,.configure .checksum{font-size:14px;line-height:1.55;color:#41536a}
 .configure aside p:first-of-type{border-top:1px solid #b5cddd;padding-top:17px;margin-top:20px}
 .configure .help{margin-top:42px}
+.configure .other-start{margin:18px 0;padding:0 16px;border:1px solid #cadfee;border-radius:16px;background:rgba(255,255,255,.55)}
+.configure .other-start summary{padding:13px 0;color:#204579;font-weight:580;cursor:pointer;line-height:1.4}
+.configure .other-start summary:focus-visible{outline:2px solid #215acd;outline-offset:3px}
+.configure .other-start p{font-size:16px;line-height:1.5;margin:0 0 16px;overflow-wrap:anywhere}
 .configure .panel{min-width:0;min-height:460px}
 .configure .panel section{padding:4px 0 0;border:0}
 .configure .panel h2{max-width:none;font-weight:580;font-size:clamp(25px,2.5vw,32px);line-height:1.2;outline-offset:5px}

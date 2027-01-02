@@ -57,6 +57,26 @@ extension XCUIApplication {
         XCTAssertFalse(app.staticTexts["checked-server"].exists)
     }
 
+    func testProjectLinksStayLocalUntilSelected() {
+        let app = start(capture: "month")
+        tap(app.buttons["cloud-control"])
+        let url = app.textFields["self-url"]
+        let all = app.descendants(matching: .any)
+        XCTAssertFalse(all["project-shortcuts"].firstMatch.exists)
+        tap(url)
+        let reference = String(repeating: "a", count: 20)
+        url.typeText(reference)
+        let host = all["project-preview"].firstMatch
+        XCTAssertTrue(host.waitForExistence(timeout: 8))
+        XCTAssertEqual(host.label, reference + ".supabase.co")
+        tap(all["project-shortcuts"].firstMatch)
+        for id in ["project-sql/new", "project-auth/templates", "project-auth/smtp"] {
+            XCTAssertTrue(all[id].firstMatch.waitForExistence(timeout: 5))
+        }
+        XCTAssertFalse(all["checked-server"].firstMatch.exists)
+        XCTAssertFalse(app.textFields["sync-email"].exists)
+    }
+
     func testGermanWelcomeAtLargestTextSize() {
         let app = start("de", arguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"

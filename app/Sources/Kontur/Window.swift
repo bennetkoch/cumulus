@@ -114,10 +114,11 @@ private struct MacTour: View {
             switch route {
             case .sync: model.openDevices(sync: true)
             case .files: model.section = .sources
-            case .bankForm, .paired:
+            case .bankForm: model.openDevices(at: .sources)
+            case .paired:
                 model.revoke()
                 model.section = .sources
-                model.panel = route == .bankForm ? .bank : .cloud
+                model.panel = .cloud
             case .agents: model.section = .agents
             case .boards: model.section = .lab
             case .month: model.section = .progress

@@ -41,6 +41,9 @@ final class GuideTests: XCTestCase {
         let base = "https://supabase.com/dashboard/project/" + ref
         for input in [ref, "https://" + ref + ".supabase.co/", base, base + "/settings/api-keys"] {
             XCTAssertEqual(ProjectShortcut.reference(input), ref)
+            for path in ProjectShortcut.Destination.allCases {
+                XCTAssertEqual(ProjectShortcut.link(input, path)?.absoluteString, base + "/" + path.rawValue)
+            }
             XCTAssertEqual(ProjectShortcut.keys(input)?.absoluteString, base + "/settings/api-keys")
         }
         for input in ["", "http://" + ref + ".supabase.co", "https://" + ref + ".supabase.co.example.org",
@@ -48,6 +51,7 @@ final class GuideTests: XCTestCase {
                       base + "/?token=example", base + "#route", base + "/../other", base + "/%20",
                       base + "/../../", ref + "x", "sb_secret_exampleonly"] {
             XCTAssertNil(ProjectShortcut.reference(input))
+            for path in ProjectShortcut.Destination.allCases { XCTAssertNil(ProjectShortcut.link(input, path)) }
             XCTAssertNil(ProjectShortcut.keys(input))
         }
     }

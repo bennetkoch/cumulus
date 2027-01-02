@@ -95,7 +95,7 @@ public struct CumulusDocument: Codable, Sendable {
         try mergingOwnerSnapshot(Self.importing(report, profile: profile))
     }
 
-    func mergingOwnerSnapshot(_ incoming: Self) throws -> (document: Self, changes: ReportChanges) {
+    func mergingOwnerSnapshot(_ incoming: Self, unattended: Bool = false) throws -> (document: Self, changes: ReportChanges) {
         _ = try validated()
         _ = try incoming.validated()
         let old = notebook.portfolio.accounts
@@ -122,6 +122,10 @@ public struct CumulusDocument: Codable, Sendable {
                 guard let next = byID[row.id] else { throw CumulusIssue.stale }
                 if next != row {
                     guard row.kind == .pending, next.kind != .pending else { throw CumulusIssue.stale }
+                    if unattended {
+                        guard row.amount == next.amount, row.normalized == next.normalized,
+                              next.kind != .review else { throw CumulusIssue.stale }
+                    }
                     settled += 1
                 }
             }

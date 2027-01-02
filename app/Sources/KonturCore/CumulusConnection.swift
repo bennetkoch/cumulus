@@ -327,6 +327,7 @@ public struct CumulusConnection: View {
                             Label(cm("API keys for this project", "API-Schlüssel für dieses Projekt"),
                                   systemImage: "arrow.up.right.square").frame(minHeight: 44)
                         }.accessibilityIdentifier("project-keys")
+                        ProjectSetupLinks(reference: ref)
                     }
                 } else if url.isEmpty {
                     Text(cm("You can also paste your Supabase project dashboard URL.",
@@ -681,8 +682,46 @@ enum ProjectShortcut {
         } else { id = v }
         return id.range(of: #"^[a-z0-9]{20}\z"#, options: .regularExpression) != nil ? id : nil
     }
-    static func keys(_ text: String) -> URL? {
+    enum Destination: String, CaseIterable {
+        case keys = "settings/api-keys"
+        case query = "sql/new"
+        case templates = "auth/templates"
+        case smtp = "auth/smtp"
+    }
+    static func link(_ text: String, _ destination: Destination) -> URL? {
         guard let id = reference(text) else { return nil }
-        return URL(string: "https://supabase.com/dashboard/project/\(id)/settings/api-keys")
+        return URL(string: "https://supabase.com/dashboard/project/\(id)/\(destination.rawValue)")
+    }
+    static func keys(_ text: String) -> URL? { link(text, .keys) }
+}
+
+private struct ProjectSetupLinks: View {
+    let reference: String
+    @State private var expanded = false
+    var body: some View {
+        DisclosureGroup(isExpanded: $expanded) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(cm("Only for an empty project. Use the setup assistant to check it first. If you already have a workspace, skip installation.",
+                        "Nur für ein leeres Projekt. Prüfe es zuerst im Einrichtungsassistenten. Überspringe die Installation bei einem bestehenden Bereich."))
+                    .font(.footnote).fixedSize(horizontal: false, vertical: true)
+                shortcut(.query, cm("Open SQL editor", "SQL-Editor öffnen"), "chevron.left.forwardslash.chevron.right")
+                Text(cm("For email codes, set both Confirm signup and Magic link to the template from the assistant.",
+                        "Hinterlege die Code-Vorlage aus dem Assistenten bei Confirm signup und Magic link."))
+                    .font(.footnote).fixedSize(horizontal: false, vertical: true)
+                shortcut(.templates, cm("Email templates", "E-Mail-Vorlagen"), "envelope")
+                shortcut(.smtp, cm("Email delivery settings", "Mailversand einrichten"), "paperplane")
+            }.padding(.top, 6)
+        } label: {
+            Text(cm("Setting up for the first time?", "Erste Einrichtung?"))
+                .font(.subheadline.weight(.medium)).frame(minHeight: 44)
+        }.accessibilityIdentifier("project-shortcuts")
+        .onChange(of: reference) { _, _ in expanded = false }
+    }
+    @ViewBuilder private func shortcut(_ route: ProjectShortcut.Destination, _ title: String, _ icon: String) -> some View {
+        if let url = ProjectShortcut.link(reference, route) {
+            Link(destination: url) {
+                Label(title, systemImage: icon).frame(minHeight: 44)
+            }.accessibilityIdentifier("project-" + route.rawValue)
+        }
     }
 }

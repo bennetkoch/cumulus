@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "cumulus-workspace",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Use approved summaries on your Mac to propose a plan, save a Cumulus dashboard and check progress as records change.",
   "extensions": {
     "com.openai": {

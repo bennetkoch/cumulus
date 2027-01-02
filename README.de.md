@@ -34,6 +34,10 @@ Cumulus ist Open Source. Du kannst offline arbeiten oder deinen verschlüsselten
   <img src="assets/de/iphone-agent.webp" width="29%" alt="Frage vor dem Teilen prüfen">
 </p>
 
+## Eigene Daten für ein Board
+
+**Quellcode-Vorschau 0.7.3.** Öffne am Mac **Geräte und Sync → Daten**. Starte mit einer Datei oder deiner eigenen zulässigen privaten Enable-Banking-Anwendung. Prüfe vor dem Import die Kontenauswahl. Bei einem bereits gekoppelten Bericht startest du direkt dort. Dein bisheriger Abruf läuft weiter. Du bestimmst, was du übernimmst. [Weg auswählen und Ergebnis prüfen](docs/personal-sync.de.md).
+
 ## Von der Frage zum Zielverlauf
 
 1. **Fragen.** Im Beispiel könnte der Haushalt im Schnitt 106,98 € im Monat sparen. Die [Simulation](api/habit.json) setzt 6 € je selbst gekochtem Ersatzessen an.

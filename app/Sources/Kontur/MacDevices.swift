@@ -56,6 +56,12 @@ struct MacDevices: View {
     @State private var choice = 0
     @State private var copyRevision: SharedReport.Revision?
     @State private var status: String?
+    @StateObject private var bank = BankWindow()
+    @State private var followReview = false
+    @State private var followPaused = false
+    @State private var followedVersion: UUID?
+    @State private var followedRevision: SharedReport.Revision?
+    @State private var followNote: String?
     private let owner: SharedSession?
     init(parent: Workspace, owner: SharedSession? = nil) {
         self.parent = parent
@@ -118,18 +124,45 @@ struct MacDevices: View {
             await device.prepare()
             reflect()
         }
+        .task {
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(90)) } catch { return }
+                guard !hidden, !locked, !busy, !bank.busy, mirror.panel == nil,
+                      !importNow, !followReview, !mirror.active, !TunnelSession.shared.personal,
+                      [.plan, .month, .spending, .recurring].contains(page) else { continue }
+                await device.refreshVisibleWorkspace()
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                bank.tick(device) { bankVisible && mirror.panel == nil && !importNow && !followReview }
+                do { try await Task.sleep(for: .seconds(15)) } catch { return }
+            }
+        }
+        .task {
+            guard owner != nil else { return }
+            while !Task.isCancelled {
+                await refreshReport()
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            }
+        }
         .onChange(of: device.version) { _, _ in if !busy { reflect() } }
         .onReceive(DistributedNotificationCenter.default().publisher(for: Notification.Name("app.cumulus.personal.dashboard"))) { _ in
             guard !busy, !locked else { return }
             Task { await device.refreshAgentBoards() }
         }
+        .onChange(of: device.followsReport) { _, enabled in if !enabled { clearFollowStatus() } }
         .onChange(of: device.locked) { _, value in
             if value {
                 if TunnelSession.shared.personal { TunnelSession.shared.stop() }
                 reset()
             } else { reflect() }
         }
-        .onDisappear { if TunnelSession.shared.personal { TunnelSession.shared.stop() } }
+        .onDisappear {
+            bank.stop()
+            if TunnelSession.shared.personal { TunnelSession.shared.stop() }
+        }
+        .onChange(of: device.bankDestination) { _, _ in bank.stop() }
         .onChange(of: mirror.editingRevision) { _, _ in commitMirror() }
         .onChange(of: mirror.section) { _, section in
             switch section {
@@ -148,6 +181,29 @@ struct MacDevices: View {
         }
         .sheet(item: $mirror.panel, onDismiss: { mirror.finishPanel() }) { panel in
             switch panel {
+            case .bank:
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text(cm("Your bank", "Deine Bank")).font(.title2.bold())
+                        Spacer()
+                        Button(cm("Close", "Schließen")) { mirror.panel = nil }
+                            .keyboardShortcut(.cancelAction).disabled(device.working)
+                    }
+                    ScrollView {
+                        BankPanel(delivery: BankDelivery(device: device, window: bank, available: {
+                            bankVisible && mirror.panel == .bank
+                        }, finish: { added in
+                            mirror.panel = nil
+                            page = .journal
+                            status = cm("Import complete · \(added) new entries", "Übernahme abgeschlossen · \(added) neue Buchungen")
+                        })).padding(.horizontal, 4)
+                    }
+                }
+                .padding(26).frame(width: 625, height: 525)
+                .environmentObject(mirror).konturAppearance()
+                .interactiveDismissDisabled(device.working)
+                .opacity(hidden || locked ? 0 : 1).accessibilityHidden(hidden || locked)
+                .overlay { if hidden || locked { PrivacyPlate() } }
             case .target, .priorities, .details, .method, .alternatives, .accounts, .review, .confirm, .brief:
                 Panels(panel: panel).environmentObject(mirror).konturAppearance()
                     .overlay { if hidden || locked { PrivacyPlate() } }
@@ -167,6 +223,12 @@ struct MacDevices: View {
             hidden = false
             if mirror.panel == nil && !busy { Task { await device.foreground() } }
         }
+        .alert(cm("Follow this report?", "Diesem Bericht folgen?"), isPresented: $followReview) {
+            Button(cm("Cancel", "Abbrechen"), role: .cancel) {}
+            Button(cm("Enable", "Aktivieren")) {
+                Task { await refreshReport(enable: true) }
+            }
+        } message: { Text(followExplanation) }
         .alert(cm("Review transfer", "Übernahme prüfen"), isPresented: $importNow) {
             Button(cm("Cancel", "Abbrechen"), role: .cancel) {}
             if updateReview != nil {
@@ -253,6 +315,18 @@ struct MacDevices: View {
                     }
                 }
                 if let status { Text(status).foregroundStyle(skin.quiet) }
+                if let end = bank.end {
+                    HStack {
+                        Label(cm("Bank refresh until", "Bankabruf bis"), systemImage: "clock.arrow.circlepath")
+                        Text(end, style: .time)
+                        if let message = bank.message { Text(message).foregroundStyle(skin.quiet) }
+                        Spacer()
+                        Button(cm("Stop", "Beenden")) { bank.stop() }.accessibilityIdentifier("bank-stop")
+                    }.font(.subheadline).frame(maxWidth: 655)
+                } else if let message = bank.message { Text(message).foregroundStyle(skin.signal) }
+                if device.followsReport && (followPaused || page == .files || page == .plan) {
+                    followStatus
+                }
                 if device.document == nil {
                     if page == .connection || page == .files {
                         Button {
@@ -340,8 +414,37 @@ struct MacDevices: View {
                 .id(device.version)
         }.frame(maxWidth: 704, alignment: .leading)
     }
+    private var canUseBank: Bool {
+        guard owner == nil, !parent.companion, !device.followsReport,
+              [.offline, .active].contains(device.step) else { return false }
+        return !(device.document?.notebook.portfolio.accounts.contains(where: {
+            $0.linked && $0.book.origin == .workspace
+        }) ?? false)
+    }
+    private var bankVisible: Bool {
+        canUseBank && !locked && !hidden && !busy && !mirror.active && !TunnelSession.shared.personal
+    }
+
     private var files: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if canUseBank && !bank.active {
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack {
+                        Label(cm("Personal bank access", "Persönlicher Bankzugang"), systemImage: "building.columns")
+                            .font(.headline)
+                        Spacer()
+                        CumulusGuideButton(.bank)
+                    }
+                    Text(cm("Use your own Enable Banking application for personal accounts. Check your eligibility first. Review each new account before adding it here.",
+                        "Verwende deine eigene Enable-Banking-Anwendung für private Konten. Prüfe vorher die Bedingungen. Du siehst jedes neue Konto vor der Übernahme."))
+                        .font(.subheadline).foregroundStyle(skin.quiet)
+                    Action(cm("Connect bank", "Bank verbinden"), "arrow.down.circle", .solid) {
+                        mirror.revoke()
+                        mirror.panel = .bank
+                    }.disabled(!bankVisible || device.working || bank.busy)
+                    .accessibilityIdentifier("bank-direct")
+                }.cloudSurface()
+            }
             if sourceAvailable { source }
             if device.document != nil {
                 Picker(cm("Transfer", "Übertragen"), selection: $choice) {
@@ -380,6 +483,19 @@ struct MacDevices: View {
                 Action(cm("Check for new entries", "Neue Buchungen prüfen"), "arrow.triangle.2.circlepath", .solid) {
                     reviewTransfer(updating: true)
                 }.disabled(device.working || busy)
+                if !device.followsReport {
+                    Button {
+                        confirmationVersion = device.version
+                        copyRevision = owner?.report?.revision
+                        followReview = true
+                    } label: {
+                        Label(cm("Automatically update boards from this report", "Boards automatisch aus diesem Bericht aktualisieren"),
+                              systemImage: "arrow.triangle.2.circlepath.icloud")
+                    }
+                    .accessibilityIdentifier("report-follow-enable")
+                    .disabled(device.working || busy || ![.active, .offline].contains(device.step))
+                    Text(followExplanation).font(.footnote).foregroundStyle(skin.quiet)
+                }
                 DisclosureGroup(cm("Replace the entire copy", "Gesamte Kopie ersetzen")) {
                     Text(cm("Replacing removes existing dashboards in this workspace. Make a backup before continuing.",
                             "Beim Ersetzen gehen die bisherigen Dashboards in diesem Bereich verloren. Erstelle vorher eine Sicherung."))
@@ -389,6 +505,80 @@ struct MacDevices: View {
             } else { reviewButton }
         }.cloudSurface()
     }
+    private var followExplanation: String {
+        let start = cm(
+            "While both views are unlocked on this Mac, add matching entries and recalculate goals. Conflicts stop the update. Bank permissions stay with your server.",
+            "Sind beide Ansichten auf diesem Mac entsperrt, übernimmt Cumulus passende Buchungen und berechnet Ziele neu. Bei Konflikten stoppt die Übernahme. Bankfreigaben bleiben auf deinem Server.")
+        if device.automatic, let endpoint = device.endpoint {
+            return start + cm(" Encrypted changes will sync to \(endpoint.host).",
+                              " Verschlüsselte Änderungen werden mit \(endpoint.host) abgeglichen.")
+        }
+        return start + cm(" Changes stay on this Mac until you sync.", " Änderungen bleiben bis zum Abgleich auf diesem Mac.")
+    }
+
+    private var followStatus: some View {
+        HStack(spacing: 10) {
+            Image(systemName: followPaused ? "exclamationmark.triangle" : "arrow.triangle.2.circlepath")
+                .foregroundStyle(followPaused ? skin.signal : skin.accent)
+            Text(followPaused
+                 ? cm("Update paused. Review the report under Data.", "Übernahme pausiert. Prüfe den Bericht unter Daten.")
+                 : (owner == nil || !sourceAvailable
+                    ? cm("Waiting for your unlocked report.", "Wartet auf deinen entsperrten Bericht.")
+                    : followNote ?? cm("Following your report", "Automatische Übernahme aktiv")))
+                .font(.subheadline)
+            Spacer()
+            Button(cm("Stop", "Beenden")) {
+                Task {
+                    await device.stopFollowingReport()
+                    if !device.followsReport { clearFollowStatus() }
+                }
+            }.disabled(device.working || busy)
+            .accessibilityIdentifier("report-follow-stop")
+        }.frame(maxWidth: 655, alignment: .leading)
+    }
+
+    private func clearFollowStatus() {
+        followedRevision = nil
+        followedVersion = nil
+        followNote = nil
+        followReview = false
+        followPaused = false
+    }
+
+    private func refreshReport(enable: Bool = false) async {
+        guard enable || (device.followsReport && !followPaused && !followReview),
+              !locked, !hidden, !busy, !device.working, !importNow, !mirror.loading,
+              mirror.panel == nil, !mirror.active, !TunnelSession.shared.personal,
+              let version = device.version, version == mirrored, let owner, sourceAvailable,
+              owner.validateTime(), let report = owner.report, let profile = owner.profile?.fingerprint,
+              [.offline, .active].contains(device.step) else { return }
+        if enable {
+            guard confirmationVersion == version, copyRevision == report.revision else {
+                device.report(CumulusIssue.stale)
+                return
+            }
+        } else if followedVersion == version && followedRevision == report.revision { return }
+        let changes = await device.followReport(report, profile: profile, expected: version, enable: enable) {
+            !hidden && !locked && !Task.isCancelled && owner.allowed && !owner.hidden &&
+                owner.report?.revision == report.revision && owner.validateTime()
+        }
+        guard !locked, !Task.isCancelled else { return }
+        guard let changes else {
+            if enable { status = cm("Review new entries first. Confirm the same accounts before enabling updates.",
+                                    "Prüfe zuerst neue Buchungen. Bestätige dieselben Konten vor dem Aktivieren.") }
+            else { followPaused = true }
+            return
+        }
+        status = nil
+        followedVersion = device.version
+        followedRevision = report.revision
+        if !changes.isEmpty {
+            let count = changes.added + changes.settled
+            followNote = cm("Report updated · \(count) entries · goals recalculated",
+                            "Bericht aktualisiert · \(count) Buchungen · Ziele neu berechnet")
+        }
+    }
+
     private var reviewButton: some View {
         Action(cm("Review transfer", "Übernahme prüfen"), "arrow.down.doc", .outline) {
             reviewTransfer(updating: false)
@@ -457,6 +647,8 @@ struct MacDevices: View {
         } catch { device.report(error) }
     }
     private func reset() {
+        bank.stop()
+        clearFollowStatus()
         mirrored = nil
         mirror.panel = nil
         mirror.revoke()

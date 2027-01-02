@@ -160,7 +160,7 @@ public enum GuideTopic: String, Sendable, CaseIterable, Identifiable {
                     [.enable, .linked], []),
                 GuidedPage(
                     cm("Review the import on Mac", "Import am Mac prüfen"),
-                    cm("Choose Data → Connect bank. Enter the Application ID and select the PEM. Use your session or approve a new one. Check account, currency and period before importing.", "Wähle Daten → Bank verbinden. Gib die Application ID ein und wähle die PEM aus. Nutze deine Sitzung oder bestätige eine neue. Prüfe Konto, Währung und Zeitraum vor dem Import."),
+                    cm("For agent boards, open Devices and sync → Data → Connect bank. Use your Application ID, PEM and personal session. Check the account and currency before confirming. Refresh is optional and ends on lock or close.", "Für Agentenboards wähle Geräte und Sync → Daten → Bank verbinden. Nutze Application ID, PEM und deine Sitzung. Prüfe Konto und Währung vor der Übernahme. Der optionale Abruf endet beim Sperren oder Schließen."),
                     [.bankForm, .files], []),
             ]
         case .existing:
@@ -175,7 +175,7 @@ public enum GuideTopic: String, Sendable, CaseIterable, Identifiable {
                     [.files], []),
                 GuidedPage(
                     cm("Keep your dashboards", "Boards behalten"),
-                    cm("For later imports from the same paired profile choose Check for new entries. Review the changes, then sync your workspace. This step is manual.", "Wähle später im selben gekoppelten Profil „Neue Buchungen prüfen“. Bestätige die Änderungen und gleiche dann deinen Bereich ab. Diesen Schritt startest du selbst."),
+                    cm("Check for new entries first. In Data you can then opt in to updates from this report while both views are open and unlocked on this Mac. Conflicts pause updates. Device sync is a separate choice.", "Prüfe zuerst neue Buchungen. Unter Daten kannst du danach neue Einträge aus diesem Bericht automatisch übernehmen, solange beide Ansichten am Mac geöffnet und entsperrt sind. Konflikte pausieren die Übernahme. Den Geräteabgleich wählst du separat."),
                     [.files], [.server]),
             ]
         case .agent:
