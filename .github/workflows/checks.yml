@@ -1,7 +1,8 @@
 name: Checks
 on:
   push:
-    branches: [main]
+    # Check the exact release candidate before promoting a fast-forward.
+    branches: [main, "preview/**"]
   pull_request:
 permissions:
   contents: read
@@ -66,6 +67,8 @@ jobs:
       - run: app/scripts/check-phone.sh
       - name: Verify the shipped MCP catalog and examples against the Mac binary
         run: node tests/integration/mcp.mjs "$(cat app/.build/product-path)/Contents/MacOS/Kontur"
+      - name: Deny every personal tool before consent in an isolated Mac profile
+        run: node tests/integration/locked.mjs "$(cat app/.build/product-path)/Contents/Resources/KonturMarketplace/plugins/cumulus-workspace"
       - name: Compare all offline dashboard blocks with native results
         run: node app/scripts/check-boards.mjs "$(cat app/.build/product-path)/Contents/MacOS/Kontur"
       - run: git diff --exit-code
