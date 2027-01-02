@@ -327,7 +327,7 @@ public struct CumulusConnection: View {
                             Label(cm("API keys for this project", "API-Schlüssel für dieses Projekt"),
                                   systemImage: "arrow.up.right.square").frame(minHeight: 44)
                         }.accessibilityIdentifier("project-keys")
-                        ProjectSetupLinks(reference: ref)
+                        ProjectSetupLinks(reference: ref) { activeField = nil }
                     }
                 } else if url.isEmpty {
                     Text(cm("You can also paste your Supabase project dashboard URL.",
@@ -697,9 +697,27 @@ enum ProjectShortcut {
 
 private struct ProjectSetupLinks: View {
     let reference: String
+    let finishEditing: () -> Void
     @State private var expanded = false
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
+        // Keep the header and links as independent accessibility elements.
+        Button {
+            finishEditing()
+            expanded.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                Text(cm("Setting up for the first time?", "Erste Einrichtung?"))
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    .font(.caption).accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.medium)).frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityValue(expanded ? cm("Expanded", "Ausgeklappt") : cm("Collapsed", "Eingeklappt"))
+        .accessibilityIdentifier("project-shortcuts")
+        .onChange(of: reference) { _, _ in expanded = false }
+        if expanded {
             VStack(alignment: .leading, spacing: 10) {
                 Text(cm("Only for an empty project. Use the setup assistant to check it first. If you already have a workspace, skip installation.",
                         "Nur für ein leeres Projekt. Prüfe es zuerst im Einrichtungsassistenten. Überspringe die Installation bei einem bestehenden Bereich."))
@@ -711,11 +729,7 @@ private struct ProjectSetupLinks: View {
                 shortcut(.templates, cm("Email templates", "E-Mail-Vorlagen"), "envelope")
                 shortcut(.smtp, cm("Email delivery settings", "Mailversand einrichten"), "paperplane")
             }.padding(.top, 6)
-        } label: {
-            Text(cm("Setting up for the first time?", "Erste Einrichtung?"))
-                .font(.subheadline.weight(.medium)).frame(minHeight: 44)
-        }.accessibilityIdentifier("project-shortcuts")
-        .onChange(of: reference) { _, _ in expanded = false }
+        }
     }
     @ViewBuilder private func shortcut(_ route: ProjectShortcut.Destination, _ title: String, _ icon: String) -> some View {
         if let url = ProjectShortcut.link(reference, route) {
