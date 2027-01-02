@@ -35,9 +35,10 @@ struct WindowView: View {
                         Label(model.visibleMonths, systemImage: "calendar").labelStyle(.titleAndIcon)
                             .font(.system(size: 13, weight: .medium)).foregroundStyle(skin.quiet)
                     }
-                    if model.section == .plan {
+                    if !model.companion {
+                        MacTour(model: model)
+                    } else if model.section == .plan {
                         Action("", "questionmark.circle", .light) { model.section = .agents }
-                            .help(cm("How agents work", "So arbeiten Agenten"))
                             .accessibilityLabel(cm("How agents work", "So arbeiten Agenten"))
                     }
                 }.padding(.top, model.section == .plan ? 14 : 22).padding(.bottom, model.section == .plan ? 2 : 18)
@@ -91,6 +92,38 @@ struct WindowView: View {
         .environmentObject(model).font(.system(size: 14)).foregroundStyle(skin.text)
         .tint(skin.accent)
         .environment(\.locale, KonturLanguage.locale)
+    }
+}
+
+/// Only explicit shortcuts navigate. Opening help never changes access.
+private struct MacTour: View {
+    @ObservedObject var model: Workspace
+    var topic: GuideTopic {
+        switch model.section {
+        case .plan: .start
+        case .sources: .bank
+        case .agents: .agent
+        default: .progress
+        }
+    }
+    var body: some View {
+        CumulusGuideButton(topic, prominent: model.section == .plan,
+            routes: model.pendingBook == nil ? [.sync, .files, .bankForm, .agents, .boards, .month, .paired] : []) { route in
+            guard !model.companion, !model.loading, model.panel == nil,
+                  !model.showDevices, model.pendingBook == nil else { return }
+            switch route {
+            case .sync: model.openDevices(sync: true)
+            case .files: model.section = .sources
+            case .bankForm, .paired:
+                model.revoke()
+                model.section = .sources
+                model.panel = route == .bankForm ? .bank : .cloud
+            case .agents: model.section = .agents
+            case .boards: model.section = .lab
+            case .month: model.section = .progress
+            default: break
+            }
+        }
     }
 }
 

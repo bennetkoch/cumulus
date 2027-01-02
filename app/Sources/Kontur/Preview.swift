@@ -96,6 +96,9 @@
                 } catch { exit(1) }
             }
             if galleryOnly {
+                for topic in GuideTopic.allCases {
+                    render(CumulusGuide(topic, routes: GuideRoute.allCases) { _ in }, "guide-" + topic.rawValue)
+                }
                 // The captures use exactly the same fictional period as the API tour.
                 for (i, page) in SectionID.allCases.enumerated() where [0, 1, 3, 5].contains(i) {
                     m.section = page

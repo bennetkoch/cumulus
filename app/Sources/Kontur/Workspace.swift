@@ -52,10 +52,12 @@ struct Snapshot {
     var isMirror = false
 
     private(set) var preferredDevicePage: SectionID?
-    func openDevices(at page: SectionID? = nil) {
+    private(set) var preferredSync = false
+    func openDevices(at page: SectionID? = nil, sync: Bool = false) {
         guard !companion, !loading, panel == nil, pendingBook == nil else { return }
         revoke()
         preferredDevicePage = page
+        preferredSync = sync
         showDevices=true
     }
     func secureDevices() {

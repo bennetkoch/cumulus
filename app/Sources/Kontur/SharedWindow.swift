@@ -44,7 +44,10 @@ struct SharedWindow:View {
                 Text("Cumulus").font(.system(size:22,weight:.semibold)).tracking(-0.9)
                 Spacer()
                 KonturLanguageSwitch()
-                if !s.companion {MacDeviceButton(model:model,withTitle:true)}
+                if !s.companion {
+                    CumulusGuideButton(.existing, prominent: true)
+                    MacDeviceButton(model:model,withTitle:true)
+                }
                 if s.profile != nil { Action(konturText("Web öffnen"),"safari",.outline){s.openWeb()} }
             }.padding(.leading,94).padding(.trailing,32).frame(height:70).background(skin.canvas.opacity(0.4))
             Rule()
@@ -167,7 +170,20 @@ struct SharedWindow:View {
             Spacer(minLength:6)
             HStack(spacing:5){
                 KonturLanguageSwitch().padding(.trailing, 5)
-                if !s.companion { MacDeviceButton(model:model).disabled(s.saving || s.working) }
+                if !s.companion {
+                    CumulusGuideButton(.existing, routes: [.files, .agents, .boards, .sync, .month]) { route in
+                        guard s.allowed, !s.hidden, !s.working, !s.saving, !s.locked, s.sheet == nil else { return }
+                        switch route {
+                        case .files: model.openDevices(at: .sources)
+                        case .agents: model.openDevices(at: .agents)
+                        case .boards: model.openDevices(at: .lab)
+                        case .month: model.openDevices(at: .progress)
+                        case .sync: model.openDevices(sync: true)
+                        default: break
+                        }
+                    }.disabled(s.saving || s.working)
+                    MacDeviceButton(model:model).disabled(s.saving || s.working)
+                }
                 Action("","arrow.clockwise",.normal){s.fetch(force:true)}.help(konturText("Jetzt abgleichen")).disabled(s.working).accessibilityLabel(konturText("Abgleichen"))
                 Action("","lock",.normal){s.lock()}.help(konturText("Sperren")).accessibilityLabel(konturText("Sperren")).disabled(s.saving)
                 Action("","gearshape",.normal){s.edit(.appearance)}.help(konturText("Einstellungen")).accessibilityLabel(konturText("Einstellungen"))

@@ -244,6 +244,7 @@ struct BankPanel: View {
             HStack {
                 StatusPill(text: konturText("Nur Umsätze"), symbol: "lock")
                 Text("Enable Banking · AIS").fontWeight(.medium)
+                CumulusGuideButton(.bank, prominent: true)
                 Spacer()
                 if room.busy { ProgressView().controlSize(.small) }
             }
@@ -270,9 +271,18 @@ struct BankPanel: View {
         Text(
             konturText("Verwende ausschließlich deine eigene, aktive Produktionsanwendung für deine Privatkonten. Der Signaturschlüssel bleibt während des Abrufs im Arbeitsspeicher dieses Macs.")
         ).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-        Link(
-            konturText("Persönliche Anwendung und Freigaben prüfen ↗"),
-            destination: URL(string: "https://enablebanking.com/docs/api/linked-accounts/")!)
+        HStack(spacing: 16) {
+            Link(cm("My Enable apps ↗", "Meine Enable-Apps ↗"),
+                 destination: URL(string: "https://enablebanking.com/cp/applications")!)
+            Link(cm("Link accounts ↗", "Konten verknüpfen ↗"),
+                 destination: URL(string: "https://enablebanking.com/docs/api/linked-accounts/")!)
+        }
+        if Bundle.main.url(forResource: "callback", withExtension: "html") != nil {
+            Button { room.savePage() } label: {
+                Label(cm("Save return page for my domain", "Rückkehrseite für meine Domain sichern"),
+                      systemImage: "arrow.down.doc")
+            }.buttonStyle(.borderless).accessibilityIdentifier("save-return-template")
+        }
         SecureField("Application ID", text: $room.application).controlSize(.large)
         HStack {
             Action(room.file == nil ? konturText("PEM auswählen") : konturText("Andere Datei"), "key", .outline) { room.choose() }

@@ -61,6 +61,8 @@ struct MacDevices: View {
         self.parent = parent
         self.owner = owner
         device = parent.device
+        if parent.preferredSync { _page = State(initialValue: .connection) }
+        else if parent.preferredDevicePage == .sources { _page = State(initialValue: .files) }
     }
     #if DEBUG
         init(sample: Workspace, tab: Int) throws {
@@ -188,6 +190,15 @@ struct MacDevices: View {
         }
         .interactiveDismissDisabled(device.working || busy)
     }
+    private var helpTopic: GuideTopic {
+        switch page {
+        case .agents: .agent
+        case .connection: .server
+        case .files: owner == nil ? .start : .existing
+        case .plan, .month, .spending, .recurring: .progress
+        case .journal: device.document == nil ? .start : .progress
+        }
+    }
     private var header: some View {
         HStack(spacing: 12) {
             ContourMark().frame(width: 32, height: 32)
@@ -211,6 +222,20 @@ struct MacDevices: View {
                 }
                 Action("", "lock", .light) { device.lock() }.help(cm("Lock", "Sperren")).accessibilityLabel(
                     cm("Lock", "Sperren"))
+            }
+            if !locked && (page != .connection || device.connected) {
+                CumulusGuideButton(helpTopic, routes: device.document == nil
+                    ? [.sync, .files] : [.sync, .files, .agents, .boards, .month]) { route in
+                    guard !hidden, !busy, !device.working, !locked else { return }
+                    switch route {
+                    case .sync: page = .connection
+                    case .files: page = .files
+                    case .agents where device.document != nil: page = .agents
+                    case .boards where device.document != nil: page = .plan
+                    case .month where device.document != nil: page = .month
+                    default: break
+                    }
+                }.disabled(device.working || busy)
             }
             Action("", "xmark", .light) { dismiss() }.keyboardShortcut(.cancelAction)
                 .disabled(device.working || busy).accessibilityLabel(cm("Close", "Schließen"))
@@ -456,7 +481,9 @@ struct MacDevices: View {
             try mirror.reflect(doc)
             mirrored = device.version
             if first {
+                if parent.preferredSync { page = .connection; return }
                 switch parent.preferredDevicePage {
+                case .sources: page = .files
                 case .agents: page = .agents
                 case .lab: page = .plan
                 case .progress: page = .month

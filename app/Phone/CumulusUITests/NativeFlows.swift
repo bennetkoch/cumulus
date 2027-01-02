@@ -41,6 +41,22 @@ extension XCUIApplication {
         XCTAssertTrue(item.isEnabled, "Disabled control", file: file, line: line)
         item.tap()
     }
+    func testGuideReturnAndSyncShortcut() {
+        let app = start()
+        tap(app.buttons["guide-start"])
+        tap(app.buttons["guide-related-existing"])
+        tap(app.buttons["guide-back"])
+        tap(app.buttons["guide-related-server"])
+        tap(app.buttons["guide-next"])
+        XCTAssertTrue(app.descendants(matching: .any)["guide-link-setup"].firstMatch.waitForExistence(timeout: 8))
+        tap(app.buttons["guide-back"])
+        tap(app.buttons["guide-open-sync"])
+        let url = app.textFields["self-url"]
+        XCTAssertTrue(url.waitForExistence(timeout: 12))
+        XCTAssertFalse(app.buttons["guide-next"].exists)
+        XCTAssertFalse(app.staticTexts["checked-server"].exists)
+    }
+
     func testGermanWelcomeAtLargestTextSize() {
         let app = start("de", arguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"

@@ -304,13 +304,18 @@ private struct WelcomePhone: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 let header =
-                    type.isAccessibilitySize
+                    type >= .xxLarge
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
                     : AnyLayout(HStackLayout(spacing: 8))
                 header {
                     BrandTitle()
                     if !type.isAccessibilitySize { Spacer() }
-                    LanguageButton()
+                    HStack(spacing: 4) {
+                        CumulusGuideButton(.start, routes: [.sync]) { route in
+                            if route == .sync && flow.sheet == nil { flow.showSync() }
+                        }
+                        LanguageButton()
+                    }
                 }
                 PhoneCards().frame(maxWidth: 320).aspectRatio(1.3, contentMode: .fit)
                     .frame(maxWidth: .infinity).padding(.vertical, 8)
@@ -385,10 +390,18 @@ private struct PhonePage: View {
             }
         }
     }
+    private var topic: GuideTopic {
+        switch tab {
+        case .overview: .start
+        case .data: .server
+        case .agent: .agent
+        case .month, .boards: .progress
+        }
+    }
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             let top =
-                type.isAccessibilitySize
+                type.isAccessibilitySize || type >= .xxLarge
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
             top {
                 if tab == .overview {
@@ -397,7 +410,18 @@ private struct PhonePage: View {
                     Text(tab.name).font(.title.bold()).tracking(-1.2).accessibilityAddTraits(.isHeader)
                 }
                 if !type.isAccessibilitySize { Spacer() }
-                HStack(spacing: 8) {
+                HStack(spacing: 4) {
+                    CumulusGuideButton(topic, routes: [.sync, .files, .agents, .month, .boards]) { route in
+                        guard !model.working, !model.locked, flow.sheet == nil else { return }
+                        switch route {
+                        case .sync: flow.showSync()
+                        case .files: flow.tab = .data
+                        case .agents: flow.tab = .agent
+                        case .month: flow.tab = .month
+                        case .boards: flow.tab = .boards
+                        default: break
+                        }
+                    }
                     LanguageButton()
                     Button {
                         flow.showSync()

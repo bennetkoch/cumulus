@@ -250,7 +250,7 @@ public struct CumulusConnection: View {
                         run {
                             let endpoint: SyncEndpoint
                             if host == .selfHosted {
-                                endpoint = try SyncEndpoint(url: url, publishable: publicKey)
+                                endpoint = try SyncEndpoint(url: ProjectShortcut.reference(url) ?? url, publishable: publicKey)
                             } else if let managed {
                                 endpoint = managed
                             } else {
@@ -284,13 +284,17 @@ public struct CumulusConnection: View {
     private var ownServer: some View {
         VStack(alignment: .leading, spacing: 12) {
             let provider = cm("Your own Supabase", "Dein eigenes Supabase")
-            Group {
-                if type >= .accessibility3 {
-                    Text(provider)
-                } else {
-                    Label(provider, systemImage: "server.rack")
-                }
-            }.font(.headline).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 8) {
+                Group {
+                    if type >= .accessibility3 {
+                        Text(provider)
+                    } else {
+                        Label(provider, systemImage: "server.rack")
+                    }
+                }.font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
+                CumulusGuideButton(.server)
+            }
             Text(cm(
                 "Cumulus encrypts your data on this device. Your host may charge for storage.",
                 "Cumulus verschlüsselt deine Daten auf diesem Gerät. Dein Anbieter kann Speicherkosten berechnen."
@@ -315,6 +319,20 @@ public struct CumulusConnection: View {
                         .onSubmit { activeField = .publicKey }
                     #endif
                 }
+                if let ref = ProjectShortcut.reference(url), let keys = ProjectShortcut.keys(url) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: ref + ".supabase.co").font(.footnote.monospaced())
+                            .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("project-preview")
+                        Link(destination: keys) {
+                            Label(cm("API keys for this project", "API-Schlüssel für dieses Projekt"),
+                                  systemImage: "arrow.up.right.square").frame(minHeight: 44)
+                        }.accessibilityIdentifier("project-keys")
+                    }
+                } else if url.isEmpty {
+                    Text(cm("You can also paste your Supabase project dashboard URL.",
+                            "Du kannst auch den Dashboard-Link deines Supabase-Projekts einfügen."))
+                        .font(.footnote).foregroundStyle(skin.quiet).fixedSize(horizontal: false, vertical: true)
+                }
                 credentialRow(cm("Publishable key", "Öffentlicher Schlüssel")) {
                     SecureField("", text: $publicKey)
                         .focused($activeField, equals: .publicKey)
@@ -333,7 +351,10 @@ public struct CumulusConnection: View {
 
     private func auth(_ e: SyncEndpoint) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(cm("Verify your email", "E-Mail bestätigen")).font(.headline)
+            HStack {
+                Text(cm("Verify your email", "E-Mail bestätigen")).font(.headline)
+                CumulusGuideButton(.server)
+            }
             Text(
                 cm(
                     "A code goes to your email. Continuing creates an account on this server if needed.",
@@ -635,5 +656,33 @@ public struct CumulusConnection: View {
             }
             if !model.connected { reset() }
         }
+    }
+}
+
+/// A project switcher URL can be pasted in the server field. Obtain only
+/// the public project reference. Never transfer query parameters or keys.
+enum ProjectShortcut {
+    static func reference(_ text: String) -> String? {
+        let v = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard v.utf8.count < 320, !v.contains("%"), !v.contains("\\"),
+              !v.contains("?"), !v.contains("#") else { return nil }
+        let root = "https://supabase.com/dashboard/project/"
+        let id: String
+        if v.hasPrefix(root) {
+            let path = v.dropFirst(root.count).split(separator: "/", omittingEmptySubsequences: false)
+            guard let first = path.first, path.dropFirst().allSatisfy({
+                $0.isEmpty || $0.range(of: #"^[a-zA-Z0-9_-]+\z"#, options: .regularExpression) != nil
+            }) else { return nil }
+            id = String(first)
+        } else if v.hasPrefix("https://") {
+            let u = v.hasSuffix("/") ? String(v.dropLast()) : v
+            guard u.hasSuffix(".supabase.co") else { return nil }
+            id = String(u.dropFirst(8).dropLast(".supabase.co".count))
+        } else { id = v }
+        return id.range(of: #"^[a-z0-9]{20}\z"#, options: .regularExpression) != nil ? id : nil
+    }
+    static func keys(_ text: String) -> URL? {
+        guard let id = reference(text) else { return nil }
+        return URL(string: "https://supabase.com/dashboard/project/\(id)/settings/api-keys")
     }
 }
